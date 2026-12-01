@@ -60,7 +60,7 @@
                                 var proj = Model.FeaturedProjects[i];
                                 <div class="carousel-item @(i == 0 ? "active" : "")">
                                     <a asp-controller="Projects" asp-action="Detail" asp-route-id="@proj.Slug" class="card bg-dark-card border-secondary rounded-4 shadow-2xl overflow-hidden card-hover-effect text-decoration-none d-block">
-                                        <img src="@proj.ImageUrl" class="card-img-top object-fit-cover" style="height: 260px;" alt="@proj.Title">
+                                        <img src="@proj.CoverImageUrl" class="card-img-top object-fit-cover" style="height: 260px;" alt="@proj.Title">
                                         <div class="card-body p-4">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <span class="status-pill @(proj.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
@@ -231,7 +231,7 @@
                 <div class="col-lg-4 col-md-6">
                     <div class="card h-100 bg-dark-card border-secondary rounded-4 shadow-sm overflow-hidden card-hover-effect">
                         <div class="position-relative">
-                            <img src="@proj.ImageUrl" class="card-img-top object-fit-cover" style="height: 200px;" alt="@proj.Title">
+                            <img src="@proj.CoverImageUrl" class="card-img-top object-fit-cover" style="height: 200px;" alt="@proj.Title">
                             <span class="position-absolute top-0 end-0 m-3 status-pill @(proj.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
                                 <span class="status-dot"></span>@proj.Status
                             </span>

@@ -1,0 +1,31 @@
+﻿@using web_robotics.Data
+@model ValueTuple<string, int>
+@{
+    var (prefix, permissions) = Model;
+    var options = new[]
+    {
+        (ContentAccess.None, "Không truy cập"),
+        (ContentAccess.Read, "Chỉ xem"),
+        (ContentAccess.Edit, "Xem, thêm và sửa"),
+        (ContentAccess.Manage, "Xem, thêm, sửa và xóa")
+    };
+}
+<fieldset class="account-permissions">
+    <legend>Quyền của Biên tập viên</legend>
+    <div class="editor-grid">
+        @foreach (var (key, label) in AdminAccess.Modules)
+        {
+            var id = $"{prefix}-{key}";
+            var selected = AdminAccess.Level(permissions, key);
+            <div>
+                <label for="@id">@label</label>
+                <select id="@id" name="access[@key]">
+                    @foreach (var (value, text) in options)
+                    {
+                        <option value="@value" selected="@(value == selected)">@text</option>
+                    }
+                </select>
+            </div>
+        }
+    </div>
+</fieldset>

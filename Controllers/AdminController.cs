@@ -6,57 +6,245 @@ using web_robotics.Models;
 
 namespace web_robotics.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = AdminAccount.ContentRoles)]
 [Route("quan-tri-noi-bo")]
-public class AdminController(RoboticsDbContext db) : Controller
+public class AdminController(RoboticsDbContext db, ILogger<AdminController> logger, IWebHostEnvironment environment) : Controller
 {
     [HttpGet("")]
-    public IActionResult Index(string tab = "projects")
+    public async Task<IActionResult> Index(string? tab = null, string? q = null,
+        string? category = null, int page = 1, int? edit = null)
     {
-        ViewBag.ActiveTab = tab;
-        ViewBag.Projects = db.Projects.AsNoTracking().OrderByDescending(x => x.Id).ToList();
-        ViewBag.Articles = db.Articles.AsNoTracking().OrderByDescending(x => x.Id).ToList();
-        ViewBag.Publications = db.Publications.AsNoTracking().OrderByDescending(x => x.Year).ThenByDescending(x => x.Id).ToList();
-        ViewBag.Documents = db.Documents.AsNoTracking().OrderByDescending(x => x.Id).ToList();
-        return View();
+        var cancellation = HttpContext.RequestAborted;
+        var query = q?.Trim() ?? "";
+        category = category?.Trim() ?? "";
+        if (string.IsNullOrEmpty(tab))
+            tab = AdminAccess.Modules.FirstOrDefault(module => User.Allows(module.Key, ContentAccess.Read)).Key;
+        if (string.IsNullOrEmpty(tab) || !AdminAccess.Modules.Any(module => module.Key == tab)
+            || !User.Allows(tab, edit.HasValue ? ContentAccess.Edit : ContentAccess.Read))
+            return Forbid();
+
+        object? editor = null;
+        if (edit == 0)
+        {
+            editor = tab switch
+            {
+                "articles" => new KnowledgeArticle { ReadTimeMinutes = 5, PublishedDate = DateTime.Today.ToString("dd/MM/yyyy") },
+                "publications" => new ResearchPublication { Year = DateTime.Today.Year },
+                "documents" => new LabDocGuide { Version = "v1.0" },
+                _ => new ProjectItem { Year = DateTime.Today.Year, Status = "Đang nghiên cứu" }
+            };
+        }
+        else if (edit.HasValue)
+        {
+            editor = tab switch
+            {
+                "articles" => await db.Articles.AsNoTracking().FirstOrDefaultAsync(x => x.Id == edit, cancellation),
+                "publications" => await db.Publications.AsNoTracking().FirstOrDefaultAsync(x => x.Id == edit, cancellation),
+                "documents" => await db.Documents.AsNoTracking().FirstOrDefaultAsync(x => x.Id == edit, cancellation),
+                _ => await db.Projects.AsNoTracking().FirstOrDefaultAsync(x => x.Id == edit, cancellation)
+            };
+            if (editor == null)
+                TempData["Error"] = "Nội dung này không còn tồn tại.";
+        }
+
+        if (editor != null)
+        {
+            return View(new AdminIndexModel
+            {
+                Tab = tab, Query = query, Category = category, Page = Math.Max(1, page), Editor = editor
+            });
+        }
+
+        IQueryable<AdminRow> source = tab switch
+        {
+            "articles" => db.Articles.AsNoTracking().Select(x => new AdminRow { Id = x.Id, Title = x.Title, Category = x.Category, Detail = x.Level, Slug = x.Slug, Year = null }),
+            "publications" => db.Publications.AsNoTracking().Select(x => new AdminRow { Id = x.Id, Title = x.Title, Category = x.Category, Detail = x.Authors, Year = x.Year }),
+            "documents" => db.Documents.AsNoTracking().Select(x => new AdminRow { Id = x.Id, Title = x.Title, Category = x.Category, Detail = x.Version, Year = null }),
+            _ => db.Projects.AsNoTracking().Select(x => new AdminRow { Id = x.Id, Title = x.Title, Category = x.Category, Detail = x.Status, Year = x.Year })
+        };
+
+        var categories = await source.Select(x => x.Category).Where(x => x != "").Distinct()
+            .OrderBy(x => x).ToListAsync(cancellation);
+        if (category.Length > 0)
+            source = source.Where(x => x.Category == category);
+        if (query.Length > 0)
+        {
+            var search = query.ToLowerInvariant();
+            source = source.Where(x => x.Title.Contains(query) || x.Detail.Contains(query)
+                || x.Title.ToLower().Contains(search) || x.Detail.ToLower().Contains(search));
+        }
+
+        var total = await source.CountAsync(cancellation);
+        page = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling(total / (double)AdminIndexModel.PageSize)));
+        var sorted = tab == "publications" ? source.OrderByDescending(x => x.Year).ThenByDescending(x => x.Id)
+            : source.OrderByDescending(x => x.Id);
+
+        var model = new AdminIndexModel
+        {
+            Tab = tab, Query = query, Category = category, Page = page, Total = total,
+            Categories = categories,
+            Rows = await sorted.Skip((page - 1) * AdminIndexModel.PageSize).Take(AdminIndexModel.PageSize)
+                .ToListAsync(cancellation)
+        };
+
+        return View(model);
+    }
+
+    private IActionResult BackToList(string tab) =>
+        RedirectToAction(nameof(Index), new
+        {
+            tab, q = Request.Form["q"].ToString(), category = Request.Form["filterCategory"].ToString(),
+            page = Request.Form["page"].ToString()
+        });
+
+    private IActionResult EditorError(string tab, object editor, string message)
+    {
+        TempData["Error"] = message;
+        return View(nameof(Index), new AdminIndexModel
+        {
+            Tab = tab, Editor = editor,
+            Query = Request.Form["q"].ToString(),
+            Category = Request.Form["filterCategory"].ToString(),
+            Page = int.TryParse(Request.Form["page"], out var page) ? Math.Max(1, page) : 1
+        });
+    }
+
+    private IActionResult SaveEditor(string tab, object editor, Action? onFailure = null)
+    {
+        try
+        {
+            db.SaveChanges();
+            return BackToList(tab);
+        }
+        catch (DbUpdateException exception)
+        {
+            logger.LogWarning("Could not save admin content in {Tab}: {ErrorType}", tab, exception.GetType().Name);
+            onFailure?.Invoke();
+            TempData.Remove("Success");
+            return EditorError(tab, editor, "Không thể lưu nội dung. Hãy kiểm tra dữ liệu và thử lại.");
+        }
+    }
+
+    private IActionResult DeleteItem(string tab, object? item, string? title)
+    {
+        if (item == null)
+        {
+            TempData["Error"] = "Nội dung này không còn tồn tại.";
+            return BackToList(tab);
+        }
+
+        try
+        {
+            db.Remove(item);
+            db.SaveChanges();
+            TempData["Success"] = $"Đã xóa \"{title}\".";
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            TempData["Error"] = "Nội dung này đã được xóa.";
+        }
+        catch (DbUpdateException exception)
+        {
+            logger.LogWarning("Could not delete admin content in {Tab}: {ErrorType}", tab, exception.GetType().Name);
+            TempData["Error"] = "Không thể xóa nội dung. Hãy thử lại.";
+        }
+
+        return BackToList(tab);
     }
 
     [HttpPost("SaveProject")]
+    [RequireContentAccess("projects", ContentAccess.Edit)]
     [ValidateAntiForgeryToken]
-    public IActionResult SaveProject(ProjectItem model, string? keyFeaturesText)
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> SaveProject(ProjectItem model, string? keyFeaturesText, IFormFile? imageFile)
     {
+        model.KeyFeatures = SplitLines(keyFeaturesText);
+        model.Category ??= string.Empty;
+        model.Status ??= string.Empty;
+        model.ShortDescription ??= string.Empty;
+        model.DetailedDescription ??= string.Empty;
+        model.TechStack ??= string.Empty;
+        model.Specifications ??= string.Empty;
+        model.LeadResearcher ??= string.Empty;
+        model.ImageUrl ??= string.Empty;
+        if (ModelState[nameof(model.Id)]?.Errors.Count > 0 || model.Id < 0)
+            return BadRequest();
+
         if (string.IsNullOrWhiteSpace(model.Title))
         {
-            TempData["Error"] = "Tên dự án không được để trống.";
-            return RedirectToAction(nameof(Index), new { tab = "projects" });
+            return EditorError("projects", model, "Tên dự án không được để trống.");
         }
+
+        if (ModelState[nameof(model.Year)]?.Errors.Count > 0)
+            return EditorError("projects", model, "Hãy nhập giá trị số hợp lệ.");
+
+        model.Title = model.Title.Trim();
 
         model.Slug = string.IsNullOrWhiteSpace(model.Slug) ? Slugify(model.Title) : model.Slug.Trim().ToLowerInvariant();
         model.IsCompletedProduct = model.Status == "Đã hoàn thành";
-        model.KeyFeatures = SplitLines(keyFeaturesText);
         if (string.IsNullOrWhiteSpace(model.ImageUrl))
         {
             model.ImageUrl = "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=800&q=80";
         }
 
+        if (model.Slug.Length == 0)
+            return EditorError("projects", model, "Hãy nhập slug có ít nhất một chữ cái hoặc chữ số.");
+        if (model.Id != 0 && db.Projects.Any(x => x.Slug == model.Slug && x.Id != model.Id))
+            return EditorError("projects", model, "Slug đã được sử dụng. Hãy nhập slug khác.");
+
+        var existing = model.Id == 0 ? null : await db.Projects.FindAsync(model.Id);
+        if (model.Id != 0 && existing == null)
+            return EditorError("projects", model, "Không tìm thấy dự án cần cập nhật.");
+
+        if (model.Id == 0 && await db.Projects.AnyAsync(x => x.Slug == model.Slug))
+            model.Slug = $"{model.Slug}-{Guid.NewGuid().ToString("N")[..8]}";
+
+        string? uploadedPath = null;
+        var previousUrl = model.ImageUrl;
+        if (imageFile != null)
+        {
+            if (imageFile.Length is < 12 or > 5 * 1024 * 1024)
+                return EditorError("projects", model, "Chọn tệp hợp lệ có dung lượng tối đa 5 MB.");
+
+            try
+            {
+                await using var input = imageFile.OpenReadStream();
+                var header = new byte[12];
+                var cancellation = HttpContext.RequestAborted;
+                await input.ReadExactlyAsync(header, cancellation);
+                var extension = GetUploadExtension(header, input);
+                if (extension == null)
+                    return EditorError("projects", model, "Chọn tệp JPG, PNG, WebP, PDF hoặc DOCX.");
+
+                var directory = Path.Combine(environment.WebRootPath, "uploads", "projects");
+                Directory.CreateDirectory(directory);
+                var fileName = $"{Guid.NewGuid():N}{extension}";
+                uploadedPath = Path.Combine(directory, fileName);
+                await using var output = new FileStream(uploadedPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                await output.WriteAsync(header, cancellation);
+                await input.CopyToAsync(output, cancellation);
+                model.ImageUrl = $"/uploads/projects/{fileName}";
+            }
+            catch (OperationCanceledException)
+            {
+                DeleteIncompleteImage(uploadedPath);
+                throw;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                DeleteIncompleteImage(uploadedPath);
+                logger.LogWarning("Could not write an uploaded project image: {ErrorType}", exception.GetType().Name);
+                return EditorError("projects", model, "Không thể tải tệp lên. Hãy chọn lại tệp và thử lại.");
+            }
+        }
+
         if (model.Id == 0)
         {
-            if (db.Projects.Any(x => x.Slug == model.Slug))
-            {
-                model.Slug = $"{model.Slug}-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
-            }
             db.Projects.Add(model);
             TempData["Success"] = $"Đã thêm dự án \"{model.Title}\".";
         }
-        else
+        else if (existing != null)
         {
-            var existing = db.Projects.FirstOrDefault(x => x.Id == model.Id);
-            if (existing == null)
-            {
-                TempData["Error"] = "Không tìm thấy dự án cần cập nhật.";
-                return RedirectToAction(nameof(Index), new { tab = "projects" });
-            }
-
             existing.Title = model.Title;
             existing.Slug = model.Slug;
             existing.Category = model.Category;
@@ -73,47 +261,107 @@ public class AdminController(RoboticsDbContext db) : Controller
             TempData["Success"] = $"Đã cập nhật dự án \"{model.Title}\".";
         }
 
-        db.SaveChanges();
-        return RedirectToAction(nameof(Index), new { tab = "projects" });
+        return SaveEditor("projects", model, uploadedPath == null ? null : () =>
+        {
+            DeleteIncompleteImage(uploadedPath);
+            model.ImageUrl = previousUrl;
+        });
+    }
+
+    private static string? GetUploadExtension(ReadOnlySpan<byte> header, Stream input)
+    {
+        if (header.StartsWith(new byte[] { 0xff, 0xd8, 0xff })) return ".jpg";
+        if (header.StartsWith(new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a })) return ".png";
+        if (header.StartsWith("RIFF"u8) && header[8..].SequenceEqual("WEBP"u8)) return ".webp";
+        if (header.StartsWith("%PDF-"u8)) return ".pdf";
+        if (header.StartsWith(new byte[] { 0x50, 0x4b, 0x03, 0x04 }))
+        {
+            try
+            {
+                input.Position = 0;
+                using var archive = new System.IO.Compression.ZipArchive(input, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true);
+                if (archive.GetEntry("[Content_Types].xml") != null &&
+                    archive.GetEntry("word/document.xml") != null &&
+                    archive.GetEntry("word/vbaProject.bin") == null)
+                    return ".docx";
+            }
+            catch (InvalidDataException)
+            {
+                return null;
+            }
+            finally
+            {
+                input.Position = header.Length;
+            }
+        }
+
+        return null;
+    }
+
+    private void DeleteIncompleteImage(string? path)
+    {
+        if (path == null) return;
+        try
+        {
+            System.IO.File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning("Could not remove an incomplete project image: {ErrorType}", exception.GetType().Name);
+        }
     }
 
     [HttpPost("DeleteProject")]
+    [RequireContentAccess("projects", ContentAccess.Manage)]
     [ValidateAntiForgeryToken]
     public IActionResult DeleteProject(int id)
     {
-        var item = db.Projects.FirstOrDefault(x => x.Id == id);
-        if (item != null)
-        {
-            db.Projects.Remove(item);
-            db.SaveChanges();
-            TempData["Success"] = $"Đã xóa dự án \"{item.Title}\".";
-        }
-        return RedirectToAction(nameof(Index), new { tab = "projects" });
+        var item = db.Projects.Find(id);
+        return DeleteItem("projects", item, item?.Title);
     }
 
     [HttpPost("SaveArticle")]
+    [RequireContentAccess("articles", ContentAccess.Edit)]
     [ValidateAntiForgeryToken]
     public IActionResult SaveArticle(KnowledgeArticle model, string? tagsText)
     {
+        model.Tags = SplitComma(tagsText);
+        model.Category ??= string.Empty;
+        model.Level ??= string.Empty;
+        model.Author ??= string.Empty;
+        model.PublishedDate ??= string.Empty;
+        model.Summary ??= string.Empty;
+        model.ContentMarkdown ??= string.Empty;
+        if (ModelState[nameof(model.Id)]?.Errors.Count > 0 || model.Id < 0)
+            return BadRequest();
+
         if (string.IsNullOrWhiteSpace(model.Title))
         {
-            TempData["Error"] = "Tiêu đề bài viết không được để trống.";
-            return RedirectToAction(nameof(Index), new { tab = "articles" });
+            return EditorError("articles", model, "Tiêu đề bài viết không được để trống.");
         }
 
+        if (ModelState[nameof(model.ReadTimeMinutes)]?.Errors.Count > 0)
+            return EditorError("articles", model, "Hãy nhập giá trị số hợp lệ.");
+
+        model.Title = model.Title.Trim();
+
         model.Slug = string.IsNullOrWhiteSpace(model.Slug) ? Slugify(model.Title) : model.Slug.Trim().ToLowerInvariant();
-        model.Tags = SplitComma(tagsText);
         if (string.IsNullOrWhiteSpace(model.PublishedDate))
         {
             model.PublishedDate = DateTime.Now.ToString("dd/MM/yyyy");
         }
         if (model.ReadTimeMinutes <= 0) model.ReadTimeMinutes = 5;
 
+        if (model.Slug.Length == 0)
+            return EditorError("articles", model, "Hãy nhập slug có ít nhất một chữ cái hoặc chữ số.");
+        if (model.Id != 0 && db.Articles.Any(x => x.Slug == model.Slug && x.Id != model.Id))
+            return EditorError("articles", model, "Slug đã được sử dụng. Hãy nhập slug khác.");
+
         if (model.Id == 0)
         {
             if (db.Articles.Any(x => x.Slug == model.Slug))
             {
-                model.Slug = $"{model.Slug}-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+                model.Slug = $"{model.Slug}-{Guid.NewGuid().ToString("N")[..8]}";
             }
             db.Articles.Add(model);
             TempData["Success"] = $"Đã thêm bài viết \"{model.Title}\".";
@@ -123,8 +371,7 @@ public class AdminController(RoboticsDbContext db) : Controller
             var existing = db.Articles.FirstOrDefault(x => x.Id == model.Id);
             if (existing == null)
             {
-                TempData["Error"] = "Không tìm thấy bài viết cần cập nhật.";
-                return RedirectToAction(nameof(Index), new { tab = "articles" });
+                return EditorError("articles", model, "Không tìm thấy bài viết cần cập nhật.");
             }
 
             existing.Title = model.Title;
@@ -140,33 +387,42 @@ public class AdminController(RoboticsDbContext db) : Controller
             TempData["Success"] = $"Đã cập nhật bài viết \"{model.Title}\".";
         }
 
-        db.SaveChanges();
-        return RedirectToAction(nameof(Index), new { tab = "articles" });
+        return SaveEditor("articles", model);
     }
 
     [HttpPost("DeleteArticle")]
+    [RequireContentAccess("articles", ContentAccess.Manage)]
     [ValidateAntiForgeryToken]
     public IActionResult DeleteArticle(int id)
     {
-        var item = db.Articles.FirstOrDefault(x => x.Id == id);
-        if (item != null)
-        {
-            db.Articles.Remove(item);
-            db.SaveChanges();
-            TempData["Success"] = $"Đã xóa bài viết \"{item.Title}\".";
-        }
-        return RedirectToAction(nameof(Index), new { tab = "articles" });
+        var item = db.Articles.Find(id);
+        return DeleteItem("articles", item, item?.Title);
     }
 
     [HttpPost("SavePublication")]
+    [RequireContentAccess("publications", ContentAccess.Edit)]
     [ValidateAntiForgeryToken]
     public IActionResult SavePublication(ResearchPublication model)
     {
+        model.Authors ??= string.Empty;
+        model.JournalOrConference ??= string.Empty;
+        model.Doi ??= string.Empty;
+        model.Abstract ??= string.Empty;
+        model.PaperUrl ??= string.Empty;
+        model.CitationRank ??= string.Empty;
+        model.Category ??= string.Empty;
+        if (ModelState[nameof(model.Id)]?.Errors.Count > 0 || model.Id < 0)
+            return BadRequest();
+
         if (string.IsNullOrWhiteSpace(model.Title))
         {
-            TempData["Error"] = "Tiêu đề công bố không được để trống.";
-            return RedirectToAction(nameof(Index), new { tab = "publications" });
+            return EditorError("publications", model, "Tiêu đề công bố không được để trống.");
         }
+
+        if (ModelState[nameof(model.Year)]?.Errors.Count > 0)
+            return EditorError("publications", model, "Hãy nhập giá trị số hợp lệ.");
+
+        model.Title = model.Title.Trim();
 
         if (model.Year <= 0) model.Year = DateTime.Now.Year;
 
@@ -180,8 +436,7 @@ public class AdminController(RoboticsDbContext db) : Controller
             var existing = db.Publications.FirstOrDefault(x => x.Id == model.Id);
             if (existing == null)
             {
-                TempData["Error"] = "Không tìm thấy công bố cần cập nhật.";
-                return RedirectToAction(nameof(Index), new { tab = "publications" });
+                return EditorError("publications", model, "Không tìm thấy công bố cần cập nhật.");
             }
 
             existing.Title = model.Title;
@@ -196,33 +451,38 @@ public class AdminController(RoboticsDbContext db) : Controller
             TempData["Success"] = $"Đã cập nhật công bố \"{model.Title}\".";
         }
 
-        db.SaveChanges();
-        return RedirectToAction(nameof(Index), new { tab = "publications" });
+        return SaveEditor("publications", model);
     }
 
     [HttpPost("DeletePublication")]
+    [RequireContentAccess("publications", ContentAccess.Manage)]
     [ValidateAntiForgeryToken]
     public IActionResult DeletePublication(int id)
     {
-        var item = db.Publications.FirstOrDefault(x => x.Id == id);
-        if (item != null)
-        {
-            db.Publications.Remove(item);
-            db.SaveChanges();
-            TempData["Success"] = $"Đã xóa công bố \"{item.Title}\".";
-        }
-        return RedirectToAction(nameof(Index), new { tab = "publications" });
+        var item = db.Publications.Find(id);
+        return DeleteItem("publications", item, item?.Title);
     }
 
     [HttpPost("SaveDocument")]
+    [RequireContentAccess("documents", ContentAccess.Edit)]
     [ValidateAntiForgeryToken]
     public IActionResult SaveDocument(LabDocGuide model)
     {
+        model.Category ??= string.Empty;
+        model.FileSize ??= string.Empty;
+        model.Version ??= string.Empty;
+        model.Description ??= string.Empty;
+        model.TargetAudience ??= string.Empty;
+        model.DownloadOrViewUrl ??= string.Empty;
+        if (ModelState[nameof(model.Id)]?.Errors.Count > 0 || model.Id < 0)
+            return BadRequest();
+
         if (string.IsNullOrWhiteSpace(model.Title))
         {
-            TempData["Error"] = "Tên tài liệu không được để trống.";
-            return RedirectToAction(nameof(Index), new { tab = "documents" });
+            return EditorError("documents", model, "Tên tài liệu không được để trống.");
         }
+
+        model.Title = model.Title.Trim();
 
         if (model.Id == 0)
         {
@@ -234,8 +494,7 @@ public class AdminController(RoboticsDbContext db) : Controller
             var existing = db.Documents.FirstOrDefault(x => x.Id == model.Id);
             if (existing == null)
             {
-                TempData["Error"] = "Không tìm thấy tài liệu cần cập nhật.";
-                return RedirectToAction(nameof(Index), new { tab = "documents" });
+                return EditorError("documents", model, "Không tìm thấy tài liệu cần cập nhật.");
             }
 
             existing.Title = model.Title;
@@ -248,22 +507,16 @@ public class AdminController(RoboticsDbContext db) : Controller
             TempData["Success"] = $"Đã cập nhật tài liệu \"{model.Title}\".";
         }
 
-        db.SaveChanges();
-        return RedirectToAction(nameof(Index), new { tab = "documents" });
+        return SaveEditor("documents", model);
     }
 
     [HttpPost("DeleteDocument")]
+    [RequireContentAccess("documents", ContentAccess.Manage)]
     [ValidateAntiForgeryToken]
     public IActionResult DeleteDocument(int id)
     {
-        var item = db.Documents.FirstOrDefault(x => x.Id == id);
-        if (item != null)
-        {
-            db.Documents.Remove(item);
-            db.SaveChanges();
-            TempData["Success"] = $"Đã xóa tài liệu \"{item.Title}\".";
-        }
-        return RedirectToAction(nameof(Index), new { tab = "documents" });
+        var item = db.Documents.Find(id);
+        return DeleteItem("documents", item, item?.Title);
     }
 
     private static List<string> SplitLines(string? text) =>

@@ -1,15 +1,17 @@
+@using web_robotics.Data
+@inject IConfiguration Configuration
 @{
-    ViewData["Title"] = "Không có quyền truy cập - RoboLab";
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Không có quyền truy cập";
+    var publicSite = Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191";
 }
 
-<div class="container py-5">
-    <div class="card bg-dark-card border-secondary rounded-4 p-5 text-center mx-auto" style="max-width: 560px;">
-        <i class="bi bi-shield-lock fs-1 text-warning mb-3"></i>
-        <h1 class="h3 fw-bold text-light mb-2">Không có quyền truy cập</h1>
-        <p class="text-secondary fs-sm mb-4">Tài khoản hiện tại không có quyền Quản trị viên (Admin) để thực hiện thao tác này.</p>
-        <div class="d-flex justify-content-center gap-2">
-            <a asp-controller="Account" asp-action="Login" class="btn btn-cyan rounded-pill px-4">Đăng nhập Admin</a>
-            <a href="http://localhost:5191" class="btn btn-outline-secondary rounded-pill px-4">Về trang chủ</a>
-        </div>
-    </div>
-</div>
+<main class="auth-page">
+    <section class="admin-panel auth-panel" aria-labelledby="denied-title">
+        <div class="auth-brand"><img src="~/images/robolab-favicon.png" width="40" height="40" alt="" /> RoboLab</div>
+        <h1 id="denied-title">Không có quyền truy cập</h1>
+        <p>Hãy đăng nhập bằng tài khoản quản trị để tiếp tục.</p>
+        <a class="button primary" asp-action="Login">Đăng nhập</a>
+        <a class="button quiet" href="@publicSite">← Về trang chủ</a>
+    </section>
+</main>

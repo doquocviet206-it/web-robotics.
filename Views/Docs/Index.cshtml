@@ -58,9 +58,12 @@
                             <button class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="alert('Bắt đầu tải xuống: @doc.Title');">
                                 <i class="bi bi-download me-1"></i> Tải về
                             </button>
-                            <button class="btn btn-sm btn-cyan rounded-pill px-3" onclick="askPresetQuestion('Tóm tắt nội dung tài liệu @doc.Title')">
-                                <i class="bi bi-robot me-1"></i> Xem tóm tắt
-                            </button>
+                            @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
+                            {
+                                <button class="btn btn-sm btn-cyan rounded-pill px-3" onclick="askPresetQuestion('Tóm tắt nội dung tài liệu @doc.Title')">
+                                    <i class="bi bi-robot me-1"></i> Xem tóm tắt
+                                </button>
+                            }
                         </div>
                     </div>
                 </div>

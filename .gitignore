@@ -3,3 +3,4 @@ obj/
 .vs/
 App_Data/
 *.csproj.user
+/wwwroot/uploads/projects/

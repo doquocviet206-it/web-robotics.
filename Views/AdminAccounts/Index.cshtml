@@ -1,0 +1,75 @@
+@using System.Security.Claims
+@using web_robotics.Data
+@model IReadOnlyList<web_robotics.Controllers.AdminAccountsController.AccountRow>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Tài khoản quản trị";
+    var currentId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
+
+<main class="admin-main">
+    <header class="admin-header">
+        <h1>Tài khoản quản trị</h1>
+        <a class="button" asp-controller="Admin" asp-action="Index">← Quản lý nội dung</a>
+    </header>
+
+    @if (TempData["Success"] is string success)
+    {
+        <p class="notice success" role="status">@success</p>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <p class="notice error" role="alert">@error</p>
+    }
+
+    <section class="admin-panel editor" aria-labelledby="new-account-title">
+        <h2 id="new-account-title">Thêm tài khoản</h2>
+        <p>Admin quản lý tài khoản và nội dung. Với Biên tập viên, chọn mức quyền cho từng nhóm nội dung.</p>
+        <form asp-action="Create" method="post">
+            <div class="editor-grid">
+                <div><label for="new-username">Tên đăng nhập</label><input id="new-username" name="username" autocomplete="off" maxlength="80" required /></div>
+                <div><label for="new-password">Mật khẩu (12–128 ký tự)</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required /></div>
+                <div><label for="new-role">Vai trò</label>
+                    <select id="new-role" name="role">
+                        <option value="@AdminAccount.Editor">Biên tập viên</option>
+                        <option value="@AdminAccount.Administrator">Admin</option>
+                    </select>
+                </div>
+            </div>
+            <partial name="_ContentPermissions" model="@(ValueTuple.Create("new", 0))" />
+            <div class="editor-actions"><button class="button primary" type="submit">Tạo tài khoản</button></div>
+        </form>
+    </section>
+
+    <section class="admin-panel editor" aria-labelledby="account-list-title">
+        <h2 id="account-list-title">Danh sách tài khoản</h2>
+        @foreach (var account in Model)
+        {
+            @if (account.Id.ToString() == currentId)
+            {
+                <p><strong>@account.Username</strong> · Admin · Tài khoản đang đăng nhập</p>
+            }
+            else
+            {
+                <form asp-action="Update" method="post" class="filters" aria-label="Cập nhật @account.Username">
+                    <input type="hidden" name="id" value="@account.Id" />
+                    <div><strong>@account.Username</strong></div>
+                    <div><label for="role-@account.Id">Vai trò</label>
+                        <select id="role-@account.Id" name="role">
+                            <option value="@AdminAccount.Editor" selected="@(account.Role == AdminAccount.Editor)">Biên tập viên</option>
+                            <option value="@AdminAccount.Administrator" selected="@(account.Role == AdminAccount.Administrator)">Admin</option>
+                        </select>
+                    </div>
+                    <div><label for="enabled-@account.Id">Trạng thái</label>
+                        <select id="enabled-@account.Id" name="enabled">
+                            <option value="true" selected="@account.Enabled">Hoạt động</option>
+                            <option value="false" selected="@(!account.Enabled)">Đã khóa</option>
+                        </select>
+                    </div>
+                    <partial name="_ContentPermissions" model="@(ValueTuple.Create($"account-{account.Id}", account.Permissions))" />
+                    <button class="button" type="submit">Lưu quyền</button>
+                </form>
+            }
+        }
+    </section>
+</main>

@@ -1,0 +1,140 @@
+@model AdminIndexModel
+@{
+    var (id, label, action, fields) = Model.Editor switch
+    {
+        ProjectItem p => (p.Id, "dự án", "SaveProject", new AdminField[] {
+            new("Title", "Tên dự án", p.Title, "required"),
+            new("Category", "Lĩnh vực", p.Category),
+            new("Status", "Trạng thái", p.Status, Options: ["Đang nghiên cứu", "Đã hoàn thành"]),
+            new("Year", "Năm", p.Year, "number"),
+            new("Slug", "Slug (để trống để tự tạo)", p.Slug),
+            new("LeadResearcher", "Chủ nhiệm đề tài", p.LeadResearcher),
+            new("TechStack", "Công nghệ sử dụng", p.TechStack),
+            new("ImageUrl", "Đường dẫn ảnh hoặc tệp", p.ImageUrl, "image"),
+            new("ShortDescription", "Mô tả ngắn", p.ShortDescription, "textarea"),
+            new("DetailedDescription", "Mô tả chi tiết", p.DetailedDescription, "long"),
+            new("Specifications", "Thông số kỹ thuật", p.Specifications, "textarea"),
+            new("keyFeaturesText", "Tính năng nổi bật (mỗi dòng một ý)", string.Join("\n", p.KeyFeatures), "textarea")
+        }),
+        KnowledgeArticle a => (a.Id, "bài viết", "SaveArticle", new AdminField[] {
+            new("Title", "Tiêu đề", a.Title, "required"),
+            new("Category", "Chủ đề", a.Category),
+            new("Level", "Cấp độ", a.Level, Options: ["Cơ bản", "Trung cấp", "Nâng cao", "Chuyên sâu"]),
+            new("Slug", "Slug (để trống để tự tạo)", a.Slug),
+            new("Author", "Tác giả", a.Author),
+            new("PublishedDate", "Ngày đăng (dd/mm/yyyy)", a.PublishedDate),
+            new("ReadTimeMinutes", "Thời gian đọc (phút)", a.ReadTimeMinutes, "number"),
+            new("tagsText", "Từ khóa (phân cách bằng dấu phẩy)", string.Join(", ", a.Tags)),
+            new("Summary", "Tóm tắt", a.Summary, "textarea"),
+            new("ContentMarkdown", "Nội dung Markdown", a.ContentMarkdown, "long")
+        }),
+        ResearchPublication p => (p.Id, "công bố", "SavePublication", new AdminField[] {
+            new("Title", "Tiêu đề", p.Title, "required"),
+            new("Authors", "Tác giả", p.Authors),
+            new("JournalOrConference", "Tạp chí / Hội nghị", p.JournalOrConference),
+            new("Year", "Năm", p.Year, "number"),
+            new("CitationRank", "Xếp hạng", p.CitationRank),
+            new("Category", "Lĩnh vực", p.Category),
+            new("Doi", "DOI", p.Doi),
+            new("PaperUrl", "Liên kết bài báo", p.PaperUrl),
+            new("Abstract", "Tóm tắt", p.Abstract, "long")
+        }),
+        LabDocGuide d => (d.Id, "tài liệu", "SaveDocument", new AdminField[] {
+            new("Title", "Tên tài liệu", d.Title, "required"),
+            new("Category", "Phân loại", d.Category),
+            new("Version", "Phiên bản", d.Version),
+            new("FileSize", "Kích thước / Định dạng", d.FileSize),
+            new("TargetAudience", "Đối tượng áp dụng", d.TargetAudience),
+            new("DownloadOrViewUrl", "Đường dẫn tải hoặc xem", d.DownloadOrViewUrl),
+            new("Description", "Mô tả", d.Description, "long")
+        }),
+        _ => throw new InvalidOperationException()
+    };
+}
+<section class="admin-panel editor @(Model.Editor is KnowledgeArticle ? "article-editor" : null)" aria-labelledby="editor-title">
+    <h2 id="editor-title">@(id == 0 ? $"Thêm {label}" : $"Chỉnh sửa {label}")</h2>
+    <div class="@(Model.Editor is KnowledgeArticle ? "article-workspace" : null)">
+    <form asp-action="@action" method="post" enctype="@(Model.Editor is ProjectItem ? "multipart/form-data" : null)" data-editor>
+        <input type="hidden" name="Id" value="@id" />
+        <partial name="_ListState" model="Model" />
+        <div class="editor-grid">
+            @foreach (var field in fields)
+            {
+                var multiline = field.Kind is "textarea" or "long";
+                var full = multiline || field.Kind is "required" or "image";
+                <div class="@(full ? "field-wide" : null)">
+                    <label for="field-@field.Name">@field.Label @if (field.Kind == "required") { <span class="required-mark" aria-hidden="true">*</span> }</label>
+                    @if (field.Options != null)
+                    {
+                        var selected = field.Value?.ToString() ?? "";
+                        var options = field.Options.Contains(selected) ? field.Options : field.Options.Prepend(selected);
+                        <select id="field-@field.Name" name="@field.Name">
+                            @foreach (var option in options)
+                            {
+                                <option value="@option" selected="@(option == selected)">@(option == "" ? "Chưa xác định" : option)</option>
+                            }
+                        </select>
+                    }
+                    else if (field.Kind == "image")
+                    {
+                        var url = field.Value?.ToString() ?? "";
+                        var attachment = (Model.Editor as ProjectItem)?.AttachmentUrl;
+                        var inlinePdf = attachment?.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) == true;
+                        var canPreview = attachment == null && (url.StartsWith('/') && !url.StartsWith("//") && !url.Contains('\\')
+                            || Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https");
+                        <div class="image-editor" data-image-editor tabindex="0" aria-label="Đính kèm ảnh hoặc tài liệu">
+                            <div class="attachment-tray">
+                                <div class="image-preview" data-attachment-tile hidden="@(!canPreview && attachment == null)">
+                                    <img data-image-preview src="@(canPreview ? url : null)" alt="Ảnh dự án" hidden="@(!canPreview)" />
+                                    <a class="file-card" data-file-card href="@attachment" download="@(!inlinePdf)" target="@(inlinePdf ? "_blank" : null)" rel="noopener" hidden="@(attachment == null)">
+                                        <strong data-file-type>@(attachment == null ? "" : System.IO.Path.GetExtension(attachment).TrimStart('.').ToUpperInvariant())</strong>
+                                        <span data-file-name>@(inlinePdf ? "Mở PDF" : "Tải tệp đã lưu")</span>
+                                    </a>
+                                </div>
+                                <button class="attachment-remove" type="button" aria-label="Bỏ tệp đã chọn" data-image-clear hidden>×</button>
+                                <span data-image-placeholder hidden="@(canPreview || attachment != null)">Thả tệp hoặc dán bằng Ctrl + V</span>
+                            </div>
+                            <div class="attachment-toolbar">
+                                <input class="attachment-picker" id="project-image-file" name="imageFile" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.docx" aria-describedby="project-image-hint" />
+                                <label class="button attachment-add" for="project-image-file">Chọn tệp</label>
+                                <p id="project-image-hint">JPG, PNG, WebP, PDF hoặc DOCX · Tối đa 5 MB</p>
+                            </div>
+                            <p class="image-feedback" data-image-feedback role="status" hidden></p>
+                        </div>
+                        <input class="attachment-url" id="field-@field.Name" name="@field.Name" type="text" value="@url" placeholder="Hoặc nhập đường dẫn https://…" />
+                    }
+                    else if (multiline)
+                    {
+                        <textarea id="field-@field.Name" name="@field.Name" rows="@(field.Kind == "long" ? 8 : 3)">@field.Value</textarea>
+                    }
+                    else
+                    {
+                        <input id="field-@field.Name" name="@field.Name" type="@(field.Kind == "number" ? "number" : "text")"
+                               value="@field.Value" required="@(field.Kind == "required")" />
+                    }
+                </div>
+            }
+        </div>
+        <div class="editor-actions">
+            <button class="button primary" type="submit">Lưu @label</button>
+            <a class="button" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-page="@Model.Page">Hủy</a>
+        </div>
+    </form>
+    @if (Model.Editor is KnowledgeArticle article)
+    {
+        <aside class="article-preview" aria-labelledby="article-preview-title">
+            <div class="article-preview-header">
+                <h3 id="article-preview-title">Xem trước bài viết</h3>
+                <p>Bản văn đang chỉnh sửa</p>
+            </div>
+            <div class="article-preview-body">
+                <p class="article-preview-category" data-preview-field="Category" hidden="@(string.IsNullOrWhiteSpace(article.Category))">@article.Category</p>
+                <h4 data-preview-field="Title" data-placeholder="Chưa có tiêu đề">@(string.IsNullOrWhiteSpace(article.Title) ? "Chưa có tiêu đề" : article.Title)</h4>
+                <p class="article-preview-author" data-preview-field="Author" hidden="@(string.IsNullOrWhiteSpace(article.Author))">@article.Author</p>
+                <p class="article-preview-summary" data-preview-field="Summary" hidden="@(string.IsNullOrWhiteSpace(article.Summary))">@article.Summary</p>
+                <div class="article-preview-content" data-preview-field="ContentMarkdown" data-placeholder="Nội dung bài viết sẽ hiện ở đây.">@(string.IsNullOrWhiteSpace(article.ContentMarkdown) ? "Nội dung bài viết sẽ hiện ở đây." : article.ContentMarkdown)</div>
+            </div>
+        </aside>
+    }
+    </div>
+</section>

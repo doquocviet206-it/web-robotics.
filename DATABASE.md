@@ -49,3 +49,16 @@ Migration đầu tiên và model snapshot nằm trong `Migrations`. Sao lưu tr�
 Dừng ứng dụng trước khi sao chép `App_Data/robotics.db`. Nếu cần sao lưu khi đang chạy, dùng SQLite Backup API hoặc lệnh `.backup`; không chỉ sao chép tệp `.db` khi SQLite đang dùng WAL. Lưu tệp dữ liệu trên ổ đĩa bền vững khi triển khai; không đưa vào mã nguồn.
 
 Tham khảo: [EF Core migrations](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/).
+
+## Tài khoản quản trị
+
+Tài khoản được lưu riêng trong `App_Data/admin-accounts.db`. Vai trò Admin quản lý tài khoản và nội dung. Vai trò Biên tập viên có thể được cấp mức Không truy cập, Chỉ xem, Xem/thêm/sửa hoặc Xem/thêm/sửa/xóa cho từng nhóm dự án, bài viết, công bố và tài liệu. Chỉ Admin được chỉnh phân quyền. Khi nâng cấp, tài khoản Biên tập viên hiện có giữ quyền quản lý nội dung trước đó cho đến khi Admin thay đổi.
+
+Khi cơ sở dữ liệu tài khoản còn trống, đặt `AdminAuth:Username` và `AdminAuth:Password` trước lần khởi động tạo tài khoản đầu tiên. Mật khẩu dài 12–128 ký tự. Ví dụ trên máy phát triển:
+
+```powershell
+dotnet user-secrets set "AdminAuth:Password" "<mật khẩu bạn chọn>" --project "web robotics.csproj"
+dotnet run --project "web robotics.csproj"
+```
+
+Tên đăng nhập mặc định là `admin`. Môi trường triển khai có thể cấp mật khẩu khởi tạo qua biến `AdminAuth__Password`. Sau khi tạo Admin đầu tiên, bỏ mật khẩu khởi tạo khỏi cấu hình để chỉ giữ bản băm trong cơ sở dữ liệu. Thay đổi cấu hình khởi tạo không đổi mật khẩu của một tài khoản đã được tạo.

@@ -17,7 +17,20 @@
         <!-- Main Project Content -->
         <div class="col-lg-8">
             <div class="position-relative rounded-4 overflow-hidden mb-4 shadow border border-secondary">
-                <img src="@Model.ImageUrl" class="w-100 object-fit-cover" style="max-height: 420px;" alt="@Model.Title">
+                <img src="@Model.CoverImageUrl" class="w-100 object-fit-cover" style="max-height: 420px;" alt="@Model.Title">
+                @if (Model.AttachmentUrl is string attachment)
+                {
+                    <div class="p-3">
+                        @if (attachment.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                        {
+                            <a class="btn btn-outline-cyan" href="@attachment" target="_blank" rel="noopener">Mở PDF</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-outline-cyan" href="@attachment" download>Tải Word (.docx)</a>
+                        }
+                    </div>
+                }
                 <span class="position-absolute top-0 end-0 m-3 status-pill @(Model.IsCompletedProduct ? "status-pill-done" : "status-pill-active") fs-sm px-3 py-2">
                     <span class="status-dot"></span>@Model.Status
                 </span>
@@ -55,18 +68,21 @@
                 }
             </div>
 
-            <!-- Q&A CTA for this project -->
-            <div class="card bg-darker border-secondary rounded-4 p-4 shadow-sm mb-4">
-                <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                    <div>
-                        <h5 class="fw-bold text-light mb-1"><i class="bi bi-robot text-cyan me-2"></i>Bạn muốn tìm hiểu sâu về kỹ thuật của robot này?</h5>
-                        <p class="text-secondary fs-sm mb-0">Hỏi trực tiếp Trợ lý AI của Lab về giải thuật điều khiển, sơ đồ mạch hoặc cách cài đặt ROS 2.</p>
+            @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
+            {
+                <!-- Q&A CTA for this project -->
+                <div class="card bg-darker border-secondary rounded-4 p-4 shadow-sm mb-4">
+                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                        <div>
+                            <h5 class="fw-bold text-light mb-1"><i class="bi bi-robot text-cyan me-2"></i>Bạn muốn tìm hiểu sâu về kỹ thuật của robot này?</h5>
+                            <p class="text-secondary fs-sm mb-0">Hỏi trực tiếp Trợ lý AI của Lab về giải thuật điều khiển, sơ đồ mạch hoặc cách cài đặt ROS 2.</p>
+                        </div>
+                        <button class="btn btn-cyan rounded-pill px-4" onclick="askPresetQuestion('Cho tôi biết thêm chi tiết về dự án @Model.Title')">
+                            Tra cứu với AI
+                        </button>
                     </div>
-                    <button class="btn btn-cyan rounded-pill px-4" onclick="askPresetQuestion('Cho tôi biết thêm chi tiết về dự án @Model.Title')">
-                        Tra cứu với AI
-                    </button>
                 </div>
-            </div>
+            }
         </div>
 
         <!-- Sidebar Specifications & Info -->
@@ -121,7 +137,7 @@
                         @foreach (var rel in related)
                         {
                             <div class="d-flex align-items-center gap-3">
-                                <img src="@rel.ImageUrl" class="rounded-3 object-fit-cover" style="width: 60px; height: 60px;" alt="@rel.Title">
+                                <img src="@rel.CoverImageUrl" class="rounded-3 object-fit-cover" style="width: 60px; height: 60px;" alt="@rel.Title">
                                 <div>
                                     <h6 class="fs-sm fw-bold mb-1">
                                         <a asp-action="Detail" asp-route-id="@rel.Slug" class="text-light text-decoration-none hover-cyan">@rel.Title</a>

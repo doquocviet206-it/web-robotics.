@@ -1,3 +1,6 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +16,13 @@ namespace web_robotics
 
             // Add services to the container.
             builder.Services.AddControllersWithViews();
+            var adminDatabase = Path.GetFullPath(
+                builder.Configuration["AdminAuth:DatabasePath"] ?? "App_Data/admin-accounts.db",
+                builder.Environment.ContentRootPath);
+            Directory.CreateDirectory(Path.GetDirectoryName(adminDatabase)!);
+            builder.Services.AddDbContext<AdminAccountDbContext>(options => options.UseSqlite(
+                new SqliteConnectionStringBuilder { DataSource = adminDatabase }.ToString()));
+            builder.Services.AddScoped<IPasswordHasher<AdminAccount>, PasswordHasher<AdminAccount>>();
             if (builder.Configuration["Database:Provider"] == "MySql")
             {
                 builder.Services.AddDbContext<MySqlRoboticsDbContext>(options => options.UseMySQL(
@@ -40,6 +50,20 @@ namespace web_robotics
                     options.LoginPath = "/quan-tri-noi-bo/dang-nhap";
                     options.AccessDeniedPath = "/quan-tri-noi-bo/tu-choi";
                     options.ExpireTimeSpan = TimeSpan.FromHours(8);
+                    options.Events.OnValidatePrincipal = async context =>
+                    {
+                        var principal = context.Principal;
+                        var store = context.HttpContext.RequestServices.GetRequiredService<AdminAccountDbContext>();
+                        var account = int.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+                            ? await store.Accounts.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, context.HttpContext.RequestAborted)
+                            : null;
+                        if (account is not { Enabled: true } || !principal!.IsInRole(account.Role) ||
+                            principal.FindFirstValue(AdminAccess.Claim) != account.ContentPermissions.ToString())
+                        {
+                            context.RejectPrincipal();
+                            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                        }
+                    };
                 });
             builder.Services.AddAuthorization();
 
@@ -48,6 +72,32 @@ namespace web_robotics
             using (var scope = app.Services.CreateScope())
             {
                 DatabaseInitializer.Initialize(scope.ServiceProvider.GetRequiredService<RoboticsDbContext>());
+                var accounts = scope.ServiceProvider.GetRequiredService<AdminAccountDbContext>();
+                accounts.EnsureAccountSchema();
+                using var setup = accounts.Database.BeginTransaction();
+                if (!accounts.Accounts.Any())
+                {
+                    var username = (builder.Configuration["AdminAuth:Username"] ?? "admin").Trim();
+                    var password = builder.Configuration["AdminAuth:Password"];
+                    if (username.Length is > 0 and <= 80 && password is { Length: >= 12 and <= 128 })
+                    {
+                        var firstAdmin = new AdminAccount
+                        {
+                            Username = username,
+                            NormalizedUsername = AdminAccount.Normalize(username),
+                            Role = AdminAccount.Administrator
+                        };
+                        firstAdmin.PasswordHash = scope.ServiceProvider.GetRequiredService<IPasswordHasher<AdminAccount>>()
+                            .HashPassword(firstAdmin, password);
+                        accounts.Accounts.Add(firstAdmin);
+                        accounts.SaveChanges();
+                    }
+                    else
+                    {
+                        app.Logger.LogWarning("No administrator account exists. Configure AdminAuth:Username and AdminAuth:Password (12–128 characters) to create the first account.");
+                    }
+                }
+                setup.Commit();
             }
 
             var adminPort = builder.Configuration.GetValue<int?>("AdminPortal:Port") ?? 5192;

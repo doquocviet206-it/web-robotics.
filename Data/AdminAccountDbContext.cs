@@ -1,0 +1,45 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace web_robotics.Data;
+
+public sealed class AdminAccount
+{
+    public const string Administrator = "Admin";
+    public const string Editor = "Editor";
+    public const string ContentRoles = Administrator + "," + Editor;
+
+    public int Id { get; set; }
+    public string Username { get; set; } = "";
+    public string NormalizedUsername { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public string Role { get; set; } = Editor;
+    public int ContentPermissions { get; set; } = AdminAccess.All;
+    public bool Enabled { get; set; } = true;
+
+    public static string Normalize(string username) => username.Trim().ToUpperInvariant();
+}
+
+public sealed class AdminAccountDbContext(DbContextOptions<AdminAccountDbContext> options) : DbContext(options)
+{
+    public DbSet<AdminAccount> Accounts => Set<AdminAccount>();
+
+    public void EnsureAccountSchema()
+    {
+        Database.EnsureCreated();
+        using var transaction = Database.BeginTransaction();
+        var hasPermissions = Database.SqlQueryRaw<int>(
+            """SELECT COUNT(*) AS "Value" FROM pragma_table_info('Accounts') WHERE name = 'ContentPermissions'""")
+            .AsEnumerable().Single() != 0;
+        if (!hasPermissions)
+        {
+            // Accounts created before module permissions could manage every content type.
+            Database.ExecuteSqlRaw("ALTER TABLE Accounts ADD COLUMN ContentPermissions INTEGER NOT NULL DEFAULT 4095");
+        }
+        transaction.Commit();
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<AdminAccount>().HasIndex(account => account.NormalizedUsername).IsUnique();
+    }
+}

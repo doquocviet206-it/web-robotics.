@@ -59,10 +59,13 @@
         <div class="alert alert-dark border-secondary p-5 text-center my-4">
             <i class="bi bi-question-circle fs-1 text-warning d-block mb-3"></i>
             <h4 class="fw-bold text-light">Không tìm thấy kết quả phù hợp cho "@Model.Query"</h4>
-            <p class="text-secondary mb-4">Bạn có thể hỏi trực tiếp Trợ lý AI của Lab để được giải thích hoặc tra cứu linh hoạt hơn.</p>
-            <button class="btn btn-cyan rounded-pill px-4" onclick="askPresetQuestion('@Model.Query')">
-                <i class="bi bi-robot me-1"></i> Nhờ Trợ lý AI trả lời
-            </button>
+            @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
+            {
+                <p class="text-secondary mb-4">Bạn có thể hỏi trực tiếp Trợ lý AI của Lab để được giải thích hoặc tra cứu linh hoạt hơn.</p>
+                <button class="btn btn-cyan rounded-pill px-4" onclick="askPresetQuestion('@Model.Query')">
+                    <i class="bi bi-robot me-1"></i> Nhờ Trợ lý AI trả lời
+                </button>
+            }
         </div>
     }
     else

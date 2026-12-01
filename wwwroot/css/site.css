@@ -157,11 +157,6 @@ code, pre, .font-mono {
     z-index: 1040;
     box-shadow: 0 8px 24px rgba(0, 229, 255, 0.35);
     border: 2px solid rgba(255, 255, 255, 0.2);
-    transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.btn-float-ai:hover {
-    transform: scale(1.1) rotate(5deg);
 }
 
 /* Typography Helpers */

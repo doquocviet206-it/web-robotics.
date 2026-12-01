@@ -52,18 +52,21 @@
                 }
             </div>
 
-            <!-- Feedback / AI Assistant Box -->
-            <div class="card bg-dark-card border-secondary rounded-4 p-4 shadow-sm mb-5">
-                <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                    <div>
-                        <h5 class="fw-bold text-light mb-1"><i class="bi bi-robot text-cyan me-2"></i>Chưa hiểu rõ một phương trình hoặc thuật toán?</h5>
-                        <p class="text-secondary fs-sm mb-0">Hỏi ngay Trợ lý AI để giải thích chi tiết từng bước bằng ngôn ngữ trực quan.</p>
+            @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
+            {
+                <!-- Feedback / AI Assistant Box -->
+                <div class="card bg-dark-card border-secondary rounded-4 p-4 shadow-sm mb-5">
+                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                        <div>
+                            <h5 class="fw-bold text-light mb-1"><i class="bi bi-robot text-cyan me-2"></i>Chưa hiểu rõ một phương trình hoặc thuật toán?</h5>
+                            <p class="text-secondary fs-sm mb-0">Hỏi ngay Trợ lý AI để giải thích chi tiết từng bước bằng ngôn ngữ trực quan.</p>
+                        </div>
+                        <button class="btn btn-cyan rounded-pill px-4" onclick="askPresetQuestion('Giải thích thêm về nội dung: @Model.Title')">
+                            Hỏi AI ngay
+                        </button>
                     </div>
-                    <button class="btn btn-cyan rounded-pill px-4" onclick="askPresetQuestion('Giải thích thêm về nội dung: @Model.Title')">
-                        Hỏi AI ngay
-                    </button>
                 </div>
-            </div>
+            }
         </div>
 
         <!-- Sidebar Related -->
