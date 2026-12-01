@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -87,6 +88,54 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
     [HttpGet("tu-choi")]
     public IActionResult AccessDenied()
     {
+        return View();
+    }
+
+    [Authorize(Roles = AdminAccount.ContentRoles)]
+    [HttpGet("doi-mat-khau")]
+    public IActionResult ChangePassword()
+    {
+        return View();
+    }
+
+    [Authorize(Roles = AdminAccount.ContentRoles)]
+    [HttpPost("doi-mat-khau")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(string? currentPassword, string? newPassword, string? confirmPassword)
+    {
+        if (string.IsNullOrEmpty(currentPassword) || newPassword is not { Length: >= 12 and <= 128 })
+        {
+            ViewBag.Error = "Mật khẩu mới phải dài từ 12 đến 128 ký tự.";
+            return View();
+        }
+
+        if (!string.Equals(newPassword, confirmPassword, StringComparison.Ordinal))
+        {
+            ViewBag.Error = "Xác nhận mật khẩu mới chưa khớp.";
+            return View();
+        }
+
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+        {
+            return RedirectToAction(nameof(Login));
+        }
+
+        var cancellation = HttpContext.RequestAborted;
+        var account = await db.Accounts.SingleOrDefaultAsync(x => x.Id == accountId, cancellation);
+        if (account is not { Enabled: true })
+        {
+            return RedirectToAction(nameof(Login));
+        }
+
+        if (hasher.VerifyHashedPassword(account, account.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
+        {
+            ViewBag.Error = "Mật khẩu hiện tại chưa đúng.";
+            return View();
+        }
+
+        account.PasswordHash = hasher.HashPassword(account, newPassword);
+        await db.SaveChangesAsync(cancellation);
+        ViewBag.Success = "Đã đổi mật khẩu thành công.";
         return View();
     }
 }

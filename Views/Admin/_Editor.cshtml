@@ -50,13 +50,29 @@
         }),
         _ => throw new InvalidOperationException()
     };
+    var hasPreview = Model.Editor is KnowledgeArticle or ProjectItem;
+    var bodyFieldName = Model.Editor is ProjectItem ? "DetailedDescription" : "ContentMarkdown";
 }
-<section class="admin-panel editor @(Model.Editor is KnowledgeArticle ? "article-editor" : null)" aria-labelledby="editor-title">
+<section class="admin-panel editor @(hasPreview ? "article-editor" : null)" aria-labelledby="editor-title">
     <h2 id="editor-title">@(id == 0 ? $"Thêm {label}" : $"Chỉnh sửa {label}")</h2>
-    <div class="@(Model.Editor is KnowledgeArticle ? "article-workspace" : null)">
+    <div class="@(hasPreview ? "article-workspace" : null)">
     <form asp-action="@action" method="post" enctype="@(Model.Editor is ProjectItem ? "multipart/form-data" : null)" data-editor>
         <input type="hidden" name="Id" value="@id" />
         <partial name="_ListState" model="Model" />
+        @if (hasPreview)
+        {
+            <div class="word-import-bar" data-word-import data-import-url="@Url.Action("ImportWord", "Admin")" data-body-field="@bodyFieldName" data-summary-field="@(Model.Editor is ProjectItem ? "ShortDescription" : "Summary")">
+                <div>
+                    <strong>Nhập nhanh từ file Word (.docx)</strong>
+                    <p>Tự động lấy tiêu đề, nội dung và toàn bộ ảnh đã trình bày sẵn trong Word đưa vào form &amp; bảng Xem trước.</p>
+                </div>
+                <div>
+                    <input class="attachment-picker" id="word-import-file" type="file" accept=".docx" />
+                    <label class="button" for="word-import-file">📄 Chọn file Word (.docx)</label>
+                </div>
+                <p class="image-feedback" data-word-feedback role="status" hidden></p>
+            </div>
+        }
         <div class="editor-grid">
             @foreach (var field in fields)
             {
@@ -82,26 +98,27 @@
                         var inlinePdf = attachment?.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) == true;
                         var canPreview = attachment == null && (url.StartsWith('/') && !url.StartsWith("//") && !url.Contains('\\')
                             || Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https");
-                        <div class="image-editor" data-image-editor tabindex="0" aria-label="Đính kèm ảnh hoặc tài liệu">
+                        <div class="image-editor" data-image-editor data-upload-url="@Url.Action("UploadImages", "Admin")" data-target-field="@bodyFieldName" tabindex="0" aria-label="Đính kèm nhiều ảnh hoặc tài liệu">
                             <div class="attachment-tray">
                                 <div class="image-preview" data-attachment-tile hidden="@(!canPreview && attachment == null)">
-                                    <img data-image-preview src="@(canPreview ? url : null)" alt="Ảnh dự án" hidden="@(!canPreview)" />
+                                    <img data-image-preview src="@(canPreview ? url : null)" alt="Ảnh bìa dự án" hidden="@(!canPreview)" />
                                     <a class="file-card" data-file-card href="@attachment" download="@(!inlinePdf)" target="@(inlinePdf ? "_blank" : null)" rel="noopener" hidden="@(attachment == null)">
                                         <strong data-file-type>@(attachment == null ? "" : System.IO.Path.GetExtension(attachment).TrimStart('.').ToUpperInvariant())</strong>
                                         <span data-file-name>@(inlinePdf ? "Mở PDF" : "Tải tệp đã lưu")</span>
                                     </a>
                                 </div>
                                 <button class="attachment-remove" type="button" aria-label="Bỏ tệp đã chọn" data-image-clear hidden>×</button>
-                                <span data-image-placeholder hidden="@(canPreview || attachment != null)">Thả tệp hoặc dán bằng Ctrl + V</span>
+                                <span data-image-placeholder hidden="@(canPreview || attachment != null)">Thả nhiều ảnh hoặc dán bằng Ctrl + V</span>
                             </div>
                             <div class="attachment-toolbar">
-                                <input class="attachment-picker" id="project-image-file" name="imageFile" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.docx" aria-describedby="project-image-hint" />
-                                <label class="button attachment-add" for="project-image-file">Chọn tệp</label>
-                                <p id="project-image-hint">JPG, PNG, WebP, PDF hoặc DOCX · Tối đa 5 MB</p>
+                                <input class="attachment-picker" id="project-image-file" name="imageFile" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.docx" aria-describedby="project-image-hint" />
+                                <label class="button attachment-add" for="project-image-file">Chọn nhiều ảnh / tệp</label>
+                                <p id="project-image-hint">Hỗ trợ chọn nhiều ảnh JPG, PNG, WebP, GIF (hoặc 1 PDF/DOCX) · Tối đa 5 MB/tệp</p>
                             </div>
+                            <div class="multi-image-tray" data-multi-image-tray style="flex-basis: 100%;"></div>
                             <p class="image-feedback" data-image-feedback role="status" hidden></p>
                         </div>
-                        <input class="attachment-url" id="field-@field.Name" name="@field.Name" type="text" value="@url" placeholder="Hoặc nhập đường dẫn https://…" />
+                        <input class="attachment-url" id="field-@field.Name" name="@field.Name" type="text" value="@url" placeholder="Hoặc nhập đường dẫn ảnh bìa https://…" />
                     }
                     else if (multiline)
                     {
@@ -115,6 +132,23 @@
                 </div>
             }
         </div>
+        @if (Model.Editor is KnowledgeArticle)
+        {
+            <div class="multi-image-box" data-multi-image-editor data-target-field="@bodyFieldName" data-upload-url="@Url.Action("UploadImages", "Admin")">
+                <div class="multi-image-head">
+                    <div>
+                        <strong>Thư viện ảnh đính kèm (Nhiều ảnh)</strong>
+                        <p>Tải nhiều ảnh cùng lúc để chèn vào bài và sắp xếp vị trí trong bảng Xem trước.</p>
+                    </div>
+                    <div>
+                        <input class="attachment-picker" id="multi-image-picker" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif" />
+                        <label class="button" for="multi-image-picker">+ Thêm nhiều ảnh</label>
+                    </div>
+                </div>
+                <div class="multi-image-tray" data-multi-image-tray></div>
+                <p class="image-feedback" data-multi-image-feedback role="status" hidden></p>
+            </div>
+        }
         <div class="editor-actions">
             <button class="button primary" type="submit">Lưu @label</button>
             <a class="button" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-page="@Model.Page">Hủy</a>
@@ -122,17 +156,42 @@
     </form>
     @if (Model.Editor is KnowledgeArticle article)
     {
-        <aside class="article-preview" aria-labelledby="article-preview-title">
+        <aside class="article-preview" aria-labelledby="article-preview-title" data-review-panel data-body-field="ContentMarkdown" data-summary-field="Summary">
             <div class="article-preview-header">
-                <h3 id="article-preview-title">Xem trước bài viết</h3>
-                <p>Bản văn đang chỉnh sửa</p>
+                <h3 id="article-preview-title">Bảng Xem Trước Bài Đăng</h3>
+                <p>Hiển thị giống bài đăng thực tế · Click chữ để sửa · Dùng ▲ ▼ để đổi vị trí ảnh</p>
             </div>
             <div class="article-preview-body">
-                <p class="article-preview-category" data-preview-field="Category" hidden="@(string.IsNullOrWhiteSpace(article.Category))">@article.Category</p>
-                <h4 data-preview-field="Title" data-placeholder="Chưa có tiêu đề">@(string.IsNullOrWhiteSpace(article.Title) ? "Chưa có tiêu đề" : article.Title)</h4>
+                <div class="review-meta-row">
+                    <span class="article-preview-category" data-preview-field="Category" hidden="@(string.IsNullOrWhiteSpace(article.Category))">@article.Category</span>
+                    <span class="review-badge" data-preview-field="Level">@article.Level</span>
+                </div>
+                <h4 contenteditable="true" data-live-edit="Title" data-preview-field="Title" data-placeholder="Chưa có tiêu đề">@(string.IsNullOrWhiteSpace(article.Title) ? "Chưa có tiêu đề" : article.Title)</h4>
                 <p class="article-preview-author" data-preview-field="Author" hidden="@(string.IsNullOrWhiteSpace(article.Author))">@article.Author</p>
-                <p class="article-preview-summary" data-preview-field="Summary" hidden="@(string.IsNullOrWhiteSpace(article.Summary))">@article.Summary</p>
-                <div class="article-preview-content" data-preview-field="ContentMarkdown" data-placeholder="Nội dung bài viết sẽ hiện ở đây.">@(string.IsNullOrWhiteSpace(article.ContentMarkdown) ? "Nội dung bài viết sẽ hiện ở đây." : article.ContentMarkdown)</div>
+                <p class="article-preview-summary" contenteditable="true" data-live-edit="Summary" data-preview-field="Summary" data-placeholder="Tóm tắt bài viết...">@article.Summary</p>
+                <div class="review-blocks" data-review-blocks></div>
+            </div>
+        </aside>
+    }
+    else if (Model.Editor is ProjectItem project)
+    {
+        <aside class="article-preview" aria-labelledby="article-preview-title" data-review-panel data-body-field="DetailedDescription" data-summary-field="ShortDescription">
+            <div class="article-preview-header">
+                <h3 id="article-preview-title">Bảng Xem Trước Bài Đăng</h3>
+                <p>Hiển thị giống trang dự án · Click chữ để sửa · Dùng ▲ ▼ để đổi vị trí ảnh</p>
+            </div>
+            <div class="article-preview-body">
+                <div class="review-cover-wrap" data-review-cover-wrap hidden="@(string.IsNullOrWhiteSpace(project.ImageUrl))">
+                    <img class="review-cover-img" data-review-cover-img src="@project.ImageUrl" alt="Ảnh bìa dự án" />
+                </div>
+                <div class="review-meta-row">
+                    <span class="article-preview-category" data-preview-field="Category" hidden="@(string.IsNullOrWhiteSpace(project.Category))">@project.Category</span>
+                    <span class="review-badge" data-preview-field="Status">@project.Status</span>
+                </div>
+                <h4 contenteditable="true" data-live-edit="Title" data-preview-field="Title" data-placeholder="Chưa có tên dự án">@(string.IsNullOrWhiteSpace(project.Title) ? "Chưa có tên dự án" : project.Title)</h4>
+                <p class="review-tech" data-preview-field="TechStack" hidden="@(string.IsNullOrWhiteSpace(project.TechStack))">@project.TechStack</p>
+                <p class="article-preview-summary" contenteditable="true" data-live-edit="ShortDescription" data-preview-field="ShortDescription" data-placeholder="Mô tả ngắn dự án...">@project.ShortDescription</p>
+                <div class="review-blocks" data-review-blocks></div>
             </div>
         </aside>
     }

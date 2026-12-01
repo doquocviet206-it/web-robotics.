@@ -50,7 +50,7 @@
 
             <h4 class="fw-bold text-light mb-3 border-start border-3 border-cyan ps-2">Mô Tả Kỹ Thuật Chi Tiết</h4>
             <div class="markdown-body mb-5">
-                <p>@Model.DetailedDescription</p>
+                @Html.Raw(web_robotics.Services.MarkdownContentHelper.RenderWithImages(Model.DetailedDescription))
             </div>
 
             <h4 class="fw-bold text-light mb-3 border-start border-3 border-cyan ps-2">Tính Năng & Đột Phá Kỹ Thuật</h4>

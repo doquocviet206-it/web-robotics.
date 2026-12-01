@@ -1,6 +1,8 @@
+@inject web_robotics.Services.SiteSettingsService SiteSettingsService
 @model web_robotics.Models.LabOverviewViewModel
 @{
     ViewData["Title"] = "Phòng Thí Nghiệm Nghiên Cứu Robotics & Trí Tuệ Nhân Tạo";
+    var siteTheme = SiteSettingsService.GetSettings();
 }
 
 <!-- Hero Section -->
@@ -15,11 +17,20 @@
                     <span>ROBOTICS · TRÍ TUỆ NHÂN TẠO · KỸ THUẬT</span>
                 </div>
                 <h1 class="display-4 fw-extrabold text-light mb-3 lh-sm">
-                    Từ ý tưởng đến <br/>
-                    <span class="text-gradient">robot của tương lai.</span>
+                    @if (!string.IsNullOrWhiteSpace(siteTheme.HeroTitle))
+                    {
+                        @siteTheme.HeroTitle
+                    }
+                    else
+                    {
+                        @:Từ ý tưởng đến <br/>
+                        <span class="text-gradient">robot của tương lai.</span>
+                    }
                 </h1>
                 <p class="lead text-secondary mb-4 fs-6">
-                    Nghiên cứu chế tạo các hệ thống Robot tự hành (AMR), cánh tay robot thao tác chính xác cao, robot phỏng sinh học và thị giác máy tính 3D. Cung cấp nền tảng tri thức mở, tài liệu kỹ thuật chuẩn mực cho cộng đồng khoa học và doanh nghiệp.
+                    @(string.IsNullOrWhiteSpace(siteTheme.HeroSubtitle)
+                        ? "Nghiên cứu chế tạo các hệ thống Robot tự hành (AMR), cánh tay robot thao tác chính xác cao, robot phỏng sinh học và thị giác máy tính 3D. Cung cấp nền tảng tri thức mở, tài liệu kỹ thuật chuẩn mực cho cộng đồng khoa học và doanh nghiệp."
+                        : siteTheme.HeroSubtitle)
                 </p>
                 <div class="d-flex flex-wrap gap-3">
                     <a asp-controller="Projects" asp-action="Index" class="btn btn-cyan px-4 py-2 rounded-pill fw-semibold shadow">

@@ -519,6 +519,70 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         return DeleteItem("documents", item, item?.Title);
     }
 
+    [HttpPost("tai-anh")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UploadImages(List<IFormFile> files)
+    {
+        if (!User.Allows("projects", ContentAccess.Edit) && !User.Allows("articles", ContentAccess.Edit))
+            return Forbid();
+
+        if (files == null || files.Count == 0)
+            return BadRequest(new { error = "Chưa chọn ảnh nào." });
+
+        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+        var uploadDir = Path.Combine(environment.WebRootPath, "uploads", "posts");
+        Directory.CreateDirectory(uploadDir);
+
+        var urls = new List<string>();
+        foreach (var file in files.Take(20))
+        {
+            if (file.Length <= 0 || file.Length > 5 * 1024 * 1024) continue;
+            var ext = Path.GetExtension(file.FileName);
+            if (string.IsNullOrEmpty(ext) || !allowed.Contains(ext)) continue;
+
+            var fileName = $"{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
+            var fullPath = Path.Combine(uploadDir, fileName);
+            await using var stream = System.IO.File.Create(fullPath);
+            await file.CopyToAsync(stream, HttpContext.RequestAborted);
+            urls.Add($"/uploads/posts/{fileName}");
+        }
+
+        if (urls.Count == 0)
+            return BadRequest(new { error = "Chỉ hỗ trợ ảnh JPG, PNG, WebP, GIF tối đa 5 MB mỗi ảnh." });
+
+        return Json(new { urls });
+    }
+
+    [HttpPost("nhap-word")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ImportWord(IFormFile? file)
+    {
+        if (!User.Allows("projects", ContentAccess.Edit) && !User.Allows("articles", ContentAccess.Edit))
+            return Forbid();
+
+        if (file == null || file.Length <= 0)
+            return BadRequest(new { error = "Vui lòng chọn một tệp Word (.docx)." });
+
+        if (file.Length > 15 * 1024 * 1024)
+            return BadRequest(new { error = "Tệp Word không được vượt quá 15 MB." });
+
+        if (!string.Equals(Path.GetExtension(file.FileName), ".docx", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { error = "Chỉ hỗ trợ định dạng tệp Word .docx." });
+
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            var result = await web_robotics.Services.WordImportService.ParseDocxAsync(
+                stream, environment.WebRootPath, HttpContext.RequestAborted);
+            return Json(result);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Không thể đọc tệp Word .docx");
+            return BadRequest(new { error = "Không thể đọc nội dung tệp Word này. Hãy kiểm tra lại định dạng .docx." });
+        }
+    }
+
     private static List<string> SplitLines(string? text) =>
         string.IsNullOrWhiteSpace(text)
             ? new List<string>()

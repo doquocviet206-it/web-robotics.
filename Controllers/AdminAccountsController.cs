@@ -14,14 +14,16 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
     [HttpGet("")]
     public async Task<IActionResult> Index() =>
         View(await db.Accounts.AsNoTracking().OrderBy(x => x.Username)
-            .Select(x => new AccountRow(x.Id, x.Username, x.Role, x.Enabled, x.ContentPermissions))
+            .Select(x => new AccountRow(x.Id, x.Username, x.Role, x.JobTitle, x.Enabled, x.ContentPermissions))
             .ToListAsync(HttpContext.RequestAborted));
 
     [HttpPost("them")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(string? username, string? password, string? role, Dictionary<string, ContentAccess> access)
+    public async Task<IActionResult> Create(string? username, string? password, string? role, string? jobTitle, Dictionary<string, ContentAccess> access)
     {
         username = username?.Trim();
+        jobTitle = (jobTitle ?? "").Trim();
+        if (jobTitle.Length > 100) jobTitle = jobTitle[..100];
         if (username is not { Length: > 0 and <= 80 } || password is not { Length: >= 12 and <= 128 } || !ValidRole(role))
             return Back("Hãy nhập tên đăng nhập tối đa 80 ký tự, mật khẩu 12–128 ký tự và chọn vai trò.");
 
@@ -33,6 +35,7 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
             Username = username,
             NormalizedUsername = AdminAccount.Normalize(username),
             Role = role!,
+            JobTitle = jobTitle,
             ContentPermissions = role == AdminAccount.Administrator ? AdminAccess.All : permissions
         };
         var cancellation = HttpContext.RequestAborted;
@@ -49,12 +52,15 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
 
     [HttpPost("cap-nhat")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Update(int id, string? role, bool enabled, Dictionary<string, ContentAccess> access)
+    public async Task<IActionResult> Update(int id, string? role, string? jobTitle, bool enabled, Dictionary<string, ContentAccess> access)
     {
         if (!ModelState.IsValid || !ValidRole(role) || !AdminAccess.TryEncode(access, out var permissions))
             return Back("Vai trò hoặc trạng thái không hợp lệ.");
         if (User.FindFirstValue(ClaimTypes.NameIdentifier) == id.ToString())
             return Back("Hãy dùng một tài khoản Admin khác để thay đổi quyền của tài khoản đang đăng nhập.");
+
+        jobTitle = (jobTitle ?? "").Trim();
+        if (jobTitle.Length > 100) jobTitle = jobTitle[..100];
 
         var cancellation = HttpContext.RequestAborted;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
@@ -68,6 +74,7 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
             return Back("Cần giữ ít nhất một tài khoản Admin đang hoạt động.");
 
         account.Role = role!;
+        account.JobTitle = jobTitle;
         account.Enabled = enabled;
         account.ContentPermissions = role == AdminAccount.Administrator ? AdminAccess.All : permissions;
         await db.SaveChangesAsync(cancellation);
@@ -83,5 +90,5 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
         return RedirectToAction(nameof(Index));
     }
 
-    public sealed record AccountRow(int Id, string Username, string Role, bool Enabled, int Permissions);
+    public sealed record AccountRow(int Id, string Username, string Role, string JobTitle, bool Enabled, int Permissions);
 }

@@ -42,6 +42,7 @@ namespace web_robotics
             }
             builder.Services.AddDbContext<RoboticsDbContext>(options => options.UseSqlite(connection.ToString()));
             }
+            builder.Services.AddSingleton<Services.SiteSettingsService>();
             builder.Services.AddScoped<Services.RoboticsDataService>();
             builder.Services.AddScoped<Services.RoboticsAssistantService>();
             builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

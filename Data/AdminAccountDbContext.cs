@@ -13,6 +13,7 @@ public sealed class AdminAccount
     public string NormalizedUsername { get; set; } = "";
     public string PasswordHash { get; set; } = "";
     public string Role { get; set; } = Editor;
+    public string JobTitle { get; set; } = "";
     public int ContentPermissions { get; set; } = AdminAccess.All;
     public bool Enabled { get; set; } = true;
 
@@ -34,6 +35,13 @@ public sealed class AdminAccountDbContext(DbContextOptions<AdminAccountDbContext
         {
             // Accounts created before module permissions could manage every content type.
             Database.ExecuteSqlRaw("ALTER TABLE Accounts ADD COLUMN ContentPermissions INTEGER NOT NULL DEFAULT 4095");
+        }
+        var hasJobTitle = Database.SqlQueryRaw<int>(
+            """SELECT COUNT(*) AS "Value" FROM pragma_table_info('Accounts') WHERE name = 'JobTitle'""")
+            .AsEnumerable().Single() != 0;
+        if (!hasJobTitle)
+        {
+            Database.ExecuteSqlRaw("ALTER TABLE Accounts ADD COLUMN JobTitle TEXT NOT NULL DEFAULT ''");
         }
         transaction.Commit();
     }

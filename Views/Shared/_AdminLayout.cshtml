@@ -1,4 +1,4 @@
-﻿@{
+@{
     Layout = null;
 }
 <!doctype html>
@@ -9,6 +9,24 @@
     <title>@ViewData["Title"] · Quản trị RoboLab</title>
     <link rel="icon" href="~/images/robolab-favicon.png" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <script>
+        try {
+            if (localStorage.getItem('robolab-theme') === 'dark') {
+                document.documentElement.dataset.adminTheme = 'dark';
+            }
+        } catch { }
+    </script>
+    <script src="~/js/i18n.js" asp-append-version="true" defer></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelector('#admin-theme-toggle')?.addEventListener('click', () => {
+                const root = document.documentElement;
+                const next = root.dataset.adminTheme === 'dark' ? 'light' : 'dark';
+                root.dataset.adminTheme = next;
+                try { localStorage.setItem('robolab-theme', next); } catch { }
+            });
+        });
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </head>
 <body>

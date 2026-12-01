@@ -38,7 +38,7 @@
 
             <!-- Content with MathJax/KaTeX & Code Blocks -->
             <div class="markdown-body fs-6 mb-5">
-                @Html.Raw(Model.ContentMarkdown.Replace("\n", "<br/>"))
+                @Html.Raw(web_robotics.Services.MarkdownContentHelper.RenderWithImages(Model.ContentMarkdown))
             </div>
 
             <!-- Article Tags -->

@@ -1,3 +1,7 @@
+@inject web_robotics.Services.SiteSettingsService SiteSettingsService
+@{
+    var siteTheme = SiteSettingsService.GetSettings();
+}
 <!DOCTYPE html>
 <html lang="vi" data-bs-theme="dark">
 <head>
@@ -6,6 +10,7 @@
     <link rel="icon" type="image/png" href="~/images/robolab-favicon.png" asp-append-version="true" />
     <link rel="shortcut icon" type="image/png" href="~/images/robolab-favicon.png" asp-append-version="true" />
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/i18n.js" asp-append-version="true" defer></script>
     <title>@ViewData["Title"] - Phòng Thí Nghiệm Robotics & Trí Tuệ Nhân Tạo (RoboLab)</title>
     
     <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -23,6 +28,35 @@
     <!-- Custom site styling -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/refinement.css" asp-append-version="true" />
+    @if (!string.IsNullOrEmpty(siteTheme.AccentColor) || !string.IsNullOrEmpty(siteTheme.DarkBackgroundColor) || !string.IsNullOrEmpty(siteTheme.DarkCardColor) || !string.IsNullOrEmpty(siteTheme.LightBackgroundColor) || !string.IsNullOrEmpty(siteTheme.BackgroundImageUrl))
+    {
+        <style>
+            :root {
+                @if (!string.IsNullOrEmpty(siteTheme.AccentColor)) { <text>--cyan-accent: @siteTheme.AccentColor;</text> }
+                @if (!string.IsNullOrEmpty(siteTheme.DarkBackgroundColor)) { <text>--bg-dark: @siteTheme.DarkBackgroundColor;</text> }
+                @if (!string.IsNullOrEmpty(siteTheme.DarkCardColor)) { <text>--bg-card: @siteTheme.DarkCardColor;</text> }
+            }
+            @if (!string.IsNullOrEmpty(siteTheme.LightBackgroundColor))
+            {
+                <text>[data-bs-theme="light"] { --bg-dark: @siteTheme.LightBackgroundColor; --bs-body-bg: @siteTheme.LightBackgroundColor; }</text>
+            }
+            @if (!string.IsNullOrEmpty(siteTheme.BackgroundImageUrl))
+            {
+                var alpha = siteTheme.BackgroundOverlayOpacity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+                <text>
+                body.bg-dark {
+                    background-image: linear-gradient(rgba(12, 20, 27, @alpha), rgba(12, 20, 27, @alpha)), url('@siteTheme.BackgroundImageUrl') !important;
+                    background-size: cover !important;
+                    background-attachment: fixed !important;
+                    background-position: center !important;
+                }
+                [data-bs-theme="light"] body.bg-dark {
+                    background-image: linear-gradient(rgba(245, 248, 248, @alpha), rgba(245, 248, 248, @alpha)), url('@siteTheme.BackgroundImageUrl') !important;
+                }
+                </text>
+            }
+        </style>
+    }
 </head>
 <body class="bg-dark text-light d-flex flex-column min-vh-100">
     <a class="skip-link" href="#main-content">Đến nội dung chính</a>
@@ -34,8 +68,8 @@
                     <span class="brand-icon-box brand-logo-box" aria-hidden="true">
                         <img src="~/images/robolab-favicon.png" asp-append-version="true" alt="" class="brand-logo-img" />
                     </span>
-                    <span>Robo<span class="text-cyan">Lab</span></span>
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-xs ms-1">PHÒNG THÍ NGHIỆM</span>
+                    <span>@siteTheme.SiteName</span>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-xs ms-1">@siteTheme.SiteTagline</span>
                 </a>
                 
                 <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở menu điều hướng">
@@ -88,6 +122,10 @@
                                 <i class="bi bi-search text-cyan" aria-hidden="true"></i><span class="visually-hidden">Tìm kiếm</span>
                             </button>
                         </form>
+
+                        <button id="lang-toggle" type="button" data-lang-toggle class="btn btn-sm btn-outline-cyan rounded-pill px-2 fw-semibold" title="Chuyển ngôn ngữ Việt / Anh" aria-label="Chuyển ngôn ngữ Việt / Anh" style="min-width: 44px; height: 44px;">
+                            <span data-lang-label>VI</span>
+                        </button>
 
                         <button id="theme-toggle" type="button" class="btn btn-sm btn-outline-cyan rounded-pill theme-toggle-btn" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng hoặc Tối">
                             <span class="theme-choice-light">
