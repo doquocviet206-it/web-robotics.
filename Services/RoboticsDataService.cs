@@ -16,7 +16,7 @@ public class RoboticsDataService(RoboticsDbContext db)
         TotalProjects = db.Projects.Count(),
         CompletedProducts = db.Projects.Count(x => x.IsCompletedProduct),
         ActivePublications = db.Publications.Count(),
-        FeaturedProjects = db.Projects.AsNoTracking().OrderBy(x => x.Id).Take(3).ToList(),
+        Projects = GetProjects(),
         RecentPublications = db.Publications.AsNoTracking().OrderByDescending(x => x.Year).ThenBy(x => x.Id).Take(3).ToList(),
         LatestArticles = db.Articles.AsNoTracking().AsEnumerable().OrderByDescending(x => DateOnly.ParseExact(x.PublishedDate, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)).ThenBy(x => x.Id).Take(3).ToList()
     };

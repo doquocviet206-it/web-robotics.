@@ -574,7 +574,7 @@ Tiêu chuẩn này quy định các yêu cầu kỹ thuật tối thiểu để 
                 TotalProjects = projects.Count,
                 CompletedProducts = projects.Count(p => p.IsCompletedProduct),
                 ActivePublications = publications.Count,
-                FeaturedProjects = projects.Take(3).ToList(),
+                Projects = projects,
                 RecentPublications = publications.Take(3).ToList(),
                 LatestArticles = articles.Take(3).ToList()
             };

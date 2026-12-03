@@ -28,6 +28,10 @@
     <!-- Custom site styling -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/refinement.css" asp-append-version="true" />
+    @if (ViewContext.RouteData.Values["controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["action"]?.ToString() == "Index")
+    {
+        <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+    }
     @if (!string.IsNullOrEmpty(siteTheme.AccentColor) || !string.IsNullOrEmpty(siteTheme.DarkBackgroundColor) || !string.IsNullOrEmpty(siteTheme.DarkCardColor) || !string.IsNullOrEmpty(siteTheme.LightBackgroundColor) || !string.IsNullOrEmpty(siteTheme.BackgroundImageUrl))
     {
         <style>
@@ -64,12 +68,9 @@
     <header class="sticky-top border-bottom border-secondary-subtle header-glass">
         <nav class="navbar navbar-expand-xxl py-3">
             <div class="container">
-                <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-4 text-gradient" asp-controller="Home" asp-action="Index">
-                    <span class="brand-icon-box brand-logo-box" aria-hidden="true">
-                        <img src="~/images/robolab-favicon.png" asp-append-version="true" alt="" class="brand-logo-img" />
-                    </span>
-                    <span>@siteTheme.SiteName</span>
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-xs ms-1">@siteTheme.SiteTagline</span>
+                <a class="navbar-brand d-flex align-items-center" asp-controller="Home" asp-action="Index">
+                    <img src="~/images/robolab-rl-admin.png" asp-append-version="true" width="720" height="164" class="rl-header-logo rl-logo-dark" alt="@siteTheme.SiteName" />
+                    <img src="~/images/robolab-rl-light.png" asp-append-version="true" width="720" height="164" class="rl-header-logo rl-logo-light" alt="@siteTheme.SiteName" />
                 </a>
                 
                 <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở menu điều hướng">

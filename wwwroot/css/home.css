@@ -1,0 +1,132 @@
+.robot-stage {
+    padding: clamp(16px, 4vw, 66px);
+    color: #faf8f4;
+    background: linear-gradient(146deg, #040e20 10%, #103b63 28%, #0b2846 33%, #061626 70%, #174268);
+}
+.robot-frame {
+    position: relative;
+    isolation: isolate;
+    max-width: 1480px;
+    margin: auto;
+    padding: clamp(20px, 3vw, 48px);
+    border: 1px solid #ffffff38;
+    border-radius: 16px;
+    background: radial-gradient(ellipse at 52% 46%, #16608b, #103955 42%, #081d33 85%);
+    box-shadow: inset 0 1px 0 #ffffff20, 0 24px 64px #0005;
+}
+/* Use the circuit side of the reference photo behind the existing robot. */
+.robot-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 -100%;
+    z-index: -1;
+    pointer-events: none;
+    clip-path: inset(0 0 0 50% round 16px);
+    background:
+        linear-gradient(90deg, #061a30 50%, #061c32c9 60%, #082d4c52 77%, #051729a8),
+        linear-gradient(0deg, #061b30d9, transparent 48%),
+        url("../images/ai-circuit-background.jpg") right center / cover no-repeat;
+}
+.robot-scene { display: grid; grid-template-columns: 36fr 39fr 25fr; align-items: center; gap: 1rem; }
+.robot-intro { position: relative; z-index: 1; padding-block: 2rem; }
+.robot-kicker { display: flex; align-items: center; gap: .7rem; font: 600 .75rem 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase; }
+.robot-kicker::before { content: ''; width: 28px; height: 2px; background: #43ceff; }
+.robot-intro h1 { color: #faf8f4; font-size: clamp(2.8rem, 4.7vw, 5.8rem); line-height: 1.05; letter-spacing: -.055em; font-weight: 750; }
+.robot-intro h1 + p { color: #d5d3cf; line-height: 1.7; margin: 1.25rem 0 1.7rem; }
+.robot-action { display: inline-flex; gap: 1rem; align-items: center; text-decoration: none; background: #65d8ff; color: #04243d; border-radius: 2rem; padding: .75rem 1.2rem; font-weight: 650; }
+.robot-action:hover { background: #a3edff; color: #04243d; }
+.robot-portrait { align-self: end; }
+.robot-portrait img { width: 100%; height: auto; display: block; mask-image: url("../images/robot-silhouette.svg"), linear-gradient(166deg, transparent 34.8%, black 35%); mask-size: 100% 100%; mask-composite: intersect; }
+
+.robot-links { display: grid; gap: .65rem; }
+.robot-links a { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: .75rem; padding: .5rem; border: 1px solid #ffffff35; border-radius: 9px; background: #0a233bd9; color: #f5f3ef; text-decoration: none; font-size: .85rem; }
+.robot-links a:hover { border-color: #69d7ff; background: #123f60; }
+.robot-links img,.robot-links i { width: 44px; height: 48px; object-fit: cover; border-radius: 5px; }
+.robot-links i { display: grid; place-items: center; background: #163d59; font-size: 1.3rem; }
+.robot-links b { color: #76daff; padding-right: .35rem; }
+.robot-tools { border-top: 1px solid #ffffff38; padding-top: 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 2rem; }
+.robot-tools dl { display: flex; gap: clamp(1rem,3vw,4rem); margin: 0; }
+.robot-tools dl div { display: flex; flex-direction: column-reverse; }
+.robot-tools dt { font-size: .75rem; color: #dad8d4; }
+.robot-tools dd { font: 500 1.6rem 'JetBrains Mono',monospace; margin: 0; }
+.robot-tools form { flex: 1; }
+@media (max-width: 900px) {
+    .robot-scene { grid-template-columns: 1fr 1fr; }
+    .robot-links { grid-column: 1 / -1; grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 1rem; }
+    .robot-tools { align-items: stretch; flex-direction: column; gap: 1rem; }
+}
+@media (max-width: 580px) {
+    .robot-scene { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+    .robot-intro { padding: .5rem 0 1rem; }
+    .robot-portrait { width: 70%; max-width: 280px; align-self: center; }
+    .robot-links { grid-template-columns: 1fr; }
+}
+
+.robot-portrait { position: relative; isolation: isolate; }
+.robot-figure { position: relative; transform-origin: 50% 96%; }
+.robot-head {
+    position: absolute;
+    inset: 0;
+    background: url("../images/robot-showcase.jpg") center / 100% 100% no-repeat;
+    mask-image: url("../images/robot-silhouette.svg"), linear-gradient(166deg, black 35.8%, transparent 36%); mask-size: 100% 100%; mask-composite: intersect;
+    transform-origin: 54% 37%;
+}
+.robot-current { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.robot-kicker, .robot-tools dd { color: #b6f0ff; }
+.robot-intro h1 { color: #f5fbff; }
+.robot-intro h1 + p, .robot-tools dt { color: #d1e2ed; }
+@media (prefers-reduced-motion: no-preference) {
+    .robot-figure { animation: robot-breathe 5.8s ease-in-out infinite alternate; }
+    .robot-head, .robot-led-head { animation: robot-scan 4.6s ease-in-out infinite alternate; }
+}
+@keyframes robot-breathe { to { transform: translateY(-1.1%) rotate(.8deg); } }
+@keyframes robot-scan { from { transform: rotate(-1deg); } to { transform: rotate(3deg); } }
+
+/* Shift the photograph's amber emitters to blue while preserving silver panels. */
+.robot-figure > img, .robot-head { filter: hue-rotate(169deg) saturate(1.18); }
+.robot-led {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: #9beaff;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+    filter: drop-shadow(0 0 2px #70deff) drop-shadow(0 0 5px #0088ff);
+}
+.robot-led-head { transform-origin: 54% 37%; }
+.robot-frame .robot-tools .btn-primary { background: #65d8ff; border-color: #65d8ff; color: #04243d; }
+.robot-frame .robot-tools .btn-primary:hover { background: #a3edff; }
+@media (prefers-reduced-motion: no-preference) {
+    .robot-led path {
+        stroke-dasharray: 26 74;
+        animation: led-travel 2.8s linear infinite, led-pulse 2.1s ease-in-out infinite alternate;
+    }
+    .robot-led path:nth-child(even) { animation-delay: -1.15s, -.65s; }
+    .robot-led path:nth-child(3n) { animation-delay: -1.85s, -1.4s; }
+}
+@keyframes led-travel { to { stroke-dashoffset: -100; } }
+@keyframes led-pulse { from { opacity: .32; } to { opacity: 1; } }
+
+.robot-links { grid-template-columns: minmax(0, 1fr); }
+.project-scroll {
+    --card-height: 5.25rem;
+    --card-gap: .65rem;
+    display: grid;
+    gap: var(--card-gap);
+    max-height: calc(3 * var(--card-height) + 2 * var(--card-gap));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: #55839c transparent;
+}
+.project-scroll:empty { display: none; }
+.project-scroll a { height: var(--card-height); scroll-snap-align: start; }
+.project-scroll span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.45; }
+.project-scroll a:focus-visible { outline-offset: -3px; }
+.project-step { justify-self: center; width: 3.5rem; min-height: 2rem; border: 1px solid #48758d; border-radius: 1rem; background: #102f47; color: #9ae6ff; }
+.project-step:hover { background: #184661; }

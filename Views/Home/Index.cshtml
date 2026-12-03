@@ -5,133 +5,63 @@
     var siteTheme = SiteSettingsService.GetSettings();
 }
 
-<!-- Hero Section -->
-<section class="hero-gradient lab-hero py-5 py-lg-6 position-relative">
-    <div class="container py-4">
-        <div class="row align-items-center g-5">
-            <div class="col-lg-7">
-                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-cyan-subtle text-cyan border border-info-subtle fs-sm mb-3">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+<section class="robot-stage">
+    <div class="robot-frame">
+        <div class="robot-scene">
+            <div class="robot-intro">
+                <p class="robot-kicker">Phòng thí nghiệm RoboLab</p>
+                <h1>@(string.IsNullOrWhiteSpace(siteTheme.HeroTitle) ? "Robotics & trí tuệ nhân tạo" : siteTheme.HeroTitle)</h1>
+                <p>@(string.IsNullOrWhiteSpace(siteTheme.HeroSubtitle) ? "Khám phá robot tự hành, cánh tay máy và thị giác máy tính qua các dự án của phòng thí nghiệm." : siteTheme.HeroSubtitle)</p>
+                <a class="robot-action" asp-controller="Projects" asp-action="Index">Khám phá dự án <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="robot-portrait">
+                <div class="robot-figure">
+                    <img src="~/images/robot-showcase.jpg" alt="Robot hình người với lớp vỏ bạc và các khớp cơ khí" width="620" height="670" fetchpriority="high" />
+                    <div class="robot-head" aria-hidden="true"></div>
+                    <svg class="robot-led robot-led-head" viewBox="0 0 620 670" aria-hidden="true" focusable="false">
+                        <path pathLength="100" d="M211 87 C197 116 202 155 208 180 Q211 191 202 205 L184 239"/>
+                        <path pathLength="100" d="M349 99 Q361 118 350 138 L334 151"/>
                     </svg>
-                    <span>ROBOTICS · TRÍ TUỆ NHÂN TẠO · KỸ THUẬT</span>
-                </div>
-                <h1 class="display-4 fw-extrabold text-light mb-3 lh-sm">
-                    @if (!string.IsNullOrWhiteSpace(siteTheme.HeroTitle))
-                    {
-                        @siteTheme.HeroTitle
-                    }
-                    else
-                    {
-                        @:Từ ý tưởng đến <br/>
-                        <span class="text-gradient">robot của tương lai.</span>
-                    }
-                </h1>
-                <p class="lead text-secondary mb-4 fs-6">
-                    @(string.IsNullOrWhiteSpace(siteTheme.HeroSubtitle)
-                        ? "Nghiên cứu chế tạo các hệ thống Robot tự hành (AMR), cánh tay robot thao tác chính xác cao, robot phỏng sinh học và thị giác máy tính 3D. Cung cấp nền tảng tri thức mở, tài liệu kỹ thuật chuẩn mực cho cộng đồng khoa học và doanh nghiệp."
-                        : siteTheme.HeroSubtitle)
-                </p>
-                <div class="d-flex flex-wrap gap-3">
-                    <a asp-controller="Projects" asp-action="Index" class="btn btn-cyan px-4 py-2 rounded-pill fw-semibold shadow">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1" aria-hidden="true">
-                            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-                            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-                        </svg>
-                        Khám phá dự án
-                    </a>
-                    <a asp-controller="Knowledge" asp-action="Index" class="btn btn-outline-light px-4 py-2 rounded-pill fw-medium">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1" aria-hidden="true">
-                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                        </svg>
-                        Đọc kiến thức Robot
-                    </a>
+                    <svg class="robot-led" viewBox="0 0 620 670" aria-hidden="true" focusable="false">
+                        <path pathLength="100" d="M404 190 Q388 225 400 258 L420 320"/>
+                        <path pathLength="100" d="M169 382 C181 348 214 356 226 378 M168 406 C174 436 210 447 225 421"/>
+                        <path pathLength="100" d="M556 492 Q571 509 578 485"/>
+                        <path pathLength="100" d="M65 521 L60 541 M59 548 L54 562 M51 569 L46 591"/>
+                        <path pathLength="100" d="M446 573 l3 -6 m1 7 3 -6 m1 7 3 -6 m1 7 3 -6"/>
+                        <path pathLength="100" d="M303 614 l-9 14 -8 5"/>
+                    </svg>
+                    <canvas class="robot-current" width="620" height="670" aria-hidden="true"></canvas>
                 </div>
 
-                <!-- Live Quick Search Pill -->
-                <div class="mt-4 pt-3">
-                    <form class="input-group shadow-lg position-relative search-suggest-wrapper" asp-controller="Search" asp-action="Index" method="get" style="max-width: 580px;">
+            </div>
+            <nav class="robot-links" aria-label="Khám phá RoboLab">
+                @if (Model.Projects.Count > 3)
+                {
+                    <button class="project-step" type="button" data-step="-1" aria-label="Cuộn lên một dự án" aria-controls="home-projects" hidden>↑</button>
+                }
+                <div id="home-projects" class="project-scroll">
+                @foreach (var project in Model.Projects)
+                {
+                    <a asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug"><img src="@project.CoverImageUrl" alt="" /><span>@project.Title</span><b aria-hidden="true">↗</b></a>
+                }
+                </div>
+                @if (Model.Projects.Count > 3)
+                {
+                    <button class="project-step" type="button" data-step="1" aria-label="Cuộn xuống một dự án" aria-controls="home-projects" hidden>↓</button>
+                }
+                <a asp-controller="Knowledge" asp-action="Index"><i class="bi bi-book" aria-hidden="true"></i><span>Kiến thức robot</span><b aria-hidden="true">↗</b></a>
+            </nav>
+        </div>
+        <div class="robot-tools">
+            <dl><div><dt>Dự án R&amp;D</dt><dd>@Model.TotalProjects</dd></div><div><dt>Sản phẩm</dt><dd>@Model.CompletedProducts</dd></div><div><dt>Bài báo</dt><dd>@Model.ActivePublications</dd></div></dl>
+            <form class="input-group shadow-lg position-relative search-suggest-wrapper" asp-controller="Search" asp-action="Index" method="get" style="max-width: 580px;">
                         <span class="input-group-text bg-darker border-secondary text-cyan"><i class="bi bi-search"></i></span>
                         <input type="text" name="q" class="form-control bg-darker border-secondary text-light py-2" aria-label="Tìm kiếm kiến thức và dự án" placeholder="Tìm ROS 2, SLAM, AeroBot..." autocomplete="off" data-search-suggest="true">
                         <button class="btn btn-primary px-4 fw-medium" type="submit">Tìm kiếm</button>
                     </form>
-                </div>
-            </div>
-
-            <div class="col-lg-5">
-                <!-- Highlight Hero Carousel -->
-                <div class="position-relative hero-carousel-wrap">
-                    <div id="heroFeaturedCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="5000">
-                        <div class="carousel-inner rounded-4">
-                            @for (int i = 0; i < Model.FeaturedProjects.Count; i++)
-                            {
-                                var proj = Model.FeaturedProjects[i];
-                                <div class="carousel-item @(i == 0 ? "active" : "")">
-                                    <a asp-controller="Projects" asp-action="Detail" asp-route-id="@proj.Slug" class="card bg-dark-card border-secondary rounded-4 shadow-2xl overflow-hidden card-hover-effect text-decoration-none d-block">
-                                        <img src="@proj.CoverImageUrl" class="card-img-top object-fit-cover" style="height: 260px;" alt="@proj.Title">
-                                        <div class="card-body p-4">
-                                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <span class="status-pill @(proj.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
-                                                    <span class="status-dot"></span>@(proj.IsCompletedProduct ? "Sản phẩm tiêu biểu" : "Dự án R&D")
-                                                </span>
-                                                <small class="text-secondary">@proj.Status</small>
-                                            </div>
-                                            <h5 class="fw-bold text-light mb-1">@proj.Title</h5>
-                                            <p class="text-secondary fs-sm mb-0 line-clamp-2">@proj.ShortDescription</p>
-                                        </div>
-                                    </a>
-                                </div>
-                            }
-                        </div>
-
-                        @if (Model.FeaturedProjects.Count > 1)
-                        {
-                            <button class="hero-carousel-arrow prev" type="button" data-bs-target="#heroFeaturedCarousel" data-bs-slide="prev" aria-label="Nội dung trước">
-                                <i class="bi bi-chevron-left" aria-hidden="true"></i>
-                            </button>
-                            <button class="hero-carousel-arrow next" type="button" data-bs-target="#heroFeaturedCarousel" data-bs-slide="next" aria-label="Nội dung tiếp theo">
-                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                            </button>
-
-                            <div class="carousel-indicators hero-carousel-dots position-static mt-3 mb-0">
-                                @for (int i = 0; i < Model.FeaturedProjects.Count; i++)
-                                {
-                                    <button type="button" data-bs-target="#heroFeaturedCarousel" data-bs-slide-to="@i" class="@(i == 0 ? "active" : "")" aria-current="@(i == 0 ? "true" : "false")" aria-label="Chuyển tới mục @(i + 1)"></button>
-                                }
-                            </div>
-                        }
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Metric Counter Strip -->
-        <div class="row g-3 mt-4 pt-2">
-            <div class="col-6 col-md-4">
-                <div class="hero-stats-box text-center">
-                    <div class="fs-1 fw-bold text-cyan">@Model.TotalProjects</div>
-                    <div class="text-secondary fs-sm fw-medium">Dự án Robot R&D</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4">
-                <div class="hero-stats-box text-center">
-                    <div class="fs-1 fw-bold text-success">@Model.CompletedProducts</div>
-                    <div class="text-secondary fs-sm fw-medium">Sản phẩm Hoàn thiện</div>
-                </div>
-            </div>
-            <div class="col-12 col-md-4">
-                <div class="hero-stats-box text-center">
-                    <div class="fs-1 fw-bold text-warning">@Model.ActivePublications</div>
-                    <div class="text-secondary fs-sm fw-medium">Bài báo IEEE / Q1</div>
-                </div>
-            </div>
         </div>
     </div>
 </section>
-
 <!-- Về Phòng Thí Nghiệm (Merged from About) -->
 <section id="about-lab" class="py-5 bg-darker border-top border-secondary-subtle">
     <div class="container py-3">
@@ -237,7 +167,7 @@
         </div>
 
         <div class="row g-4">
-            @foreach (var proj in Model.FeaturedProjects)
+            @foreach (var proj in Model.Projects.Take(3))
             {
                 <div class="col-lg-4 col-md-6">
                     <div class="card h-100 bg-dark-card border-secondary rounded-4 shadow-sm overflow-hidden card-hover-effect">
@@ -632,3 +562,8 @@
     </div>
 </section>
 
+
+@section Scripts {
+    <script src="~/js/home-projects.js" asp-append-version="true" defer></script>
+    <script src="~/js/robot-current.js" asp-append-version="true" defer></script>
+}

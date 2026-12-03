@@ -25,6 +25,42 @@
         ['Chuyển ngôn ngữ Việt / Anh', 'Switch language VI / EN'],
 
         // Home Page
+        ["Phòng thí nghiệm RoboLab","RoboLab Research Laboratory"],
+        ["Robotics & trí tuệ nhân tạo","Robotics & Artificial Intelligence"],
+        ["Khám phá robot tự hành, cánh tay máy và thị giác máy tính qua các dự án của phòng thí nghiệm.","Explore autonomous robots, robotic arms and computer vision through our lab projects."],
+        ["Kiến thức robot","Robotics Knowledge"],
+        ["Khám phá RoboLab","Explore RoboLab"],
+        ["Cuộn lên một dự án","Scroll up one project"],
+        ["Cuộn xuống một dự án","Scroll down one project"],
+        ["Robot hình người với lớp vỏ bạc và các khớp cơ khí","Humanoid robot with silver panels and mechanical joints"],
+        ["Sản phẩm","Products"],
+        ["Bài báo","Papers"],
+        ["Phòng Thí Nghiệm Nghiên Cứu Robotics & Trí Tuệ Nhân Tạo","Robotics and Artificial Intelligence Research Laboratory"],
+        ["Phòng Thí Nghiệm Robotics & Trí Tuệ Nhân Tạo (RoboLab)","Robotics and Artificial Intelligence Laboratory (RoboLab)"],
+        ["AeroBot-AMR 500: Robot Tự Hành Vận Chuyển Hàng Nặng Trong Kho Thông Minh","AeroBot-AMR 500: Heavy-Payload Mobile Robot for Smart Warehouses"],
+        ["CyberArm 7-DoF: Cánh Tay Robot Công Nghiệp Tinh Xảo Hỗ Trợ AI Vision","CyberArm 7-DoF: Precision Industrial Robot Arm with AI Vision"],
+        ["Quadro-Titan: Robot Bốn Chân Vượt Địa Hình Cứu Hộ & Tuần Tra","Quadro-Titan: All-Terrain Quadruped for Rescue and Patrol"],
+        ["MediBot-Delivery: Robot Khử Khuẩn Và Phục Vụ Y Tế Nội Viện","MediBot-Delivery: Hospital Disinfection and Service Robot"],
+        ["NexusHumanoid: Hệ Thống Thân Robot Hình Người Bán Tự Hành","NexusHumanoid: Semi-Autonomous Humanoid Torso"],
+        ["AgriScan-Drone: Máy Bay Không Người Lái Phân Tích Cây Trồng Bằng AI","AgriScan-Drone: AI-Powered Crop Monitoring Drone"],
+        ["Robot tự hành công nghiệp tải trọng 500kg, tích hợp LiDAR 360°, camera 3D Depth, thuật toán SLAM thời gian thực và bàn nâng thủy lực tự động kết nối ERP/WMS.","An industrial mobile robot with a 500 kg payload, 360° LiDAR, a 3D depth camera, real-time SLAM and an automated hydraulic lift integrated with ERP and warehouse management systems."],
+        ["Cánh tay robot 7 bậc tự do sử dụng động cơ không chổi than tích hợp hộp số sóng Harmonic Drive, trang bị cảm biến lực 6 trục ở cổ tay và camera RGB-D trên đầu gắp.","A seven-axis robotic arm with brushless motors, harmonic drives, a six-axis wrist force sensor and a gripper-mounted RGB-D camera."],
+        ["Robot bốn chân phỏng sinh học có khả năng vượt bậc thang, dốc đứng, sỏi đá gập ghềnh và bùn lầy, phục vụ kiểm tra nhà máy điện hạt nhân và cứu hộ thiên tai.","A bio-inspired quadruped that traverses stairs, steep slopes, loose rock and mud for nuclear plant inspections and disaster response."],
+        ["Robot dịch vụ y tế trang bị hệ thống đèn khử khuẩn UV-C công suất cao kết hợp buồng chứa thuốc có mã khóa điện tử, tích hợp gọi thang máy tự động.","A hospital service robot with high-power UV-C disinfection lamps, an electronically locked medicine compartment and automatic elevator calling."],
+        ["Mô hình robot hình người tỷ lệ 1:1 thử nghiệm khả năng phối hợp thị giác - ngôn ngữ - hành động (VLA Models) và thao tác hai tay khéo léo (Bimanual Manipulation).","A life-size humanoid platform for testing vision-language-action models and dexterous two-handed manipulation."],
+        ["Hệ thống máy bay không người lái tự hành quét đa phổ, tự động phát hiện sâu bệnh, phân tích chỉ số NDVI và phun thuốc mục tiêu chính xác từng centimet.","An autonomous multispectral drone that detects crop pests and disease, analyzes NDVI and applies targeted sprays with centimeter-level precision."],
+        ["Tổng quan kiến trúc ROS 2 (Robot Operating System) từ cơ bản đến nâng cao","ROS 2 Architecture: From Fundamentals to Advanced Concepts"],
+        ["Toàn diện về SLAM (Simultaneous Localization and Mapping) cho Robot Tự Hành","SLAM for Autonomous Robots"],
+        ["Động học Robot Manipulator: Ma trận Denavit-Hartenberg (DH) và Bài toán Động học Nghịch (IK)","Robot Arm Kinematics: Denavit–Hartenberg Matrices and Inverse Kinematics"],
+        ["Ứng dụng Thị giác máy tính 3D và Deep Learning trong Robot gắp phân loại (Bin-Picking)","3D Computer Vision and Deep Learning for Robotic Bin Picking"],
+        ["Kỹ thuật Thiết kế Động cơ Không Chổi Than (BLDC) & Bộ điều khiển FOC cho Robot Chân và Khớp Tay","Brushless Motor Design and Field-Oriented Control for Robot Legs and Arms"],
+        ["Khung chuẩn an toàn công nghiệp ISO 3691-4 và ISO 10218 cho Robot Tự hành & Cobot","ISO 3691-4 and ISO 10218 Safety Standards for Mobile and Collaborative Robots"],
+        ["Khám phá kiến trúc nền tảng ROS 2 dựa trên chuẩn DDS, so sánh chi tiết với ROS 1, cách thức hoạt động của Node, Topic, Service, Action và cơ chế Real-Time Executor.","Explore the DDS-based architecture of ROS 2, how it differs from ROS 1, and how nodes, topics, services, actions and real-time executors work."],
+        ["Phân tích nguyên lý toán học đằng sau bài toán vừa định vị vừa lập bản đồ (SLAM): Phân loại LiDAR SLAM vs Visual SLAM, Kalman Filter, Graph-based SLAM và đóng vòng lặp (Loop Closure).","Explore the mathematics of simultaneous localization and mapping, including LiDAR and visual SLAM, Kalman filtering, graph-based methods and loop closure."],
+        ["Hướng dẫn chi tiết từng bước đặt hệ tọa độ theo chuẩn Denavit-Hartenberg (DH Parameters), tính toán động học thuận (Forward Kinematics) và giải phương trình động học nghịch (IK) bằng giải tích lẫn số học.","Assign coordinate frames using Denavit–Hartenberg parameters, calculate forward kinematics and solve inverse kinematics analytically and numerically."],
+        ["Cách tích hợp camera đám mây điểm RGB-D với mô hình mạng nơ-ron nhận dạng vật thể và ước lượng điểm gắp an toàn 6-DoF chống va chạm trong thùng hàng công nghiệp.","Combine RGB-D point clouds with neural networks to identify parts in industrial bins and estimate collision-free six-degree-of-freedom grasps."],
+        ["Nguyên lý điều khiển tựa từ thông (Field Oriented Control - FOC), thuật toán biến đổi Clarke-Park, giải pháp đọc encoder tuyệt đối SSI/BiSS-C và mạch công suất MOSFET cho robot di động.","Explore field-oriented control, Clarke and Park transforms, SSI/BiSS-C absolute encoders and MOSFET power stages for mobile robots."],
+        ["Tổng hợp các quy chuẩn an toàn bắt buộc khi thiết kế, lập trình và chuyển giao robot tự hành (AGV/AMR) và robot cộng tác (Cobot) làm việc chung không gian với người lao động.","Review safety requirements for designing, programming and commissioning AGVs, AMRs and collaborative robots that share space with workers."],
         ['ROBOTICS · TRÍ TUỆ NHÂN TẠO · KỸ THUẬT', 'ROBOTICS · AI · ENGINEERING'],
         ['Từ ý tưởng đến', 'From idea to'],
         ['robot của tương lai.', 'robots of the future.'],
@@ -375,8 +411,11 @@
         return text;
     }
 
+    const originalText = new WeakMap();
+
     function applyLanguage(lang) {
         root.lang = lang;
+        document.title = document.title.split(' - ').map(part => translateText(part, lang)).join(' - ');
 
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
             acceptNode(node) {
@@ -394,12 +433,18 @@
         const nodes = [];
         while (walker.nextNode()) nodes.push(walker.currentNode);
         nodes.forEach(node => {
-            const next = translateText(node.nodeValue, lang);
+            const saved = originalText.get(node);
+            const next = lang === 'vi' && saved?.english === node.nodeValue
+                ? saved.vietnamese
+                : translateText(node.nodeValue, lang);
+            if (lang === 'en' && next !== node.nodeValue) {
+                originalText.set(node, { vietnamese: node.nodeValue, english: next });
+            }
             if (next !== node.nodeValue) node.nodeValue = next;
         });
 
-        document.querySelectorAll('[placeholder], [aria-label], [title]').forEach(el => {
-            ['placeholder', 'aria-label', 'title'].forEach(attr => {
+        document.querySelectorAll('[placeholder], [aria-label], [title], [alt]').forEach(el => {
+            ['placeholder', 'aria-label', 'title', 'alt'].forEach(attr => {
                 const val = el.getAttribute(attr);
                 if (val) {
                     const next = translateText(val, lang);

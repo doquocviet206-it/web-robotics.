@@ -54,7 +54,7 @@ Tham khảo: [EF Core migrations](https://learn.microsoft.com/en-us/ef/core/mana
 
 Tài khoản được lưu riêng trong `App_Data/admin-accounts.db`. Vai trò Admin quản lý tài khoản và nội dung. Vai trò Biên tập viên có thể được cấp mức Không truy cập, Chỉ xem, Xem/thêm/sửa hoặc Xem/thêm/sửa/xóa cho từng nhóm dự án, bài viết, công bố và tài liệu. Chỉ Admin được chỉnh phân quyền. Khi nâng cấp, tài khoản Biên tập viên hiện có giữ quyền quản lý nội dung trước đó cho đến khi Admin thay đổi.
 
-Khi cơ sở dữ liệu tài khoản còn trống, đặt `AdminAuth:Username` và `AdminAuth:Password` trước lần khởi động tạo tài khoản đầu tiên. Mật khẩu dài 12–128 ký tự. Ví dụ trên máy phát triển:
+Khi cơ sở dữ liệu tài khoản còn trống, đặt `AdminAuth:Username` và `AdminAuth:Password` trước lần khởi động tạo tài khoản đầu tiên. Mật khẩu dài 6–128 ký tự. Ví dụ trên máy phát triển:
 
 ```powershell
 dotnet user-secrets set "AdminAuth:Password" "<mật khẩu bạn chọn>" --project "web robotics.csproj"

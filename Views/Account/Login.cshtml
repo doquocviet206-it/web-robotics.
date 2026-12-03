@@ -1,4 +1,4 @@
-﻿@inject IConfiguration Configuration
+@inject IConfiguration Configuration
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Đăng nhập";
@@ -7,7 +7,7 @@
 
 <main class="auth-page">
     <section class="admin-panel auth-panel" aria-labelledby="login-title">
-        <div class="auth-brand"><img src="~/images/robolab-favicon.png" width="40" height="40" alt="" /> RoboLab</div>
+        <div class="auth-brand"><img src="~/images/robolab-favicon.png" asp-append-version="true" width="40" height="40" alt="" /> RoboLab</div>
         <h1 id="login-title">Đăng nhập quản trị</h1>
         @if (ViewBag.Error is string error)
         {

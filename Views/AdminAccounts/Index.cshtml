@@ -35,7 +35,7 @@
         <form asp-action="Create" method="post">
             <div class="editor-grid">
                 <div><label for="new-username">Tên đăng nhập</label><input id="new-username" name="username" autocomplete="off" maxlength="80" required /></div>
-                <div><label for="new-password">Mật khẩu (12–128 ký tự)</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required /></div>
+                <div><label for="new-password">Mật khẩu (6–128 ký tự)</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" required /></div>
                 <div><label for="new-role">Vai trò</label>
                     <select id="new-role" name="role">
                         <option value="@AdminAccount.Editor">Biên tập viên (Nhân viên)</option>

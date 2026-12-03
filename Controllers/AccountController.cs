@@ -103,9 +103,9 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangePassword(string? currentPassword, string? newPassword, string? confirmPassword)
     {
-        if (string.IsNullOrEmpty(currentPassword) || newPassword is not { Length: >= 12 and <= 128 })
+        if (string.IsNullOrEmpty(currentPassword) || newPassword is not { Length: >= 6 and <= 128 })
         {
-            ViewBag.Error = "Mật khẩu mới phải dài từ 12 đến 128 ký tự.";
+            ViewBag.Error = "Mật khẩu mới phải dài từ 6 đến 128 ký tự.";
             return View();
         }
 

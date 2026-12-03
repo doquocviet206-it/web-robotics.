@@ -80,7 +80,7 @@ namespace web_robotics
                 {
                     var username = (builder.Configuration["AdminAuth:Username"] ?? "admin").Trim();
                     var password = builder.Configuration["AdminAuth:Password"];
-                    if (username.Length is > 0 and <= 80 && password is { Length: >= 12 and <= 128 })
+                    if (username.Length is > 0 and <= 80 && password is { Length: >= 6 and <= 128 })
                     {
                         var firstAdmin = new AdminAccount
                         {
@@ -95,7 +95,7 @@ namespace web_robotics
                     }
                     else
                     {
-                        app.Logger.LogWarning("No administrator account exists. Configure AdminAuth:Username and AdminAuth:Password (12–128 characters) to create the first account.");
+                        app.Logger.LogWarning("No administrator account exists. Configure AdminAuth:Username and AdminAuth:Password (6–128 characters) to create the first account.");
                     }
                 }
                 setup.Commit();

@@ -24,8 +24,8 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
         username = username?.Trim();
         jobTitle = (jobTitle ?? "").Trim();
         if (jobTitle.Length > 100) jobTitle = jobTitle[..100];
-        if (username is not { Length: > 0 and <= 80 } || password is not { Length: >= 12 and <= 128 } || !ValidRole(role))
-            return Back("Hãy nhập tên đăng nhập tối đa 80 ký tự, mật khẩu 12–128 ký tự và chọn vai trò.");
+        if (username is not { Length: > 0 and <= 80 } || password is not { Length: >= 6 and <= 128 } || !ValidRole(role))
+            return Back("Hãy nhập tên đăng nhập tối đa 80 ký tự, mật khẩu 6–128 ký tự và chọn vai trò.");
 
         if (!ModelState.IsValid || !AdminAccess.TryEncode(access, out var permissions))
             return Back("Hãy chọn mức quyền hợp lệ cho từng nhóm nội dung.");
