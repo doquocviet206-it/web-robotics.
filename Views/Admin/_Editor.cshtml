@@ -1,3 +1,4 @@
+@using web_robotics.Data
 @model AdminIndexModel
 @{
     var (id, label, action, fields) = Model.Editor switch
@@ -55,9 +56,22 @@
 }
 <section class="admin-panel editor @(hasPreview ? "article-editor" : null)" aria-labelledby="editor-title">
     <h2 id="editor-title">@(id == 0 ? $"Thêm {label}" : $"Chỉnh sửa {label}")</h2>
+    @if (hasPreview)
+    {
+        <div class="review-modes" role="group" aria-label="Chế độ biên tập" data-review-modes hidden>
+            <button type="button" class="button" data-review-mode="edit" aria-controls="content-editor">Soạn thảo</button>
+            <button type="button" class="button" data-review-mode="preview" aria-controls="content-preview">Duyệt bản xem trước</button>
+        </div>
+    }
     <div class="@(hasPreview ? "article-workspace" : null)">
-    <form asp-action="@action" method="post" enctype="@(Model.Editor is ProjectItem ? "multipart/form-data" : null)" data-editor>
+    <form id="content-editor" asp-action="@action" method="post" enctype="@(Model.Editor is ProjectItem ? "multipart/form-data" : null)" data-editor>
         <input type="hidden" name="Id" value="@id" />
+        @if (Model.Editor is ProjectItem)
+        {
+            <input type="hidden" name="draftId" value="@Model.DraftId" />
+            <input type="hidden" name="draftRevision" value="@Model.DraftRevision" />
+            <p class="notice">@(Model.DraftRevision > 0 ? "Đang duyệt bản nháp. Chỉnh sửa trong biểu mẫu hoặc bảng xem trước." : "Lưu bản nháp để xem lại và duyệt trước khi xuất bản.")</p>
+        }
         <partial name="_ListState" model="Model" />
         @if (hasPreview)
         {
@@ -149,51 +163,52 @@
                 <p class="image-feedback" data-multi-image-feedback role="status" hidden></p>
             </div>
         }
-        <div class="editor-actions">
-            <button class="button primary" type="submit">Lưu @label</button>
-            <a class="button" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-page="@Model.Page">Hủy</a>
-        </div>
     </form>
-    @if (Model.Editor is KnowledgeArticle article)
+    @if (hasPreview)
     {
-        <aside class="article-preview" aria-labelledby="article-preview-title" data-review-panel data-body-field="ContentMarkdown" data-summary-field="Summary">
-            <div class="article-preview-header">
-                <h3 id="article-preview-title">Bảng Xem Trước Bài Đăng</h3>
-                <p>Hiển thị giống bài đăng thực tế · Click chữ để sửa · Dùng ▲ ▼ để đổi vị trí ảnh</p>
-            </div>
+        var project = Model.Editor as ProjectItem;
+        var article = Model.Editor as KnowledgeArticle;
+        var title = project?.Title ?? article?.Title;
+        var summary = project?.ShortDescription ?? article?.Summary;
+        var category = project?.Category ?? article?.Category;
+        var status = project?.Status ?? article?.Level;
+        <aside class="article-preview" id="content-preview" aria-labelledby="article-preview-title" data-review-panel data-body-field="@bodyFieldName">
+            <header class="article-preview-header">
+                <h3 id="article-preview-title">@(project != null ? "Xem trước dự án" : "Xem trước bài viết")</h3>
+                <p>Chọn tiêu đề, tóm tắt hoặc đoạn văn để sửa trực tiếp.</p>
+            </header>
             <div class="article-preview-body">
                 <div class="review-meta-row">
-                    <span class="article-preview-category" data-preview-field="Category" hidden="@(string.IsNullOrWhiteSpace(article.Category))">@article.Category</span>
-                    <span class="review-badge" data-preview-field="Level">@article.Level</span>
+                    <span class="article-preview-category" data-preview-field="Category" hidden="@(string.IsNullOrWhiteSpace(category))">@category</span>
+                    <span class="review-badge" data-preview-field="@(project != null ? "Status" : "Level")" hidden="@(string.IsNullOrWhiteSpace(status))">@status</span>
                 </div>
-                <h4 contenteditable="true" data-live-edit="Title" data-preview-field="Title" data-placeholder="Chưa có tiêu đề">@(string.IsNullOrWhiteSpace(article.Title) ? "Chưa có tiêu đề" : article.Title)</h4>
-                <p class="article-preview-author" data-preview-field="Author" hidden="@(string.IsNullOrWhiteSpace(article.Author))">@article.Author</p>
-                <p class="article-preview-summary" contenteditable="true" data-live-edit="Summary" data-preview-field="Summary" data-placeholder="Tóm tắt bài viết...">@article.Summary</p>
-                <div class="review-blocks" data-review-blocks></div>
-            </div>
-        </aside>
-    }
-    else if (Model.Editor is ProjectItem project)
-    {
-        <aside class="article-preview" aria-labelledby="article-preview-title" data-review-panel data-body-field="DetailedDescription" data-summary-field="ShortDescription">
-            <div class="article-preview-header">
-                <h3 id="article-preview-title">Bảng Xem Trước Bài Đăng</h3>
-                <p>Hiển thị giống trang dự án · Click chữ để sửa · Dùng ▲ ▼ để đổi vị trí ảnh</p>
-            </div>
-            <div class="article-preview-body">
-                <div class="review-cover-wrap" data-review-cover-wrap hidden="@(string.IsNullOrWhiteSpace(project.ImageUrl))">
-                    <img class="review-cover-img" data-review-cover-img src="@project.ImageUrl" alt="Ảnh bìa dự án" />
-                </div>
-                <div class="review-meta-row">
-                    <span class="article-preview-category" data-preview-field="Category" hidden="@(string.IsNullOrWhiteSpace(project.Category))">@project.Category</span>
-                    <span class="review-badge" data-preview-field="Status">@project.Status</span>
-                </div>
-                <h4 contenteditable="true" data-live-edit="Title" data-preview-field="Title" data-placeholder="Chưa có tên dự án">@(string.IsNullOrWhiteSpace(project.Title) ? "Chưa có tên dự án" : project.Title)</h4>
-                <p class="review-tech" data-preview-field="TechStack" hidden="@(string.IsNullOrWhiteSpace(project.TechStack))">@project.TechStack</p>
-                <p class="article-preview-summary" contenteditable="true" data-live-edit="ShortDescription" data-preview-field="ShortDescription" data-placeholder="Mô tả ngắn dự án...">@project.ShortDescription</p>
+                <label for="review-title">Tiêu đề</label>
+                <textarea id="review-title" class="review-title" rows="2" data-live-edit="Title" placeholder="Nhập tiêu đề">@title</textarea>
+                @if (project != null)
+                {
+                    <p class="review-tech" data-preview-field="TechStack" hidden="@(string.IsNullOrWhiteSpace(project.TechStack))">@project.TechStack</p>
+                    <div class="review-cover-wrap" data-review-cover-wrap hidden="@(string.IsNullOrWhiteSpace(project.ImageUrl) || project.AttachmentUrl != null)">
+                        <img class="review-cover-img" data-review-cover-img src="@(project.AttachmentUrl == null ? project.ImageUrl : null)" alt="Ảnh bìa dự án" />
+                    </div>
+                }
+                else
+                {
+                    <p class="article-preview-author" data-preview-field="Author" hidden="@(string.IsNullOrWhiteSpace(article!.Author))">@article.Author</p>
+                }
+                <label for="review-summary">Tóm tắt</label>
+                <textarea id="review-summary" class="review-summary" rows="3" data-live-edit="@(project != null ? "ShortDescription" : "Summary")" placeholder="Nhập tóm tắt">@summary</textarea>
+                <h4 class="review-body-label">Nội dung</h4>
                 <div class="review-blocks" data-review-blocks></div>
             </div>
         </aside>
     }
     </div>
+        <div class="editor-actions">
+            <button class="button primary" form="content-editor" type="submit">@(Model.Editor is ProjectItem ? "Lưu bản nháp" : $"Lưu {label}")</button>
+            @if (Model.Editor is ProjectItem && Model.DraftRevision > 0 && User.Allows("projects", ContentAccess.Manage))
+            {
+                <button class="button" form="content-editor" type="submit" name="publish" value="true">Duyệt và xuất bản</button>
+            }
+            <a class="button" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-page="@Model.Page">Hủy</a>
+        </div>
 </section>

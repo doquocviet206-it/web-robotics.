@@ -52,6 +52,10 @@
         <header class="admin-header">
             <div><p class="admin-context">Quản trị / Nội dung</p><h1>@current.Label</h1></div>
             <div class="admin-header-actions">
+                @if (Model.Tab == "projects" && canEdit)
+                {
+                    <a class="button" asp-action="ProjectReviews">Dự án chờ duyệt</a>
+                }
                 @if (Model.Editor == null && canEdit)
                 {
                     <a class="button primary" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query"

@@ -47,11 +47,18 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
                 TempData["Error"] = "Nội dung này không còn tồn tại.";
         }
 
+        if (editor is ProjectItem { Id: > 0 } liveProject)
+        {
+            var draftId = await db.ProjectDrafts.Where(x => x.ProjectId == liveProject.Id)
+                .Select(x => (Guid?)x.Id).SingleOrDefaultAsync(cancellation);
+            if (draftId.HasValue) return RedirectToAction(nameof(ReviewProject), new { id = draftId.Value });
+        }
         if (editor != null)
         {
             return View(new AdminIndexModel
             {
-                Tab = tab, Query = query, Category = category, Page = Math.Max(1, page), Editor = editor
+                Tab = tab, Query = query, Category = category, Page = Math.Max(1, page), Editor = editor,
+                DraftId = editor is ProjectItem ? Guid.NewGuid() : Guid.Empty
             });
         }
 
@@ -103,6 +110,8 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         return View(nameof(Index), new AdminIndexModel
         {
             Tab = tab, Editor = editor,
+            DraftId = Guid.TryParse(Request.Form["draftId"], out var draftId) ? draftId : Guid.Empty,
+            DraftRevision = int.TryParse(Request.Form["draftRevision"], out var revision) ? revision : 0,
             Query = Request.Form["q"].ToString(),
             Category = Request.Form["filterCategory"].ToString(),
             Page = int.TryParse(Request.Form["page"], out var page) ? Math.Max(1, page) : 1
@@ -152,12 +161,44 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         return BackToList(tab);
     }
 
+    [HttpGet("du-an/cho-duyet")]
+    [RequireContentAccess("projects", ContentAccess.Edit)]
+    public async Task<IActionResult> ProjectReviews(int page = 1)
+    {
+        var drafts = db.ProjectDrafts.AsNoTracking();
+        var pages = Math.Max(1, (int)Math.Ceiling(await drafts.CountAsync() / (double)AdminIndexModel.PageSize));
+        page = Math.Clamp(page, 1, pages);
+        var rows = await drafts.OrderByDescending(x => x.UpdatedUtc).ThenBy(x => x.Id)
+            .Skip((page - 1) * AdminIndexModel.PageSize).Take(AdminIndexModel.PageSize)
+            .Select(x => new ProjectReviewRow(x.Id, x.Title, x.ProjectId != null, x.Revision)).ToListAsync();
+        return View(new ProjectReviewList(rows, page, pages));
+    }
+
+    [HttpGet("du-an/cho-duyet/{id:guid}")]
+    [RequireContentAccess("projects", ContentAccess.Edit)]
+    public async Task<IActionResult> ReviewProject(Guid id)
+    {
+        var draft = await db.ProjectDrafts.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id);
+        return draft == null ? NotFound() : View(nameof(Index), new AdminIndexModel
+        {
+            Tab = "projects", Editor = draft.ReadContent(), DraftId = id, DraftRevision = draft.Revision
+        });
+    }
+
     [HttpPost("SaveProject")]
     [RequireContentAccess("projects", ContentAccess.Edit)]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(6 * 1024 * 1024)]
-    public async Task<IActionResult> SaveProject(ProjectItem model, string? keyFeaturesText, IFormFile? imageFile)
+    public async Task<IActionResult> SaveProject(ProjectItem model, string? keyFeaturesText, IFormFile? imageFile,
+        Guid draftId, int draftRevision, bool publish = false)
     {
+        if (publish && !User.Allows("projects", ContentAccess.Manage)) return Forbid();
+        if (draftId == Guid.Empty || draftRevision < 0 || (publish && draftRevision == 0)) return BadRequest();
+        var draft = await db.ProjectDrafts.FindAsync(draftId);
+        if ((draft?.Revision ?? 0) != draftRevision || (draft != null && (draft.ProjectId ?? 0) != model.Id))
+            return DraftConflict();
+        if (draft == null && model.Id != 0 && await db.ProjectDrafts.AnyAsync(x => x.ProjectId == model.Id))
+            return DraftConflict();
         model.KeyFeatures = SplitLines(keyFeaturesText);
         model.Category ??= string.Empty;
         model.Status ??= string.Empty;
@@ -197,7 +238,10 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             return EditorError("projects", model, "Không tìm thấy dự án cần cập nhật.");
 
         if (model.Id == 0 && await db.Projects.AnyAsync(x => x.Slug == model.Slug))
+        {
+            if (draft != null) return EditorError("projects", model, "Slug đã được sử dụng. Hãy nhập slug khác.");
             model.Slug = $"{model.Slug}-{Guid.NewGuid().ToString("N")[..8]}";
+        }
 
         string? uploadedPath = null;
         var previousUrl = model.ImageUrl;
@@ -238,34 +282,45 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             }
         }
 
-        if (model.Id == 0)
+        if (publish)
         {
-            db.Projects.Add(model);
-            TempData["Success"] = $"Đã thêm dự án \"{model.Title}\".";
+            if (existing == null) db.Projects.Add(model);
+            else db.Entry(existing).CurrentValues.SetValues(model);
+            db.ProjectDrafts.Remove(draft!);
         }
-        else if (existing != null)
+        else
         {
-            existing.Title = model.Title;
-            existing.Slug = model.Slug;
-            existing.Category = model.Category;
-            existing.Status = model.Status;
-            existing.IsCompletedProduct = model.IsCompletedProduct;
-            existing.ShortDescription = model.ShortDescription;
-            existing.DetailedDescription = model.DetailedDescription;
-            existing.TechStack = model.TechStack;
-            existing.Specifications = model.Specifications;
-            existing.LeadResearcher = model.LeadResearcher;
-            existing.Year = model.Year;
-            existing.ImageUrl = model.ImageUrl;
-            existing.KeyFeatures = model.KeyFeatures;
-            TempData["Success"] = $"Đã cập nhật dự án \"{model.Title}\".";
+            if (draft == null)
+            {
+                draft = new ProjectDraft { Id = draftId, ProjectId = existing?.Id };
+                db.ProjectDrafts.Add(draft);
+            }
+            draft.SaveContent(model);
         }
-
-        return SaveEditor("projects", model, uploadedPath == null ? null : () =>
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            DeleteIncompleteImage(uploadedPath);
+            return DraftConflict();
+        }
+        catch (DbUpdateException exception)
         {
             DeleteIncompleteImage(uploadedPath);
             model.ImageUrl = previousUrl;
-        });
+            logger.LogWarning("Could not save project draft {Id}: {ErrorType}", draftId, exception.GetType().Name);
+            return EditorError("projects", model, "Không thể lưu. Kiểm tra slug và mở lại bản nháp mới nhất trước khi thử lại.");
+        }
+        TempData["Success"] = publish ? $"Đã xuất bản “{model.Title}”." : "Đã lưu bản nháp. Bạn có thể tiếp tục chỉnh sửa và xem trước.";
+        return publish ? BackToList("projects") : RedirectToAction(nameof(ReviewProject), new { id = draftId });
+    }
+
+    private IActionResult DraftConflict()
+    {
+        TempData["Error"] = "Bản nháp đã thay đổi hoặc đã được xuất bản. Hãy mở lại phiên bản mới nhất.";
+        return RedirectToAction(nameof(ProjectReviews));
     }
 
     private static string? GetUploadExtension(ReadOnlySpan<byte> header, Stream input)

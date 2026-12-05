@@ -1,0 +1,84 @@
+/* The translucent highlight sits over each control's existing theme color. */
+.back-to-top {
+    position: fixed;
+    z-index: 1030;
+    inset-inline-end: max(20px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 1px solid var(--lab-border);
+    border-radius: 50%;
+    background: var(--lab-panel);
+    color: var(--lab-cyan-hover);
+    box-shadow: 0 4px 14px #07162540;
+    font: 600 1.4rem/1 system-ui, sans-serif;
+    cursor: pointer;
+}
+.back-to-top:hover { background: var(--lab-panel-hover); }
+body:has(.btn-float-ai) .back-to-top { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 68px); }
+@media print {
+    .back-to-top { display: none; }
+}
+
+:is(.btn, .robot-action, .project-step, .ai-chat-action, .hero-carousel-arrow, .button, .header-pill-btn, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]) {
+    background-image:
+        linear-gradient(112deg, transparent 42%, #fff4 50%, transparent 58%),
+        linear-gradient(180deg, #fff2, transparent 55%, #0016291a);
+    background-repeat: no-repeat;
+    background-size: 250% 100%, 100% 100%;
+    background-position: 100% center, center;
+    box-shadow: inset 0 1px #fff5, inset 0 -1px #00162933;
+}
+
+:is(.btn, .robot-action, .project-step, .ai-chat-action, .hero-carousel-arrow, .button, .header-pill-btn, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]):is(:focus-visible, :active) {
+    box-shadow: inset 0 1px #fff7, inset 0 -1px #00162933, 0 0 12px #65d8ff33;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .navbar .nav-link:hover {
+        color: var(--cyan-accent);
+        background-color: var(--bg-card-hover);
+    }
+
+    [data-bs-theme="light"] .navbar .nav-link:hover {
+        background-color: var(--lab-paper-tint);
+    }
+
+    :is(.btn, .robot-action, .project-step, .ai-chat-action, .hero-carousel-arrow, .button, .header-pill-btn, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]):hover {
+        background-position: 0% center, center;
+        box-shadow: inset 0 1px #fff8, inset 0 -1px #00162933, 0 5px 16px #07162532;
+    }
+
+    :is(.card-hover-effect, .robot-links a):hover {
+        border-color: var(--lab-border) !important;
+        background-image: linear-gradient(155deg, #65d8ff14, transparent 56%);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :is(.btn, .robot-action, .project-step, .ai-chat-action, .hero-carousel-arrow, .button, .header-pill-btn, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]) {
+        transition: background-position 420ms ease-out, background-color 180ms ease, border-color 180ms ease,
+            color 180ms ease, box-shadow 220ms ease, scale 240ms cubic-bezier(.2, .8, .3, 1.35), translate 200ms ease;
+    }
+
+    :is(.card-hover-effect, .robot-links a) {
+        transition: translate 220ms ease, border-color 180ms ease, background-color 180ms ease;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        :is(.btn, .robot-action, .project-step, .ai-chat-action, .hero-carousel-arrow, .button, .header-pill-btn, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]):hover {
+            translate: 0 -2px;
+        }
+
+        .card-hover-effect:hover {
+            translate: 0 -3px;
+        }
+    }
+
+    :is(.btn, .robot-action, .project-step, .ai-chat-action, .hero-carousel-arrow, .button, .header-pill-btn, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]):active {
+        translate: 0 1px;
+        scale: .97;
+        transition-duration: 90ms;
+    }
+}

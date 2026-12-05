@@ -1,0 +1,14 @@
+:root {
+    --lab-navy-deep: #071625;
+    --lab-navy: #081d33;
+    --lab-panel: #102b43;
+    --lab-panel-hover: #173b57;
+    --lab-border: #42627b;
+    --lab-cyan: #65d8ff;
+    --lab-cyan-hover: #a3edff;
+    --lab-on-cyan: #04243d;
+    --lab-paper: #f2f8fc;
+    --lab-paper-tint: #e1eff8;
+    --lab-blue: #075878;
+    --lab-blue-hover: #063e58;
+}

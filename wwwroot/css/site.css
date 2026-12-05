@@ -1,12 +1,12 @@
 /* RoboLab Custom Theme & Styling */
 :root {
-    --bg-dark: #0b0f19;
-    --bg-darker: #070a10;
-    --bg-card: #121826;
-    --bg-card-hover: #172134;
+    --bg-dark: var(--lab-navy);
+    --bg-darker: var(--lab-navy-deep);
+    --bg-card: var(--lab-panel);
+    --bg-card-hover: var(--lab-panel-hover);
     --border-color: rgba(255, 255, 255, 0.08);
     --border-highlight: rgba(0, 229, 255, 0.3);
-    --cyan-accent: #00e5ff;
+    --cyan-accent: var(--lab-cyan);
     --cyan-glow: rgba(0, 229, 255, 0.25);
     --primary-blue: #2563eb;
     --text-primary: #f8fafc;
@@ -49,12 +49,12 @@ code, pre, .font-mono {
 }
 
 .bg-dark-canvas {
-    background-color: #0d121f !important;
+    background-color: var(--bg-darker) !important;
 }
 
 /* Gradient accents */
 .text-gradient {
-    background: linear-gradient(135deg, #ffffff 20%, #00e5ff 100%);
+    background: linear-gradient(135deg, #ffffff 20%, var(--lab-cyan) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
@@ -65,15 +65,15 @@ code, pre, .font-mono {
 
 .btn-cyan {
     background-color: var(--cyan-accent);
-    color: #070a10;
+    color: var(--lab-navy-deep);
     font-weight: 600;
     border: none;
     transition: all 0.25s ease;
 }
 
 .btn-cyan:hover {
-    background-color: #33ebff;
-    color: #070a10;
+    background-color: var(--lab-cyan-hover);
+    color: var(--lab-navy-deep);
     box-shadow: 0 0 15px var(--cyan-glow);
     transform: translateY(-2px);
 }
@@ -86,7 +86,7 @@ code, pre, .font-mono {
 
 .btn-outline-cyan:hover {
     background-color: var(--cyan-accent);
-    color: #070a10;
+    color: var(--lab-navy-deep);
     box-shadow: 0 0 12px var(--cyan-glow);
 }
 
@@ -97,8 +97,8 @@ code, pre, .font-mono {
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: linear-gradient(135deg, #0284c7, #00e5ff);
-    color: #070a10;
+    background: linear-gradient(135deg, #0284c7, var(--lab-cyan));
+    color: var(--lab-navy-deep);
     font-size: 1.2rem;
 }
 
@@ -212,7 +212,7 @@ code, pre, .font-mono {
 
 .social-icon:hover {
     background: var(--cyan-accent);
-    color: #070a10;
+    color: var(--lab-navy-deep);
     transform: translateY(-2px);
 }
 

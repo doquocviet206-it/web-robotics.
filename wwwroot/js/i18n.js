@@ -5,7 +5,39 @@
     const viToEn = new Map([
         // Navigation & Layout
         ['Trang chủ', 'Home'],
+        ['Về đầu trang', 'Back to top'],
         ['Dự án', 'Projects'],
+        ['Dự án chờ duyệt', 'Projects awaiting review'],
+        ['Chế độ biên tập', 'Editor view'],
+        ['Soạn thảo', 'Edit form'],
+        ['Duyệt bản xem trước', 'Review preview'],
+        ['Xem trước dự án', 'Project preview'],
+        ['Xem trước bài viết', 'Article preview'],
+        ['Chọn tiêu đề, tóm tắt hoặc đoạn văn để sửa trực tiếp.', 'Select the title, summary or a paragraph to edit it.'],
+        ['Nhập tiêu đề', 'Enter a title'],
+        ['Nhập tóm tắt', 'Enter a summary'],
+        ['Nội dung', 'Content'],
+        ['Nhập nội dung…', 'Enter content…'],
+        ['Chú thích ảnh', 'Image caption'],
+        ['↑ Lên', '↑ Up'],
+        ['↓ Xuống', '↓ Down'],
+        ['Đưa ảnh lên', 'Move image up'],
+        ['Đưa ảnh xuống', 'Move image down'],
+        ['Gỡ ảnh', 'Remove image'],
+        ['Xóa ảnh khỏi bài', 'Remove image from post'],
+        ['← Quản lý dự án', '← Manage projects'],
+        ['Danh sách bản nháp', 'Project drafts'],
+        ['Chưa có bản nháp chờ duyệt', 'No drafts awaiting review'],
+        ['Bản nháp sẽ xuất hiện ở đây sau khi lưu dự án.', 'Saved project drafts will appear here.'],
+        ['Phiên bản', 'Version'],
+        ['Bản sửa của dự án đã đăng', 'Revision of a published project'],
+        ['Dự án mới', 'New project'],
+        ['Xem và chỉnh sửa', 'Review and edit'],
+        ['Lưu bản nháp', 'Save draft'],
+        ['Duyệt và xuất bản', 'Approve and publish'],
+        ['Đang duyệt bản nháp. Chỉnh sửa trong biểu mẫu hoặc bảng xem trước.', 'Review this draft in the form or edit it in the preview.'],
+        ['Lưu bản nháp để xem lại và duyệt trước khi xuất bản.', 'Save a draft to review and approve before publishing.'],
+        ['Xem, thêm, sửa, duyệt xuất bản và xóa', 'View, create, edit, approve publication and delete'],
         ['Tất cả dự án', 'All Projects'],
         ['Sản phẩm đã hoàn thành', 'Completed Products'],
         ['Robot tự hành (AMR)', 'Autonomous Mobile Robot (AMR)'],
@@ -30,8 +62,8 @@
         ["Khám phá robot tự hành, cánh tay máy và thị giác máy tính qua các dự án của phòng thí nghiệm.","Explore autonomous robots, robotic arms and computer vision through our lab projects."],
         ["Kiến thức robot","Robotics Knowledge"],
         ["Khám phá RoboLab","Explore RoboLab"],
-        ["Cuộn lên một dự án","Scroll up one project"],
-        ["Cuộn xuống một dự án","Scroll down one project"],
+        ["Dự án trước","Previous project"],
+        ["Dự án tiếp theo","Next project"],
         ["Robot hình người với lớp vỏ bạc và các khớp cơ khí","Humanoid robot with silver panels and mechanical joints"],
         ["Sản phẩm","Products"],
         ["Bài báo","Papers"],
@@ -411,6 +443,7 @@
         return text;
     }
 
+    window.robolabTranslate = text => translateText(text, getLang());
     const originalText = new WeakMap();
 
     function applyLanguage(lang) {
@@ -443,8 +476,8 @@
             if (next !== node.nodeValue) node.nodeValue = next;
         });
 
-        document.querySelectorAll('[placeholder], [aria-label], [title], [alt]').forEach(el => {
-            ['placeholder', 'aria-label', 'title', 'alt'].forEach(attr => {
+        document.querySelectorAll('[placeholder], [data-placeholder], [aria-label], [title], [alt]').forEach(el => {
+            ['placeholder', 'data-placeholder', 'aria-label', 'title', 'alt'].forEach(attr => {
                 const val = el.getAttribute(attr);
                 if (val) {
                     const next = translateText(val, lang);

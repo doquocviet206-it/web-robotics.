@@ -27,7 +27,7 @@ namespace web_robotics.Models
         public string LeadResearcher { get; set; } = string.Empty;
         public int Year { get; set; }
         public string ImageUrl { get; set; } = string.Empty;
-        public string? AttachmentUrl => ImageUrl.StartsWith("/uploads/projects/", StringComparison.Ordinal)
+        public string? AttachmentUrl => ImageUrl?.StartsWith("/uploads/projects/", StringComparison.Ordinal) == true
             && Path.GetExtension(ImageUrl) is ".pdf" or ".docx" ? ImageUrl : null;
         public string CoverImageUrl => AttachmentUrl == null ? ImageUrl : "/images/robolab-favicon.png";
         public bool IsCompletedProduct { get; set; }

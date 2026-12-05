@@ -7,6 +7,7 @@ public class RoboticsDbContext(DbContextOptions options) : DbContext(options)
 {
     public DbSet<LabMember> Members => Set<LabMember>();
     public DbSet<ProjectItem> Projects => Set<ProjectItem>();
+    public DbSet<ProjectDraft> ProjectDrafts => Set<ProjectDraft>();
     public DbSet<ResearchPublication> Publications => Set<ResearchPublication>();
     public DbSet<KnowledgeArticle> Articles => Set<KnowledgeArticle>();
     public DbSet<LabDocGuide> Documents => Set<LabDocGuide>();
@@ -15,6 +16,9 @@ public class RoboticsDbContext(DbContextOptions options) : DbContext(options)
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<ProjectItem>().HasIndex(x => x.Slug).IsUnique();
+        modelBuilder.Entity<ProjectDraft>().HasOne<ProjectItem>().WithOne()
+            .HasForeignKey<ProjectDraft>(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ProjectDraft>().Property(x => x.Revision).IsConcurrencyToken();
         modelBuilder.Entity<KnowledgeArticle>().HasIndex(x => x.Slug).IsUnique();
         modelBuilder.Entity<ResearchPublication>().HasIndex(x => x.Year);
         modelBuilder.Entity<ProjectItem>().HasIndex(x => x.Category);

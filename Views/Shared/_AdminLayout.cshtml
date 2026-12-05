@@ -8,7 +8,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"] · Quản trị RoboLab</title>
     <link rel="icon" href="~/images/robolab-favicon.png" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/palette.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/liquid-controls.css" asp-append-version="true" />
     <script>
         try {
             if (localStorage.getItem('robolab-theme') === 'dark') {
@@ -29,7 +31,8 @@
     </script>
     @await RenderSectionAsync("Scripts", required: false)
 </head>
-<body>
+<body tabindex="-1">
     @RenderBody()
+    <partial name="_BackToTop" />
 </body>
 </html>

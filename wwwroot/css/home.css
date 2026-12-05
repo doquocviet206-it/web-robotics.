@@ -1,7 +1,19 @@
 .robot-stage {
     padding: clamp(16px, 4vw, 66px);
     color: #faf8f4;
-    background: linear-gradient(146deg, #040e20 10%, #103b63 28%, #0b2846 33%, #061626 70%, #174268);
+    background: linear-gradient(146deg, #071b2c, #194453 38%, #0a273d 72%, #143946);
+}
+
+[data-bs-theme="light"] .robot-stage {
+    background: linear-gradient(146deg, #eaf5f7, #c8e3eb 54%, #e1f1f4);
+}
+
+#main-content > section:not(.robot-stage) {
+    background-image: radial-gradient(ellipse at top right, #5aaeb511, transparent 55%);
+}
+
+[data-bs-theme="light"] #main-content > section:not(.robot-stage) {
+    background-image: radial-gradient(ellipse at top right, #78b7ba29, transparent 55%);
 }
 .robot-frame {
     position: relative;
@@ -11,21 +23,42 @@
     padding: clamp(20px, 3vw, 48px);
     border: 1px solid #ffffff38;
     border-radius: 16px;
-    background: radial-gradient(ellipse at 52% 46%, #16608b, #103955 42%, #081d33 85%);
+    background: radial-gradient(ellipse at 52% 46%, #16608b, #103955 42%, var(--lab-navy) 85%);
     box-shadow: inset 0 1px 0 #ffffff20, 0 24px 64px #0005;
 }
-/* Use the circuit side of the reference photo behind the existing robot. */
-.robot-frame::before {
+.robot-frame::before,
+.robot-frame::after {
     content: "";
     position: absolute;
-    inset: 0 0 0 -100%;
+    inset: 0;
+    border-radius: inherit;
     z-index: -1;
     pointer-events: none;
-    clip-path: inset(0 0 0 50% round 16px);
+}
+.robot-frame::before {
     background:
-        linear-gradient(90deg, #061a30 50%, #061c32c9 60%, #082d4c52 77%, #051729a8),
-        linear-gradient(0deg, #061b30d9, transparent 48%),
-        url("../images/ai-circuit-background.jpg") right center / cover no-repeat;
+        linear-gradient(90deg, var(--lab-navy) 10%, #081d33f2 28%, #0b263cab 52%, #0b2e4273 78%, #08233799),
+        linear-gradient(0deg, #081d33ed, transparent 55%),
+        url("../images/home-circuit-board.jpg") right center / cover no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .robot-frame::after {
+        inset-inline-start: 38%;
+        background: linear-gradient(118deg, transparent 36%, #42d6ff19 48%, #8eeaff33 50%, transparent 62%) 100% center / 240% 100%;
+        animation: circuit-sweep 9s ease-in-out infinite;
+    }
+}
+@keyframes circuit-sweep {
+    0% { background-position: 100% center; opacity: 0; }
+    20%, 55% { opacity: 1; }
+    75%, 100% { background-position: 0% center; opacity: 0; }
+}
+@media (max-width: 580px) {
+    .robot-frame::before {
+        background:
+            linear-gradient(180deg, var(--lab-navy) 4%, #081d33ed 24%, #0b2e4273 50%, #081d33f2 90%),
+            url("../images/home-circuit-board.jpg") center / cover no-repeat;
+    }
 }
 .robot-scene { display: grid; grid-template-columns: 36fr 39fr 25fr; align-items: center; gap: 1rem; }
 .robot-intro { position: relative; z-index: 1; padding-block: 2rem; }
@@ -33,8 +66,8 @@
 .robot-kicker::before { content: ''; width: 28px; height: 2px; background: #43ceff; }
 .robot-intro h1 { color: #faf8f4; font-size: clamp(2.8rem, 4.7vw, 5.8rem); line-height: 1.05; letter-spacing: -.055em; font-weight: 750; }
 .robot-intro h1 + p { color: #d5d3cf; line-height: 1.7; margin: 1.25rem 0 1.7rem; }
-.robot-action { display: inline-flex; gap: 1rem; align-items: center; text-decoration: none; background: #65d8ff; color: #04243d; border-radius: 2rem; padding: .75rem 1.2rem; font-weight: 650; }
-.robot-action:hover { background: #a3edff; color: #04243d; }
+.robot-action { display: inline-flex; gap: 1rem; align-items: center; text-decoration: none; background-color: var(--lab-cyan); color: var(--lab-on-cyan); border-radius: 2rem; padding: .75rem 1.2rem; font-weight: 650; }
+.robot-action:hover { background-color: var(--lab-cyan-hover); color: var(--lab-on-cyan); }
 .robot-portrait { align-self: end; }
 .robot-portrait img { width: 100%; height: auto; display: block; mask-image: url("../images/robot-silhouette.svg"), linear-gradient(166deg, transparent 34.8%, black 35%); mask-size: 100% 100%; mask-composite: intersect; }
 
@@ -98,8 +131,8 @@
     filter: drop-shadow(0 0 2px #70deff) drop-shadow(0 0 5px #0088ff);
 }
 .robot-led-head { transform-origin: 54% 37%; }
-.robot-frame .robot-tools .btn-primary { background: #65d8ff; border-color: #65d8ff; color: #04243d; }
-.robot-frame .robot-tools .btn-primary:hover { background: #a3edff; }
+.robot-frame .robot-tools .btn-primary { background: var(--lab-cyan); border-color: var(--lab-cyan); color: var(--lab-on-cyan); }
+.robot-frame .robot-tools .btn-primary:hover { background: var(--lab-cyan-hover); }
 @media (prefers-reduced-motion: no-preference) {
     .robot-led path {
         stroke-dasharray: 26 74;
@@ -112,21 +145,62 @@
 @keyframes led-pulse { from { opacity: .32; } to { opacity: 1; } }
 
 .robot-links { grid-template-columns: minmax(0, 1fr); }
-.project-scroll {
-    --card-height: 5.25rem;
-    --card-gap: .65rem;
-    display: grid;
-    gap: var(--card-gap);
-    max-height: calc(3 * var(--card-height) + 2 * var(--card-gap));
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    scroll-snap-type: y mandatory;
-    scrollbar-width: thin;
-    scrollbar-color: #55839c transparent;
+.project-carousel {
+    border: 1px solid #ffffff38;
+    border-radius: 12px;
+    background: var(--lab-navy);
+    overflow: clip;
 }
-.project-scroll:empty { display: none; }
-.project-scroll a { height: var(--card-height); scroll-snap-align: start; }
-.project-scroll span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.45; }
-.project-scroll a:focus-visible { outline-offset: -3px; }
-.project-step { justify-self: center; width: 3.5rem; min-height: 2rem; border: 1px solid #48758d; border-radius: 1rem; background: #102f47; color: #9ae6ff; }
-.project-step:hover { background: #184661; }
+.project-slides { display: grid; }
+.robot-links .project-slide {
+    grid-area: 1 / 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    padding: 0;
+    gap: 0;
+    border: 0;
+    border-radius: 0;
+}
+.project-slide[inert] { visibility: hidden; }
+.robot-links .project-slide img {
+    width: 100%;
+    height: clamp(8rem, 15vw, 13rem);
+    object-fit: cover;
+    border-radius: 0;
+}
+.project-caption {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .65rem;
+    padding: .8rem 1rem;
+    font-size: 1rem;
+    line-height: 1.45;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.project-slide:focus-visible { outline-offset: -4px; }
+.project-controls:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .35rem .65rem;
+    border-top: 1px solid #ffffff26;
+}
+.project-position { color: #c5e7f2; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.project-step {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--lab-border);
+    border-radius: 50%;
+    background-color: var(--lab-panel);
+    color: var(--lab-cyan-hover);
+    font-size: 1.2rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .project-slide:not([inert]) { animation: project-appear .2s ease-out; }
+    @keyframes project-appear { from { opacity: .5; } }
+}
+.project-step:hover { background-color: var(--lab-panel-hover); }

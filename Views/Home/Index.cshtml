@@ -35,19 +35,28 @@
 
             </div>
             <nav class="robot-links" aria-label="Khám phá RoboLab">
-                @if (Model.Projects.Count > 3)
+                @if (Model.Projects.Count > 0)
                 {
-                    <button class="project-step" type="button" data-step="-1" aria-label="Cuộn lên một dự án" aria-controls="home-projects" hidden>↑</button>
-                }
-                <div id="home-projects" class="project-scroll">
-                @foreach (var project in Model.Projects)
-                {
-                    <a asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug"><img src="@project.CoverImageUrl" alt="" /><span>@project.Title</span><b aria-hidden="true">↗</b></a>
-                }
-                </div>
-                @if (Model.Projects.Count > 3)
-                {
-                    <button class="project-step" type="button" data-step="1" aria-label="Cuộn xuống một dự án" aria-controls="home-projects" hidden>↓</button>
+                    <div class="project-carousel">
+                        <div id="home-projects" class="project-slides">
+                            @for (var i = 0; i < Model.Projects.Count; i++)
+                            {
+                                var project = Model.Projects[i];
+                                <a class="project-slide" asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug" inert="@(i != 0)">
+                                    <img src="@project.CoverImageUrl" alt="" />
+                                    <span class="project-caption">@project.Title <b aria-hidden="true">↗</b></span>
+                                </a>
+                            }
+                        </div>
+                        @if (Model.Projects.Count > 1)
+                        {
+                            <div class="project-controls" hidden>
+                                <button class="project-step" type="button" data-step="-1" aria-label="Dự án trước" aria-controls="home-projects">←</button>
+                                <span class="project-position" role="status">1 / @Model.Projects.Count</span>
+                                <button class="project-step" type="button" data-step="1" aria-label="Dự án tiếp theo" aria-controls="home-projects">→</button>
+                            </div>
+                        }
+                    </div>
                 }
                 <a asp-controller="Knowledge" asp-action="Index"><i class="bi bi-book" aria-hidden="true"></i><span>Kiến thức robot</span><b aria-hidden="true">↗</b></a>
             </nav>

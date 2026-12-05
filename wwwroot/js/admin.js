@@ -35,28 +35,50 @@ if (editor) {
     window.addEventListener('beforeunload', warnOnLeave);
     editor.addEventListener('submit', () => window.removeEventListener('beforeunload', warnOnLeave));
 
+    const reviewModes = document.querySelector('[data-review-modes]');
+    if (reviewModes) {
+        const workspace = editor.closest('.article-workspace');
+        const buttons = reviewModes.querySelectorAll('[data-review-mode]');
+        function showMode(mode) {
+            workspace.dataset.mode = mode;
+            for (const button of buttons) {
+                button.setAttribute('aria-pressed', String(button.dataset.reviewMode === mode));
+            }
+        }
+        for (const button of buttons) {
+            button.addEventListener('click', () => showMode(button.dataset.reviewMode));
+        }
+        editor.addEventListener('invalid', () => showMode('edit'), true);
+        showMode(Number(editor.elements.namedItem('draftRevision')?.value) > 0 ? 'preview' : 'edit');
+        reviewModes.hidden = false;
+    }
+
+    document.querySelectorAll('[data-live-edit]').forEach(control => {
+        const field = editor.elements.namedItem(control.dataset.liveEdit);
+        field.addEventListener('input', () => {
+            if (control.value !== field.value) control.value = field.value;
+        });
+        control.addEventListener('input', () => {
+            field.value = control.dataset.liveEdit === 'Title' ? control.value.replace(/[\r\n]+/g, ' ') : control.value;
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        control.value = field.value;
+    });
+
     document.querySelectorAll('[data-preview-field]').forEach(output => {
         const field = editor.elements.namedItem(output.dataset.previewField);
         if (!field) return;
         const refresh = () => {
             const hasValue = field.value.trim().length > 0;
-            if (document.activeElement !== output) {
-                output.textContent = hasValue ? field.value : output.dataset.placeholder ?? '';
-            }
-            output.hidden = !hasValue && !output.dataset.placeholder;
+            output.textContent = field.value;
+            output.hidden = !hasValue;
         };
         field.addEventListener('input', refresh);
-        if (output.dataset.liveEdit) {
-            output.addEventListener('input', () => {
-                const text = output.textContent ?? '';
-                field.value = text === output.dataset.placeholder ? '' : text;
-                field.dispatchEvent(new Event('input', { bubbles: true }));
-            });
-        }
         refresh();
     });
 
     const reviewPanel = document.querySelector('[data-review-panel]');
+    const reviewLabel = window.robolabTranslate ?? (text => text);
     const reviewBlocksEl = reviewPanel?.querySelector('[data-review-blocks]');
     const bodyFieldName = reviewPanel?.dataset.bodyField;
     const bodyField = bodyFieldName ? editor.elements.namedItem(bodyFieldName) : null;
@@ -89,21 +111,20 @@ if (editor) {
         return blocks.map(b => b.type === 'image' ? `![${b.alt}](${b.url})` : b.value).join('\n');
     }
 
-    function renderReviewBlocks() {
+    function renderReviewBlocks(focusImageIndex) {
         if (!reviewBlocksEl || !bodyField) return;
         const blocks = parseBlocks(bodyField.value);
         reviewBlocksEl.innerHTML = '';
 
-        if (!blocks.length || (blocks.length === 1 && blocks[0].type === 'text' && !blocks[0].value.trim())) {
-            const empty = document.createElement('p');
-            empty.className = 'review-empty';
-            empty.textContent = 'Nội dung bài đăng và hình ảnh sẽ hiển thị ở đây để bạn xem trước và sắp xếp.';
-            reviewBlocksEl.appendChild(empty);
-            return;
-        }
-
         blocks.forEach((block, index) => {
             if (block.type === 'image') {
+                function moveImage(offset) {
+                    const target = index + offset;
+                    [blocks[target], blocks[index]] = [blocks[index], blocks[target]];
+                    bodyField.value = serializeBlocks(blocks);
+                    const imageIndex = blocks.slice(0, target).filter(b => b.type === 'image').length;
+                    renderReviewBlocks(imageIndex);
+                }
                 const card = document.createElement('div');
                 card.className = 'review-image-block';
 
@@ -118,8 +139,9 @@ if (editor) {
                 const caption = document.createElement('input');
                 caption.type = 'text';
                 caption.value = block.alt;
-                caption.placeholder = 'Chú thích ảnh...';
-                caption.addEventListener('change', () => {
+                caption.placeholder = reviewLabel('Chú thích ảnh');
+                caption.setAttribute('aria-label', caption.placeholder);
+                caption.addEventListener('input', () => {
                     blocks[index].alt = caption.value.trim();
                     bodyField.value = serializeBlocks(blocks);
                 });
@@ -128,32 +150,24 @@ if (editor) {
                 const upBtn = document.createElement('button');
                 upBtn.type = 'button';
                 upBtn.className = 'button';
-                upBtn.textContent = '▲';
-                upBtn.title = 'Đưa ảnh lên';
+                upBtn.textContent = reviewLabel('↑ Lên');
+                upBtn.title = reviewLabel('Đưa ảnh lên');
                 upBtn.disabled = index === 0;
-                upBtn.addEventListener('click', () => {
-                    [blocks[index - 1], blocks[index]] = [blocks[index], blocks[index - 1]];
-                    bodyField.value = serializeBlocks(blocks);
-                    renderReviewBlocks();
-                });
+                upBtn.addEventListener('click', () => moveImage(-1));
 
                 const downBtn = document.createElement('button');
                 downBtn.type = 'button';
                 downBtn.className = 'button';
-                downBtn.textContent = '▼';
-                downBtn.title = 'Đưa ảnh xuống';
+                downBtn.textContent = reviewLabel('↓ Xuống');
+                downBtn.title = reviewLabel('Đưa ảnh xuống');
                 downBtn.disabled = index === blocks.length - 1;
-                downBtn.addEventListener('click', () => {
-                    [blocks[index + 1], blocks[index]] = [blocks[index], blocks[index + 1]];
-                    bodyField.value = serializeBlocks(blocks);
-                    renderReviewBlocks();
-                });
+                downBtn.addEventListener('click', () => moveImage(1));
 
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
                 delBtn.className = 'button action-delete';
-                delBtn.textContent = '×';
-                delBtn.title = 'Xóa ảnh khỏi bài';
+                delBtn.textContent = reviewLabel('Gỡ ảnh');
+                delBtn.title = reviewLabel('Xóa ảnh khỏi bài');
                 delBtn.addEventListener('click', () => {
                     blocks.splice(index, 1);
                     bodyField.value = serializeBlocks(blocks);
@@ -166,7 +180,11 @@ if (editor) {
             } else {
                 const textEl = document.createElement('div');
                 textEl.className = 'review-text-block';
-                textEl.contentEditable = 'true';
+                textEl.contentEditable = 'plaintext-only';
+                textEl.setAttribute('role', 'textbox');
+                textEl.setAttribute('aria-label', reviewLabel('Nội dung'));
+                textEl.setAttribute('aria-multiline', 'true');
+                textEl.dataset.placeholder = reviewLabel('Nhập nội dung…');
                 textEl.textContent = block.value;
                 textEl.addEventListener('input', () => {
                     blocks[index].value = textEl.innerText.replace(/\r\n/g, '\n');
@@ -175,6 +193,9 @@ if (editor) {
                 reviewBlocksEl.appendChild(textEl);
             }
         });
+        if (Number.isInteger(focusImageIndex)) {
+            reviewBlocksEl.querySelectorAll('.review-image-bar input')[focusImageIndex]?.focus();
+        }
     }
 
     if (bodyField && reviewBlocksEl) {
@@ -349,6 +370,9 @@ if (imageEditor) {
     const card = imageEditor.querySelector('[data-file-card]');
     const fileType = imageEditor.querySelector('[data-file-type]');
     const fileName = imageEditor.querySelector('[data-file-name]');
+    const reviewCoverWrap = document.querySelector('[data-review-cover-wrap]');
+    const reviewCoverImg = document.querySelector('[data-review-cover-img]');
+    reviewCoverImg?.addEventListener('error', () => { reviewCoverWrap.hidden = true; });
     let objectUrl;
 
     function refreshPreview() {
@@ -397,8 +421,6 @@ if (imageEditor) {
         if (nextSource) preview.src = nextSource;
         else preview.removeAttribute('src');
 
-        const reviewCoverWrap = document.querySelector('[data-review-cover-wrap]');
-        const reviewCoverImg = document.querySelector('[data-review-cover-img]');
         if (reviewCoverWrap && reviewCoverImg) {
             reviewCoverWrap.hidden = !nextSource;
             if (nextSource) reviewCoverImg.src = nextSource;

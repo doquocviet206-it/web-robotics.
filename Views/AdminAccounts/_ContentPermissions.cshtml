@@ -22,7 +22,7 @@
                 <select id="@id" name="access[@key]">
                     @foreach (var (value, text) in options)
                     {
-                        <option value="@value" selected="@(value == selected)">@text</option>
+                        <option value="@value" selected="@(value == selected)">@(key == "projects" && value == ContentAccess.Manage ? "Xem, thêm, sửa, duyệt xuất bản và xóa" : text)</option>
                     }
                 </select>
             </div>
