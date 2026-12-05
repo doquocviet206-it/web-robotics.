@@ -3,6 +3,307 @@
     const root = document.documentElement;
 
     const viToEn = new Map([
+        // Project features and demo content
+        ["Tự động lập bản đồ 3D SLAM không cần rải mã vạch sàn", "Automatic 3D SLAM mapping without floor markers"],
+        ["Tránh chướng ngại vật động đa hướng với cụm quét laser an toàn kép", "Multidirectional avoidance of moving obstacles with dual safety laser scanners"],
+        ["Hệ thống quản lý đội xe (Fleet Management) quản trị hơn 50 robot cùng lúc", "Fleet management for more than 50 robots at once"],
+        ["Cơ cấu bàn nâng tự động tích hợp cân điện tử và cảm biến tiệm cận", "Automatic lift with an integrated scale and proximity sensors"],
+        ["7 bậc tự do linh hoạt vượt trội so với chuẩn 6-DoF truyền thống", "Seven axes for greater flexibility than traditional six-axis arms"],
+        ["Điều khiển lực phản hồi Compliance Control chống làm hỏng chi tiết khi tiếp xúc", "Force feedback and compliance control to protect parts during contact"],
+        ["AI Vision 3D nhận diện vật thể ngẫu nhiên trong thùng chứa (Bin-picking)", "3D AI vision for identifying randomly oriented objects in bins"],
+        ["Lập trình quỹ đạo kéo - thả trực quan không cần biết code chuyên sâu (Teaching Pendant)", "Drag-and-drop trajectory programming on the teach pendant"],
+        ["Khả năng phục hồi thăng bằng cực nhanh sau khi bị tác động ngoại lực mạnh", "Rapid balance recovery after external disturbances"],
+        ["Huấn luyện hành vi chuyển động qua Deep Reinforcement Learning trên Nvidia Isaac Sim", "Locomotion learned through deep reinforcement learning in NVIDIA Isaac Sim"],
+        ["Camera nhiệt FLIR và cảm biến phát hiện rò rỉ khí gas CO/H2S từ xa", "FLIR thermal imaging and remote CO/H₂S leak detection"],
+        ["Tự động leo bậc thang cao 18cm và vượt qua bùn lầy địa hình rừng núi", "Autonomous traversal of 18 cm stairs and muddy terrain"],
+        ["Giao tiếp qua màn hình cảm ứng tương tác và giọng nói tiếng Việt mượt mà", "Interactive touchscreen and Vietnamese voice interface"],
+        ["Tích hợp mô-đun gọi thang máy tầng và mở cửa tự động qua chuẩn IoT Zigbee/Wi-Fi", "Zigbee and Wi-Fi integration for elevator calls and automatic doors"],
+        ["Cảm biến phát hiện chuyển động con người để tự ngắt đèn UV-C tuyệt đối an toàn", "Human motion detection to shut off UV-C lamps"],
+        ["Theo dõi lộ trình và giám sát video trực tiếp 24/7 từ trạm điều dưỡng trung tâm", "24/7 route tracking and live video from the central nursing station"],
+        ["Thực hiện thao tác đồng bộ hai tay để bưng bê đồ vật kích thước lớn", "Coordinated two-handed handling of large objects"],
+        ["Học hành vi qua bắt chước chuyển động con người với bộ găng tay thực tế ảo VR", "Learning through imitation with VR gloves"],
+        ["Tích hợp mô hình ngôn ngữ lớn xử lý khẩu lệnh tự nhiên và phân rã nhiệm vụ (Task Planning)", "Natural-language commands and task decomposition using a large language model"],
+        ["Thiết kế khớp trợ lực đàn hồi (Series Elastic Actuator - SEA) an toàn khi va chạm", "Series-elastic joints designed to reduce impact forces"],
+        ["Lập lộ trình bay tự động hoàn toàn chỉ với một chạm trên bản đồ vệ tinh", "One-tap autonomous flight planning on a satellite map"],
+        ["Nhận diện bệnh vàng lá, nấm mốc và thiếu nước qua ảnh quang phổ thời gian thực", "Real-time spectral detection of leaf yellowing, mold and water stress"],
+        ["Cơ chế tránh chướng ngại vật bằng radar sóng milimet chống va chạm đường dây điện", "Millimeter-wave radar obstacle avoidance around power lines"],
+        ["Xuất báo cáo tự động tích hợp bản đồ số cho nhà quản lý nông trang", "Automatic reports with digital maps for farm managers"],
+        ["ThS. Hoàng Đình Vũ, GS.TS Trần Quốc Hùng", "Hoàng Đình Vũ, MSc and Prof. Trần Quốc Hùng, PhD"],
+        ["PGS. TS. Lê Phương Thảo, TS. Nguyễn Minh Đức", "Assoc. Prof. Lê Phương Thảo, PhD and Nguyễn Minh Đức, PhD"],
+        ["GS. TS. Trần Quốc Hùng, KS. Phạm Quang Huy", "Prof. Trần Quốc Hùng, PhD and Engineer Phạm Quang Huy"],
+        ["PGS. TS. Lê Phương Thảo, ThS. Hoàng Đình Vũ", "Assoc. Prof. Lê Phương Thảo, PhD and Hoàng Đình Vũ, MSc"],
+        ["GS. TS. Trần Quốc Hùng, PGS. TS. Lê Phương Thảo, Đội ngũ NCS", "Prof. Trần Quốc Hùng, PhD, Assoc. Prof. Lê Phương Thảo, PhD and the doctoral research team"],
+        ["ThS. Hoàng Đình Vũ, KS. Phạm Quang Huy", "Hoàng Đình Vũ, MSc and Engineer Phạm Quang Huy"],
+        ["Dự án liên quan:", "Related project:"],
+        ["Bài viết kỹ thuật:", "Technical article:"],
+        ["là robot tự hành tải trọng 500kg đã hoàn thành và ứng dụng thực tế. Robot sử dụng ROS 2 Humble, Cartographer SLAM, cảm biến an toàn kép SIL2/PLd, pin sạc tự động LiFePO4 và tích hợp trực tiếp hệ thống quản lý nhà máy Fleet Management.", "is a completed 500 kg payload autonomous mobile robot in practical use. It uses ROS 2 Humble, Cartographer SLAM, dual SIL2/PLd safety sensors, automatic LiFePO4 charging and factory fleet management integration."],
+        ["Thiết kế trạm gắp linh kiện bằng UR5e và OAK-D Lite, với dữ liệu tham chiếu MVTec ITODD.", "Design of a robotic part-picking station using a UR5e arm and OAK-D Lite camera, with MVTec ITODD as a reference dataset."],
+        ["UR5e: 6 khớp, tầm với 850 mm và tải 5 kg. Camera tham chiếu: OAK-D Lite.", "UR5e: six joints, 850 mm reach and 5 kg payload. Reference camera: OAK-D Lite."],
+        ["Nhận diện linh kiện", "Part detection"],
+        ["Hiệu chuẩn camera và robot", "Camera-to-robot calibration"],
+        ["Đánh giá tỷ lệ gắp, sai số và thời gian chu kỳ", "Evaluate grasp success rate, error and cycle time"],
+        ["1. Bài toán", "1. Problem"],
+        ["Trạm bin-picking đề xuất dùng thị giác 3D để tìm linh kiện trong khay, ước lượng điểm gắp và phân loại. Phiên bản đầu tập trung vào chi tiết cứng đặt trên mặt phẳng.", "The proposed bin-picking station uses 3D vision to find parts in a tray, estimate grasp points and sort them. The first version focuses on rigid parts on a flat surface."],
+        ["Minh họa thị giác robot — RoboLab", "Robotic vision illustration — RoboLab"],
+        ["2. Thiết bị tham chiếu", "2. Reference hardware"],
+        ["UR5e có sáu khớp, tầm với 850 mm, tải tối đa 5 kg và độ lặp lại vị trí ±0,03 mm theo nhà sản xuất. Tổng tải cần tính cả đầu kẹp và chi tiết. Camera Luxonis OAK-D Lite dùng cặp stereo để ước lượng chiều sâu.", "The UR5e has six joints, an 850 mm reach, a 5 kg maximum payload and ±0.03 mm pose repeatability, according to the manufacturer. The payload must include both the gripper and the part. The Luxonis OAK-D Lite uses stereo cameras to estimate depth."],
+        ["3. Quy trình", "3. Workflow"],
+        ["Nhận diện chi tiết trên ảnh, loại điểm có chiều sâu không hợp lệ, rồi chuyển điểm gắp từ hệ tọa độ camera sang hệ tọa độ robot qua hiệu chuẩn. Ưu tiên chi tiết ít bị che khuất và đủ xa thành khay.", "Detect parts in the image, discard invalid depth points and use calibration to transform the grasp point from camera coordinates to robot coordinates. Prioritize parts with little occlusion and enough clearance from the tray walls."],
+        ["Nguyên lý thị sai stereo — Luxonis", "Stereo disparity principle — Luxonis"],
+        ["Quan hệ thị sai và chiều sâu — Luxonis", "Relationship between disparity and depth — Luxonis"],
+        ["Độ phân giải chiều sâu theo khoảng cách — Luxonis", "Depth resolution versus distance — Luxonis"],
+        ["4. Dữ liệu và kế hoạch đánh giá", "4. Dataset and evaluation plan"],
+        ["Bộ dữ liệu MVTec ITODD gồm 28 vật thể công nghiệp và 3.500 cảnh có nhãn. Bộ dữ liệu dùng làm tham chiếu đánh giá ngoại tuyến. Giai đoạn thử nghiệm dự kiến dùng ảnh thu từ khay thực để đánh giá ảnh hưởng của che khuất, phản xạ và ánh sáng.", "The MVTec ITODD dataset includes 28 industrial objects and 3,500 labeled scenes and serves as an offline evaluation reference. The test phase will use images from the real tray to evaluate occlusion, reflections and lighting."],
+        ["Minh họa bộ dữ liệu ITODD — MVTec", "ITODD dataset illustration — MVTec"],
+        ["Dự án đang ở giai đoạn thiết kế. Các chỉ số cần đo là tỷ lệ gắp thành công, sai số điểm gắp và thời gian chu kỳ.", "The project is in the design phase. The planned metrics are grasp success rate, grasp-point error and cycle time."],
+        ["Nguồn tham khảo", "References"],
+        ["Dự án mẫu mô phỏng một trạm thị giác robot, có bốn ảnh nội dung để thử kéo thả và đổi ảnh bìa.", "A sample robotic vision station with four images for trying drag-and-drop and cover swapping."],
+        // Built-in assistant replies and follow-up prompts
+        ['Dự án RoboLab', 'The RoboLab project'],
+        ["Chào bạn! Tôi là Trợ lý AI Robotics Lab. Bạn có thể hỏi tôi về các dự án robot, tài liệu hướng dẫn kỹ thuật hoặc các khái niệm như ROS 2, SLAM, FOC, Inverse Kinematics...", "Hello! I’m the Robotics Lab assistant. Ask about robot projects, technical guides or concepts such as ROS 2, SLAM, FOC and inverse kinematics."],
+        ["ROS 2 (Robot Operating System 2) là nền tảng middleware phân tán được xây dựng dựa trên tiêu chuẩn DDS (Data Distribution Service). Điểm mạnh vượt trội của ROS 2 so với ROS 1 là: không cần nút trung tâm (roscore), hỗ trợ kiểm soát chất lượng dịch vụ (QoS), đáp ứng tính toán thời gian thực (Real-time), và hỗ trợ trực tiếp đa nền tảng (Linux, Windows, macOS, Micro-ROS cho MCU).", "ROS 2 (Robot Operating System 2) is decentralized middleware built on the DDS standard. Compared with ROS 1, it removes the central roscore node, supports quality of service and real-time computing, and runs on Linux, Windows, macOS and microcontrollers through micro-ROS."],
+        ["SLAM (Simultaneous Localization and Mapping) là kỹ thuật giúp robot vừa ước lượng vị trí của chính nó, vừa dựng bản đồ môi trường chưa từng biết trước. Tại Lab, chúng tôi ứng dụng cả 2D LiDAR SLAM (Cartographer) cho xe AMR kho hàng và 3D Visual-Inertial SLAM (RTAB-Map, LIO-SAM) cho robot bốn chân và drone.", "SLAM (simultaneous localization and mapping) lets a robot estimate its position and map an unfamiliar environment at the same time. The lab uses 2D LiDAR SLAM with Cartographer for warehouse AMRs and 3D SLAM approaches including RTAB-Map and LIO-SAM for quadrupeds and drones."],
+        ["CyberArm 7-DoF là cánh tay robot 7 bậc tự do công nghiệp với độ chính xác lặp lại ±0.02 mm, bus EtherCAT 1kHz và hỗ trợ điều khiển lực mềm dẻo (Compliance Control). Lab cũng chia sẻ bài viết kỹ thuật giải bài toán Động học thuận và Động học nghịch (Inverse Kinematics) với ma trận DH và Jacobian.", "CyberArm 7-DoF is an industrial seven-axis robot arm with ±0.02 mm repeatability, a 1 kHz EtherCAT bus and compliance control. The lab also publishes a guide to forward and inverse kinematics using DH matrices and the Jacobian."],
+        ["Lab đã công bố nhiều công trình trên các tạp chí và hội nghị hàng đầu thế giới về Robot như IEEE Transactions on Robotics (T-RO), IEEE ICRA 2025, IEEE IROS 2024, Soft Robotics Journal và Journal of Field Robotics. Các hướng mũi nhọn gồm: Adaptive Control, 6D-GraspNet, Quadruped Sim-to-Real, và Multi-Robot Collaborative SLAM.", "The lab publishes robotics research in venues including IEEE Transactions on Robotics, ICRA, IROS, Soft Robotics and the Journal of Field Robotics. Topics include adaptive control, 6D-GraspNet, quadruped sim-to-real transfer and collaborative multi-robot SLAM."],
+        ["Kỹ thuật FOC (Field-Oriented Control) biến dòng 3 pha của động cơ không chổi than (BLDC) thành hai thành phần d-q độc lập, giúp điều khiển mô-men xoắn tức thời cực kỳ mượt mà. Lab đã tự phát triển các mạch điều khiển FOC Driver 48V/50A dùng chip STM32G4 và vi giao tiếp CAN-FD/EtherCAT.", "Field-oriented control (FOC) transforms the three-phase currents of a brushless motor into independent d- and q-axis components for smooth torque control. The lab developed a 48 V, 50 A FOC driver using STM32G4 and CAN-FD or EtherCAT communications."],
+        ["Khu vực Tài liệu Lab cung cấp: Sổ tay an toàn phòng thí nghiệm (SOP 2026), Hướng dẫn cài đặt ROS 2 & Isaac Sim, Sơ đồ tích hợp phần cứng EtherCAT, Bộ dữ liệu mở 3D Bin-Picking Benchmark (42 GB), và Tài liệu API tích hợp hệ thống xe tự hành.", "The lab’s documentation includes the 2026 safety handbook, ROS 2 and Isaac Sim setup, EtherCAT hardware integration, the 42 GB 3D bin-picking benchmark and the autonomous vehicle integration API."],
+        ["Giới thiệu AeroBot-AMR 500", "About AeroBot-AMR 500"],
+        ["ROS 2 là gì?", "What is ROS 2?"],
+        ["SLAM hoạt động thế nào?", "How does SLAM work?"],
+        ["Các công bố khoa học gần đây", "Recent scientific publications"],
+        ["Đọc bài viết chi tiết về ROS 2", "Read the ROS 2 article"],
+        ["SLAM trong ROS 2 hoạt động sao?", "How does SLAM work in ROS 2?"],
+        ["Xem tài liệu cài đặt ROS 2 Humble", "View the ROS 2 Humble setup guide"],
+        ["Xem bài phân tích thuật toán SLAM", "Read the SLAM article"],
+        ["Dự án xe tự hành AeroBot-AMR 500", "AeroBot-AMR 500 project"],
+        ["Công bố khoa học về Multi-Robot SLAM", "Multi-robot SLAM publications"],
+        ["Xem thông số kỹ thuật AeroBot-500", "View AeroBot-500 specifications"],
+        ["Tài liệu API tích hợp Fleet Management", "Fleet management API documentation"],
+        ["Xem sản phẩm CyberArm 7-DoF", "View CyberArm 7-DoF"],
+        ["Đọc bài viết về Động học Robot DH & IK", "Read the guide to DH and inverse kinematics"],
+        ["Xem sơ đồ chân phần cứng CyberArm", "View the CyberArm hardware pinout"],
+        ["Thuật toán Bin-Picking bằng AI Vision", "AI vision for bin picking"],
+        ["Xem toàn bộ 5 công bố tiêu biểu", "View all five featured publications"],
+        ["Bài báo IEEE T-RO về Adaptive Sliding Mode", "IEEE T-RO paper on adaptive sliding mode control"],
+        ["Bài báo ICRA về 6D-GraspNet", "ICRA paper on 6D-GraspNet"],
+        ["Đọc bài viết chi tiết FOC & BLDC", "Read the FOC and BLDC article"],
+        ["Tải sơ đồ phần cứng mạch điều khiển", "Download the controller schematics"],
+        ["Xem robot bốn chân Quadro-Titan", "View Quadro-Titan"],
+        ["Tải Sổ tay an toàn Lab (SOP)", "Download the lab safety handbook (SOP)"],
+        ["Xem hướng dẫn setup ROS 2 Humble", "View the ROS 2 Humble setup guide"],
+        ["Tải dataset 3D Point Cloud", "Download the 3D point cloud dataset"],
+        ["Xem thêm bài viết kỹ thuật", "View more technical articles"],
+        ["Xem thêm dự án", "View more projects"],
+        ["Hỏi câu khác", "Ask another question"],
+        ["Kiến trúc ROS 2", "ROS 2 architecture"],
+        ["Thuật toán SLAM", "SLAM algorithms"],
+        ["Động học Robot Manipulator", "Robot manipulator kinematics"],
+        ["Điều khiển FOC Động cơ BLDC", "FOC for BLDC motors"],
+        ["Dự án xe tự hành AeroBot", "AeroBot autonomous mobile robot project"],
+        // Built-in knowledge article text
+        ["### 1. Tại sao ROS 2 là tương lai của ngành Robotics?", "### 1. Why ROS 2 matters for robotics"],
+        ["Trong hơn một thập kỷ, **ROS (Robot Operating System)** là tiêu chuẩn thực tế để nghiên cứu robot trong học thuật. Tuy nhiên, ROS 1 có những giới hạn cốt lõi: phụ thuộc vào nút trung tâm `roscore` (điểm nghẽn lỗi đơn), không hỗ trợ tính toán thời gian thực (Real-Time), không có cơ chế bảo mật nguyên bản, và khó vận hành trên mạng không dây không ổn định.", "For over a decade, **ROS (Robot Operating System)** was the de facto standard for academic robotics. ROS 1 relied on a central `roscore` node, lacked built-in security and real-time support, and had difficulty on unreliable wireless networks."],
+        ["**ROS 2 ra đời để khắc phục toàn bộ các nhược điểm này:**", "**ROS 2 addresses these limitations:**"],
+        ["- **DDS (Data Distribution Service)** làm tầng liên lạc nền tảng: Phân tán hoàn toàn, không cần master node, hỗ trợ khám phá nốt tự động (P2P Discovery).", "- **DDS (Data Distribution Service)** provides decentralized communication and automatic peer discovery without a master node."],
+        ["- **Quality of Service (QoS)**: Cho phép tinh chỉnh độ tin cậy của bản tin (Reliable vs Best-effort, Transient Local, Durability, Deadline).", "- **Quality of Service (QoS)** lets you tune reliability, durability and deadlines, including reliable and best-effort delivery and transient-local durability."],
+        ["- **Real-Time Ready**: Thiết kế để có thể chạy trên các hệ điều hành thời gian thực (RTOS, Xenomai, FreeRTOS qua Micro-ROS).", "- **Real-time support:** ROS 2 can run on real-time platforms such as Xenomai and FreeRTOS through micro-ROS."],
+        ["- **Hỗ trợ đa nền tảng**: Hoạt động mượt mà trên Ubuntu Linux, Windows, macOS và vi điều khiển (MCU).", "- **Cross-platform support:** Ubuntu Linux, Windows, macOS and microcontrollers."],
+        ["### 2. Các thành phần giao tiếp cơ bản trong ROS 2", "### 2. Basic ROS 2 communication components"],
+        ["1. **Nodes**: Đơn vị tính toán nhỏ nhất chịu trách nhiệm cho một tác vụ cụ thể (ví dụ: Node đọc cảm biến LiDAR, Node lập kế hoạch di chuyển).", "1. **Nodes:** Computation units with a specific responsibility, such as reading LiDAR or planning a route."],
+        ["2. **Topics (Publish/Subscribe)**: Kênh truyền thông một chiều bất đồng bộ, phù hợp với dữ liệu luồng liên tục như ảnh camera, dữ liệu cảm biến đo laser.", "2. **Topics (publish/subscribe):** Asynchronous channels for continuous data such as camera frames and laser scans."],
+        ["3. **Services (Request/Response)**: Mô hình đồng bộ hỏi - đáp hai chiều, dùng khi cần gửi lệnh và chờ xác nhận kết quả (ví dụ: kích hoạt cánh tay gắp, bật rơ-le).", "3. **Services (request/response):** Two-way exchanges for a command and its result, such as triggering a gripper or relay."],
+        ["4. **Actions (Goal/Feedback/Result)**: Mô hình tương tác cho các tác vụ tốn thời gian, hỗ trợ gửi phản hồi liên tục và có thể hủy lệnh bất cứ lúc nào (ví dụ: lệnh điều hướng robot di chuyển tới tọa độ đích).", "4. **Actions (goal/feedback/result):** Long-running tasks that report progress and can be canceled, such as navigating to a goal."],
+        ["### 3. Ví dụ nhanh khởi tạo ROS 2 Node bằng C++", "### 3. Quick example of a ROS 2 node in C++"],
+        ["### 1. Bản chất của bài toán SLAM (Con gà và Quả trứng)", "### 1. The SLAM problem"],
+        ["Để vẽ được bản đồ chính xác, robot cần biết mình đang đứng ở đâu. Nhưng để biết chính xác mình đang ở đâu, robot lại cần một bản đồ có sẵn! SLAM giải quyết đồng thời hai bài toán tưởng như mâu thuẫn này thông qua ước lượng xác suất trạng thái.", "A robot needs its position to build an accurate map, but it also needs a map to determine its position. SLAM estimates the robot pose and the map together using probabilistic state estimation."],
+        ["### 2. Hai trường phái thuật toán chính", "### 2. Two main families of algorithms"],
+        ["- **Filter-based SLAM (EKF-SLAM, FastSLAM)**: Cập nhật đệ quy vị trí và đặc trưng môi trường theo từng chu kỳ. Thích hợp cho hệ thống vi điều khiển nhẹ nhưng độ chính xác giảm dần khi bản đồ mở rộng quy mô lớn.", "- **Filter-based SLAM (EKF-SLAM, FastSLAM):** Recursively updates pose and environmental landmarks. It can suit lightweight platforms, but accuracy may decline as the map grows."],
+        ["- **Frontend**: Khớp nối các khung quét liên tiếp (Scan-to-Scan hoặc Scan-to-Submap matching) sử dụng thuật toán ICP (Iterative Closest Point) hoặc NDT (Normal Distributions Transform).", "- **Frontend:** Matches consecutive scans or aligns scans to a submap using iterative closest point (ICP) or normal distributions transform (NDT)."],
+        ["- **Backend**: Xây dựng đồ thị ràng buộc không gian. Khi phát hiện robot quay lại một vị trí đã từng đi qua (Loop Closure), thuật toán tối ưu phi tuyến (như g2o, Ceres Solver) sẽ nắn chỉnh toàn bộ đồ thị để loại bỏ sai số trôi tích lũy (drift).", "- **Backend:** Builds a graph of spatial constraints. When loop closure is detected, a nonlinear optimizer such as g2o or Ceres adjusts the graph to reduce accumulated drift."],
+        ["### 3. Bảng so sánh 2D LiDAR SLAM và 3D Visual-Inertial SLAM", "### 3. Comparing 2D LiDAR SLAM and 3D visual-inertial SLAM"],
+        ["| Tiêu chí | 2D LiDAR SLAM (Cartographer) | 3D Visual-Inertial SLAM (ORB-SLAM3 / RTAB-Map) |", "| Criterion | 2D LiDAR SLAM (Cartographer) | 3D Visual-Inertial SLAM (ORB-SLAM3 / RTAB-Map) |"],
+        ["| **Cảm biến chính** | Laser Scanner quét mặt phẳng | Stereo Camera / RGB-D + IMU 6 trục |", "| **Main sensors** | Planar laser scanner | Stereo or RGB-D camera plus six-axis IMU |"],
+        ["| **Độ nhạy ánh sáng** | Miễn nhiễm với bóng tối | Phụ thuộc cường độ chiếu sáng |", "| **Lighting sensitivity** | Works in darkness | Depends on lighting |"],
+        ["| **Khả năng trích xuất đặc trưng** | Hình học cấu trúc tường/cột | Kết cấu bề mặt (Texture), màu sắc, vật thể AI |", "| **Features** | Wall and column geometry | Surface texture, color and recognized objects |"],
+        ["| **Chi phí phần cứng** | Trung bình - Cao | Thấp - Trung bình |", "| **Hardware cost** | Medium to high | Low to medium |"],
+        ["| **Ứng dụng tiêu biểu** | Xe tự hành nhà xưởng AMR | Drone tự hành bay ngoài trời, kính AR/VR |", "| **Typical applications** | Industrial AMRs | Outdoor drones and AR/VR headsets |"],
+        ["### 1. Bốn tham số Denavit-Hartenberg (DH) kinh điển", "### 1. The four standard Denavit–Hartenberg parameters"],
+        ["Quy ước DH cho phép mô tả mối quan hệ vị trí và hướng giữa hai khâu (link) liên tiếp của cánh tay robot chỉ bằng 4 tham số:", "The DH convention describes the relative position and orientation of two consecutive robot links with four parameters:"],
+        ["1. **$a_i$ (Link length)**: Khoảng cách giữa trục $Z_{i-1}$ và $Z_i$ dọc theo trục $X_i$.", "1. **$a_i$ (link length):** Distance between $Z_{i-1}$ and $Z_i$ along $X_i$."],
+        ["2. **$\\alpha_i$ (Link twist)**: Góc xoay từ trục $Z_{i-1}$ đến $Z_i$ quanh trục $X_i$.", "2. **$\\alpha_i$ (link twist):** Angle from $Z_{i-1}$ to $Z_i$ about $X_i$."],
+        ["3. **$d_i$ (Link offset)**: Khoảng cách giữa trục $X_{i-1}$ và $X_i$ dọc theo trục $Z_{i-1}$ (biến số đối với khớp tịnh tiến).", "3. **$d_i$ (link offset):** Distance between $X_{i-1}$ and $X_i$ along $Z_{i-1}$, variable for a prismatic joint."],
+        ["4. **$\\theta_i$ (Joint angle)**: Góc xoay từ trục $X_{i-1}$ đến $X_i$ quanh trục $Z_{i-1}$ (biến số đối với khớp quay).", "4. **$\\theta_i$ (joint angle):** Angle from $X_{i-1}$ to $X_i$ about $Z_{i-1}$, variable for a revolute joint."],
+        ["### 2. Ma trận biến đổi đồng nhất thứ tự khớp", "### 2. Homogeneous joint transformation matrix"],
+        ["### 3. Bài toán Động học Nghịch (Inverse Kinematics - IK)", "### 3. Inverse kinematics (IK)"],
+        ["- **Phương pháp Giải tích (Analytical IK)**: Tìm nghiệm chính xác bằng hình học hoặc đại số. Thường áp dụng cho các cấu trúc tay 6 bậc thỏa mãn điều kiện Pieper (3 trục cổ tay cắt nhau tại 1 điểm). Tốc độ tính toán siêu nhanh (<1 micro giây), thích hợp cho hệ thống nhúng thời gian thực.", "- **Analytical IK:** Uses geometry or algebra to obtain an exact solution. It is often used on six-axis arms satisfying the Pieper condition, where three wrist axes intersect. Sub-microsecond calculation can suit real-time embedded systems."],
+        ["- **Phương pháp Số học (Numerical IK)**: Sử dụng ma trận Jacobian ($J$) và thuật toán lặp Levenberg-Marquardt hoặc Pseudo-Inverse để giải xấp xỉ cho mọi cấu hình robot bất kỳ (đặc biệt là robot dư bậc 7-DoF như CyberArm).", "- **Numerical IK:** Uses the Jacobian ($J$) and an iterative solver such as Levenberg–Marquardt or a pseudoinverse to approximate solutions, including those for redundant seven-axis arms such as CyberArm."],
+        ["### 1. Thách thức lớn của bài toán Bin-Picking truyền thống", "### 1. The challenge of conventional bin picking"],
+        ["Trong sản xuất thông minh, các chi tiết kim loại, bu-lông, phụ tùng thường nằm lộn xộn trong các thùng chứa lớn (bin). Camera 2D truyền thống không thể nhận diện được độ sâu, độ nghiêng và hiện tượng bề mặt kim loại bị phản xạ chói lóa.", "Metal parts, bolts and components often lie in random orientations in industrial bins. Conventional 2D cameras cannot directly measure depth or tilt and can be affected by glare from reflective metal."],
+        ["### 2. Pipeline xử lý 3D Vision hiện đại", "### 2. A modern 3D vision pipeline"],
+        ["1. **Thu thập đám mây điểm (Point Cloud Acquisition)**: Camera cấu trúc ánh sáng (Structured Light) hoặc ToF tạo ra ma trận hàng triệu điểm không gian $(X, Y, Z, R, G, B)$.", "1. **Point cloud acquisition:** A structured-light or time-of-flight camera captures millions of points with spatial and color values $(X, Y, Z, R, G, B)$."],
+        ["2. **Lọc nhiễu và phân đoạn (Filtering & Segmentation)**: Dùng thuật toán PassThrough, VoxelGrid và RANSAC để loại bỏ mặt phẳng đáy thùng và viền bao.", "2. **Filtering and segmentation:** Use PassThrough, VoxelGrid and RANSAC to filter out the bin floor and edges."],
+        ["3. **Ước lượng tư thế 6D (6-DoF Pose Estimation)**: Mạng nơ-ron học sâu trích xuất vector đặc trưng hình học 3D, đối chiếu với mô hình CAD số của sản phẩm để xác định ma trận chuyển vị $[R | T]$.", "3. **Six-DoF pose estimation:** A neural network extracts 3D geometric features and matches them against a CAD model to estimate the transformation $[R | T]$."],
+        ["4. **Grasp Quality Evaluation**: Tính toán ma trận ma sát tiếp xúc (Friction Cone) của kẹp gắp và kiểm tra va chạm của thân robot với thành thùng (Collision Checking qua MoveIt).", "4. **Grasp evaluation:** Evaluate contact friction cones and check for collisions between the robot and the bin using MoveIt."],
+        ["### 1. Tại sao Robot hiện đại chuyển sang Động cơ BLDC điều khiển FOC?", "### 1. Why modern robots use FOC-controlled brushless motors"],
+        ["Động cơ bước truyền thống rung lắc và tổn hao công suất lớn, trong khi động cơ DC chổi than nhanh mòn và sinh tia lửa điện. Động cơ không chổi than (BLDC / PMSM) phối hợp với thuật toán **FOC (Field-Oriented Control)** mang lại:", "Stepper motors can vibrate and lose power, while brushed DC motors wear and generate sparks. Pairing a BLDC or PMSM with **field-oriented control (FOC)** offers:"],
+        ["- Khả năng kiểm soát mô-men xoắn (torque) mượt mà ở vận tốc 0 rpm.", "- Smooth torque control at zero RPM."],
+        ["- Hiệu suất năng lượng lên đến 92-95%, giảm nhiệt độ cuộn dây.", "- Energy efficiency of up to 92–95%, reducing winding temperatures."],
+        ["- Khả năng hoạt động ở chế độ Trong suốt (Back-drivability), biến động cơ thành cảm biến lực ảo cho robot phỏng sinh học.", "- Backdrivability that can let the motor act as a virtual force sensor."],
+        ["### 2. Các bước trong chu trình tính toán FOC", "### 2. Steps in the FOC loop"],
+        ["1. Đo dòng 2 hoặc 3 pha ($i_a, i_b, i_c$) qua điện trở shunt dòng cao tần.", "1. Measure two or three phase currents ($i_a, i_b, i_c$) using current shunts."],
+        ["2. Đo góc quay rotor $\\theta$ qua cảm biến góc từ tính Magnetic Absolute Encoder (14-18 bit resolution).", "2. Measure rotor angle $\\theta$ with a 14- to 18-bit magnetic absolute encoder."],
+        ["3. **Biến đổi Clarke**: Chuyển từ hệ quy chiếu 3 pha sang hệ tọa độ 2 pha tĩnh $(\\alpha, \\beta)$.", "3. **Clarke transform:** Convert the three-phase reference frame to stationary two-axis coordinates $(\\alpha, \\beta)$."],
+        ["4. **Biến đổi Park**: Chuyển từ hệ tọa độ tĩnh sang hệ tọa độ quay đồng bộ với từ thông rotor $(d, q)$.", "4. **Park transform:** Convert stationary coordinates to the rotating frame $(d, q)$ aligned with rotor flux."],
+        ["5. Hai bộ điều khiển PID độc lập: $I_d$ (ép về 0 để tối đa hóa hiệu suất) và $I_q$ (tỷ lệ trực tiếp với mô-men đầu ra).", "5. Use independent PID controllers for $I_d$, usually set to zero, and $I_q$, which is proportional to output torque."],
+        ["6. **Biến đổi nghịch Park & SVPWM**: Tạo xung điều biến độ rộng vector không gian đóng mở cầu 6 MOSFET.", "6. **Inverse Park transform and SVPWM:** Generate space-vector PWM to switch the six-MOSFET bridge."],
+        ["### 1. Tiêu chuẩn ISO 3691-4:2023 cho Xe tự hành công nghiệp (AMR/AGV)", "### 1. ISO 3691-4:2023 for industrial driverless trucks (AMRs and AGVs)"],
+        ["Tiêu chuẩn này quy định các yêu cầu kỹ thuật tối thiểu để ngăn ngừa tai nạn va chạm:", "The article outlines design measures for reducing collision risk:"],
+        ["- **Trường bảo vệ an toàn chủ động (Safety Zones)**: Cảm biến laser an toàn phải tự động chuyển đổi vùng quét phụ thuộc vào vận tốc di chuyển và góc cua lái.", "- **Active safety zones:** Safety laser scanners change their scanning fields according to travel speed and steering angle."],
+        ["- **Nút dừng khẩn cấp cấp độ 0 hoặc 1 (E-Stop)**: Đặt ở mọi góc tiếp cận của robot, cắt trực tiếp rơ-le nguồn động cơ chính.", "- **Category 0 or 1 emergency stop:** Place emergency-stop controls where people can reach them and connect them to the drive power shutdown."],
+        ["- **Mức độ an toàn chức năng**: Đạt tối thiểu Performance Level d (PL d) theo tiêu chuẩn ISO 13849-1.", "- **Functional safety:** The article references Performance Level d (PL d) under ISO 13849-1."],
+        ["### 2. Tiêu chuẩn ISO 10218-1 & ISO/TS 15066 cho Robot cộng tác (Cobot)", "### 2. ISO 10218-1 and ISO/TS 15066 for collaborative robots"],
+        ["- Bốn chế độ cộng tác:", "- Four collaborative operation modes:"],
+        ["1. Dừng an toàn có giám sát (Safety-rated monitored stop).", "1. Safety-rated monitored stop."],
+        ["2. Dẫn hướng bằng tay (Hand guiding).", "2. Hand guiding."],
+        ["3. Giám sát khoảng cách và tốc độ (Speed and separation monitoring).", "3. Speed and separation monitoring."],
+        ["4. Giới hạn lực và công suất (Power and force limiting - PFL): Khi va chạm bất ngờ với cơ thể con người, lực cản và áp lực sinh ra không được vượt quá ngưỡng gây tổn thương sinh học theo bảng tra cứu nhân trắc học.", "4. Power and force limiting (PFL): In unintended contact, keep force and pressure below the applicable biomechanical limits."],
+        // Built-in project and article descriptions
+        ["Robot tự hành công nghiệp tải trọng 500kg, tích hợp LiDAR 360°, camera 3D Depth, thuật toán SLAM thời gian thực và bàn nâng thủy lực tự động kết nối ERP/WMS.", "Industrial autonomous robot with a 500 kg payload, 360° LiDAR, a 3D depth camera, real-time SLAM and an automatic hydraulic lift connected to ERP and WMS."],
+        ["Cánh tay robot 7 bậc tự do sử dụng động cơ không chổi than tích hợp hộp số sóng Harmonic Drive, trang bị cảm biến lực 6 trục ở cổ tay và camera RGB-D trên đầu gắp.", "Seven-axis robot arm with brushless motors, harmonic drives, a six-axis wrist force sensor and an RGB-D camera on the gripper."],
+        ["Robot bốn chân phỏng sinh học có khả năng vượt bậc thang, dốc đứng, sỏi đá gập ghềnh và bùn lầy, phục vụ kiểm tra nhà máy điện hạt nhân và cứu hộ thiên tai.", "Bio-inspired quadruped for nuclear plant inspection and disaster rescue that can traverse stairs, steep slopes, loose gravel and mud."],
+        ["Robot dịch vụ y tế trang bị hệ thống đèn khử khuẩn UV-C công suất cao kết hợp buồng chứa thuốc có mã khóa điện tử, tích hợp gọi thang máy tự động.", "Hospital service robot with high-power UV-C disinfection, electronically locked medication compartments and automatic elevator calls."],
+        ["Mô hình robot hình người tỷ lệ 1:1 thử nghiệm khả năng phối hợp thị giác - ngôn ngữ - hành động (VLA Models) và thao tác hai tay khéo léo (Bimanual Manipulation).", "Life-size humanoid prototype for vision-language-action models and dexterous two-handed manipulation."],
+        ["Hệ thống máy bay không người lái tự hành quét đa phổ, tự động phát hiện sâu bệnh, phân tích chỉ số NDVI và phun thuốc mục tiêu chính xác từng centimet.", "Autonomous multispectral drone for pest detection, NDVI analysis and centimeter-precision targeted spraying."],
+        ["AeroBot-AMR 500 được chế tạo nhằm giải quyết bài toán tự động hóa vận chuyển nội bộ trong các nhà máy lắp ráp điện tử và kho logistics. Robot trang bị cụm cảm biến an toàn chuẩn Safety Laser Scanner SIL2/PLd, cho phép vận hành đồng bộ cùng con người mà không cần dây dẫn từ trường hay mã QR dán sàn.", "AeroBot-AMR 500 automates internal transport in electronics assembly plants and logistics warehouses. SIL2/PLd safety laser scanners support operation alongside people without magnetic guide wires or floor-mounted QR codes."],
+        ["Cánh tay robot mô phỏng cánh tay người hoàn chỉnh với 7 bậc tự do, giúp tránh điểm kỳ dị (singularity avoidance) dễ dàng trong không gian hẹp. Được ứng dụng trong công đoạn hàn vi mạch, lắp ráp linh kiện cơ khí chính xác và kiểm tra chất lượng sản phẩm (Visual QC Inspection).", "The seven-axis arm follows the layout of a human arm to help avoid singularities in tight spaces. Applications include circuit soldering, precision mechanical assembly and visual quality inspection."],
+        ["Quadro-Titan sử dụng thuật toán Model Predictive Control (MPC) kết hợp Whole-Body Control (WBC) để giữ thăng bằng tức thời khi bị va đập hoặc trượt chân. Các chân được truyền động bằng Quasi-Direct Drive (QDD) mô-men xoắn cao với độ trễ cực thấp.", "Quadro-Titan combines model predictive control and whole-body control to recover its balance after impacts or slips. High-torque quasi-direct drives actuate the legs with low latency."],
+        ["Đã được triển khai thử nghiệm thực tế tại Bệnh viện Đa khoa Trung tâm trong thời gian cách ly và điều trị phòng ngừa lây nhiễm chéo. Robot tự đi thang máy qua kết nối IoT không dây, đưa hồ sơ bệnh án, mẫu xét nghiệm và cơm đến từng buồng bệnh nhân.", "The robot was piloted at the central general hospital during infection-control isolation and treatment. Through wireless IoT integration it calls elevators and delivers records, samples and meals to patient rooms."],
+        ["NexusHumanoid là nền tảng nghiên cứu tham vọng nhất của Lab, tập hợp các đột phá về mô hình trí tuệ nhân tạo thị giác - ngôn ngữ (VLM) kết hợp điều khiển chuyển động toàn thân (Whole-Body Teleoperation & Autonomous Manipulation). Dự án nhằm hỗ trợ con người trong các công việc nguy hiểm hoặc hỗ trợ người cao tuổi.", "NexusHumanoid combines vision-language models with whole-body teleoperation and autonomous manipulation. It is designed to assist people with hazardous work and support older adults."],
+        ["Hệ thống UAV tự hành bay quét theo lưới tọa độ GPS-RTK sai số cực tiểu. Dữ liệu ảnh đa phổ được xử lý biên (Edge AI) ngay trên drone, phát hiện điểm sâu bệnh để chỉ kích hoạt đầu phun vi điểm, tiết kiệm 70% lượng hóa chất nông nghiệp.", "The autonomous drone surveys an RTK-GPS grid. Onboard AI analyzes multispectral imagery for signs of pests and activates targeted nozzles. The project reports a 70% reduction in agricultural chemical use."],
+        ["Tải trọng: 500 kg | Tốc độ max: 1.8 m/s | Thời lượng pin: 10h liên tục | Pin LiFePO4 tự sạc 60 phút | Độ chính xác định vị: ±5 mm", "Payload: 500 kg | Top speed: 1.8 m/s | Runtime: 10 hours | LiFePO4 battery, 60-minute automatic charging | Positioning accuracy: ±5 mm"],
+        ["Tầm với: 850 mm | Độ lặp lại: ±0.02 mm | Tải trọng đầu gắp: 5 kg | Trọng lượng thân máy: 18 kg | Bus điều khiển: EtherCAT 1kHz", "Reach: 850 mm | Repeatability: ±0.02 mm | Gripper payload: 5 kg | Robot body mass: 18 kg | Control bus: 1 kHz EtherCAT"],
+        ["Khối lượng: 26 kg | Vận tốc chạy tối đa: 3.5 m/s (12.6 km/h) | Tải trọng mang thêm: 12 kg | Khả năng leo dốc: 35 độ", "Mass: 26 kg | Top running speed: 3.5 m/s (12.6 km/h) | Additional payload: 12 kg | Maximum slope: 35°"],
+        ["Buồng chứa: 4 ngăn có khóa thông minh | Đèn UV-C: 254nm 180W | Thời gian khử khuẩn phòng: 12 phút | Tự động về trạm sạc", "Four smart-lock compartments | UV-C lamp: 254 nm, 180 W | Room disinfection: 12 minutes | Automatic return to charging dock"],
+        ["Chiều cao: 165 cm | Cân nặng: 48 kg | Số khớp chuyển động: 32 DoF | Cảm biến lực bàn chân 6 trục", "Height: 165 cm | Mass: 48 kg | Motion: 32 DoF | Six-axis foot force sensors"],
+        ["Thời gian bay: 35 phút/lần sạc | Diện tích quét: 40 hecta/giờ | Cảm biến đa phổ 5 dải màu | Độ chính xác RTK: 1-2 cm", "Flight time: 35 minutes per charge | Survey rate: 40 hectares per hour | Five-band multispectral sensor | RTK accuracy: 1–2 cm"],
+        ["Khám phá kiến trúc nền tảng ROS 2 dựa trên chuẩn DDS, so sánh chi tiết với ROS 1, cách thức hoạt động của Node, Topic, Service, Action và cơ chế Real-Time Executor.", "Explore the DDS-based ROS 2 architecture, compare it with ROS 1, and learn how nodes, topics, services, actions and real-time executors work."],
+        ["Phân tích nguyên lý toán học đằng sau bài toán vừa định vị vừa lập bản đồ (SLAM): Phân loại LiDAR SLAM vs Visual SLAM, Kalman Filter, Graph-based SLAM và đóng vòng lặp (Loop Closure).", "Explore the mathematics of simultaneous localization and mapping, including LiDAR versus visual SLAM, Kalman filters, graph-based SLAM and loop closure."],
+        ["Hướng dẫn chi tiết từng bước đặt hệ tọa độ theo chuẩn Denavit-Hartenberg (DH Parameters), tính toán động học thuận (Forward Kinematics) và giải phương trình động học nghịch (IK) bằng giải tích lẫn số học.", "Set up Denavit–Hartenberg coordinate frames, calculate forward kinematics and solve inverse kinematics analytically and numerically."],
+        ["Cách tích hợp camera đám mây điểm RGB-D với mô hình mạng nơ-ron nhận dạng vật thể và ước lượng điểm gắp an toàn 6-DoF chống va chạm trong thùng hàng công nghiệp.", "Integrate RGB-D point clouds with neural object recognition to estimate collision-aware six-DoF grasps for industrial bin picking."],
+        ["Nguyên lý điều khiển tựa từ thông (Field Oriented Control - FOC), thuật toán biến đổi Clarke-Park, giải pháp đọc encoder tuyệt đối SSI/BiSS-C và mạch công suất MOSFET cho robot di động.", "Learn field-oriented control, Clarke and Park transforms, SSI and BiSS-C absolute encoders and MOSFET power stages for mobile robots."],
+        ["Tổng hợp các quy chuẩn an toàn bắt buộc khi thiết kế, lập trình và chuyển giao robot tự hành (AGV/AMR) và robot cộng tác (Cobot) làm việc chung không gian với người lao động.", "Review safety standards for designing, programming and deploying AGVs, AMRs and collaborative robots that share space with workers."],
+        // Public pages and interactive controls
+        ['Phòng thí nghiệm luôn mở rộng cánh cửa hợp tác với các viện nghiên cứu, trường đại học quốc tế và doanh nghiệp sản xuất công nghiệp trong và ngoài nước.', 'The lab welcomes collaboration with research institutes, international universities and industrial manufacturers in Vietnam and abroad.'],
+        ['Lab liên tục cấp học bổng toàn phần cho ứng viên Thạc sĩ, Nghiên cứu sinh Tiến sĩ xuất sắc trong các chuyên ngành: Điều khiển Tự động, Robot di động, Computer Vision và Thiết kế Cơ điện tử.', 'The lab offers full scholarships to outstanding master’s and doctoral candidates in automatic control, mobile robotics, computer vision and mechatronics design.'],
+        ['Gửi Thư Liên Hệ', 'Send a Message'],
+        ['Các sản phẩm cơ điện tử và robot hoàn thiện của RoboLab đã vượt qua các bài kiểm định thực tế khắt khe, đạt tiêu chuẩn công nghiệp và sẵn sàng chuyển giao công nghệ cho doanh nghiệp.', 'RoboLab’s completed mechatronics and robotics products have passed field testing, meet industry standards and are ready for technology transfer.'],
+        ['Đọc bài báo đầy đủ', 'Read the full paper'],
+        ['Nhờ Trợ lý AI trả lời', 'Ask the AI assistant'],
+        ['Tìm thấy', 'Found'],
+        ['Không thể kết nối tới dịch vụ trợ lý. Vui lòng thử lại sau!', 'Could not connect to the assistant. Try again later.'],
+        ['breadcrumb', 'Breadcrumb'],
+        ["Tài Liệu Hướng Dẫn & Quy Chuẩn Phòng Thí Nghiệm (SOP)", "Lab Guides & Standard Operating Procedures"],
+        ["Thông tin giới thiệu phòng thí nghiệm, sổ tay an toàn (SOP), hướng dẫn cấu hình phần cứng, tài liệu API và tập dữ liệu mở", "Lab information, safety procedures, hardware setup guides, API documentation and open datasets"],
+        ["Tóm Tắt 4 Quy Định An Toàn Bắt Buộc Tại Phòng Lab Robotics", "Four Essential Robotics Lab Safety Rules"],
+        ["Mọi thành viên và khách tham quan cần nắm vững trước khi tiếp xúc trạm thử nghiệm", "All members and visitors must review these rules before approaching a test station"],
+        ["1. Khu vực hoạt động cánh tay Robot công nghiệp (Manipulator Area)", "1. Industrial Robot Arm Work Area"],
+        ["2. Thử nghiệm Xe tự hành (AMR Test Track)", "2. Autonomous Mobile Robot Test Track"],
+        ["3. Quản lý Pin LiPo / LiFePO4 dung lượng lớn", "3. Handling High-Capacity LiPo and LiFePO4 Batteries"],
+        ["4. Trang thiết bị bảo hộ cá nhân (PPE)", "4. Personal Protective Equipment (PPE)"],
+        ["Tuyệt đối không bước qua vạch kẻ an toàn màu vàng khi đèn tháp tín hiệu chuyển sang màu đỏ hoặc xanh lá cây đang chuyển động. Luôn cầm tay cầm dừng khẩn cấp (E-Stop Pendant) khi chạy chương trình mới.", "Never cross the yellow safety line when the tower light is red or flashing green. Keep the emergency-stop pendant in hand when running a new program."],
+        ["Đảm bảo cảm biến Laser Scanner không bị che khuất bởi bụi bẩn hoặc băng dính. Khi thử nghiệm tốc độ cao trên 1.5 m/s, bắt buộc phải có ít nhất 2 kỹ sư giám sát với nút dừng từ xa qua mạng sóng RF.", "Keep the laser scanner free of dust and tape. Tests above 1.5 m/s require at least two supervising engineers with access to a wireless remote stop."],
+        ["Toàn bộ pin sạc cho robot bốn chân và drone phải được nạp trong tủ chống cháy chuyên dụng. Ngắt nguồn ngay lập tức nếu phát hiện hiện tượng phồng pin hoặc nhiệt độ vượt quá 60°C.", "Charge all quadruped and drone batteries in a dedicated fire-resistant cabinet. Disconnect power immediately if a battery swells or exceeds 60°C."],
+        ["Bắt buộc mang kính bảo hộ khi thử nghiệm cơ cấu cắt/phay cơ khí hoặc khi thử động cơ quay tốc độ cao (trên 3,000 RPM). Không mặc trang phục có dây thả lòng thòng gần trục truyền động.", "Wear safety glasses when testing cutting or milling mechanisms or motors running above 3,000 RPM. Keep loose clothing and cords away from drive shafts."],
+        ["Giới Thiệu Phòng Thí Nghiệm Robotics (RoboLab)", "About the Robotics Laboratory (RoboLab)"],
+        ["Trung Tâm Nghiên Cứu Xuất Sắc", "Center for Research Excellence"],
+        ["Xây Dựng Thế Hệ Robot Thông Minh", "Building a Generation of Intelligent Robots"],
+        ["Phục Vụ Con Người", "That Serve People"],
+        ["Mũi Nhọn Công Nghệ", "Technology Focus"],
+        ["4 Hướng Nghiên Cứu Chiến Lược Của Lab", "Four Strategic Research Areas"],
+        ["Được thành lập từ năm 2015, Phòng Thí Nghiệm Robotics & Trí Tuệ Nhân Tạo (RoboLab) là đơn vị nghiên cứu tiên phong kết hợp giữa lý thuyết điều khiển tự động kinh điển, cơ khí chính xác và trí tuệ nhân tạo hiện đại.", "Founded in 2015, the Robotics and Artificial Intelligence Laboratory (RoboLab) combines classical automatic control, precision engineering and modern AI."],
+        ["Mục tiêu của Lab là làm chủ chuỗi công nghệ lõi: từ thiết kế cơ cấu phần cứng, phát triển bo mạch điều khiển mô-men xoắn thời gian thực, đến thuật toán định vị SLAM, học tăng cường (Deep RL) và thị giác máy tính 3D cho robot công nghiệp và dịch vụ.", "The lab develops core technology for industrial and service robots, from mechanical design and real-time torque-control boards to SLAM, deep reinforcement learning and 3D computer vision."],
+        ["Hệ thống xe tự hành kho xưởng, thuật toán Cartographer LiDAR SLAM, điều hướng Nav2, quản trị đội xe phân tán.", "Autonomous warehouse vehicles, Cartographer LiDAR SLAM, Nav2 navigation and distributed fleet management."],
+        ["Cánh tay robot 7-DoF linh hoạt, điều khiển lực đàn hồi (Impedance Control), tay gắp mềm phỏng sinh học.", "Dexterous 7-DoF robot arms, impedance control and bio-inspired soft grippers."],
+        ["Thị giác đám mây điểm 3D (Point Cloud), mạng nơ-ron ước lượng tư thế 6-DoF, gắp đồ vật lộn xộn (Bin-Picking).", "3D point cloud vision, neural 6-DoF pose estimation and robotic bin picking."],
+        ["Thiết kế phần cứng FOC BLDC Driver, bus truyền thông thời gian thực EtherCAT/CAN-FD, hệ điều hành Xenomai.", "FOC hardware for BLDC drives, real-time EtherCAT and CAN-FD buses, and the Xenomai operating system."],
+        ["Cơ Sở Vật Chất & Trang Thiết Bị Phòng Thí Nghiệm", "Lab Facilities & Equipment"],
+        ["Trang bị máy gắp dán linh kiện SMT tự động, lò hàn đối lưu 8 vùng nhiệt, máy hiện sóng số Agilent 4 kênh 500MHz.", "Automated SMT placement, an eight-zone convection reflow oven and a four-channel 500 MHz Agilent digital oscilloscope."],
+        ["Cụm Máy Chủ Tính Toán GPU AI", "AI GPU Compute Cluster"],
+        ["Cụm 4 máy chủ NVIDIA HGX 8x H100 chuyên dụng cho mô phỏng Sim-to-Real (Isaac Gym, MuJoCo) và huấn luyện mô hình VLA.", "Four NVIDIA HGX servers with eight H100 GPUs each support sim-to-real experiments in Isaac Gym and MuJoCo as well as VLA model training."],
+        ["Khu Vực Thử Nghiệm Thực Địa 500m²", "500 m² Field Testing Area"],
+        ["Mô hình kho thông minh có giá kệ hàng chuẩn công nghiệp, mặt sàn dốc, cầu thang giả lập và phòng khử trùng y tế tiêu chuẩn.", "A mock smart warehouse with industrial shelving, ramps, simulated stairs and a medical disinfection room."],
+        ["Liên Hệ & Hợp Tác Nghiên Cứu - RoboLab", "Contact & Research Collaboration - RoboLab"],
+        ["Liên Hệ & Hợp Tác Nghiên Cứu", "Contact & Research Collaboration"],
+        ["Tòa nhà Nghiên cứu Công nghệ cao R&D, Tầng 5 - 6, Khu Đô thị Đại học", "High-Tech Research and Development Building, Floors 5–6, University District"],
+        ["Điền thông tin bên dưới, Ban điều hành Lab sẽ phản hồi trong vòng 24 giờ làm việc.", "Fill out the form below. The lab team will respond within 24 working hours."],
+        ["Cảm ơn bạn đã gửi thông tin liên hệ! Phòng Thí Nghiệm RoboLab sẽ phản hồi lại bạn sớm nhất.", "Thank you for contacting RoboLab. The lab team will get back to you as soon as possible."],
+        ["Nguyễn Văn A", "Jane Smith"],
+        ["Công ty / Trường ĐH...", "Company or university…"],
+        ["Chuyển giao công nghệ Robot tự hành (AMR / Cánh tay robot)", "Robot technology transfer (AMRs or robot arms)"],
+        ["Đăng ký ứng tuyển Học bổng Nghiên cứu sinh / Thạc sĩ", "Apply for a doctoral or master's scholarship"],
+        ["Hợp tác đề tài nghiên cứu chung (Joint Research)", "Joint research collaboration"],
+        ["Thăm quan thực tế phòng thí nghiệm", "Visit the lab"],
+        ["Khác", "Other"],
+        ["Nội dung chi tiết", "Details"],
+        ["Mô tả nhu cầu kỹ thuật hoặc câu hỏi của bạn...", "Describe your technical needs or questions…"],
+        ["Biên soạn:", "Author:"],
+        ["Nền Tảng Kiến Thức Chuyên Sâu Về Robot", "Robotics Knowledge Base"],
+        ["SLAM & Điều Hướng (Nav2)", "SLAM & Navigation (Nav2)"],
+        ["Điều khiển", "Control"],
+        ["Động học & Động lực học", "Kinematics & Dynamics"],
+        ["Phần cứng", "Hardware"],
+        ["FOC & Điện tử Nhúng", "FOC & Embedded Electronics"],
+        ["Tiêu chuẩn", "Standards"],
+        ["Tiêu Chuẩn & An Toàn ISO", "ISO Standards & Safety"],
+        ["Nhập từ khóa tra cứu (vd: ROS2, Inverse Kinematics, E-Stop...)", "Search by keyword (e.g. ROS 2, inverse kinematics, E-stop…)"],
+        ["Chưa tìm thấy bài viết kỹ thuật phù hợp", "No matching technical articles found"],
+        ["Bạn có thể hỏi Trợ lý AI ở góc dưới màn hình để được hỗ trợ giải thích trực tiếp.", "Ask the AI assistant in the bottom corner for help."],
+        ["Xem tất cả bài viết", "View all articles"],
+        ["Sản Phẩm Đã Hoàn Thành & Chuyển Giao Công Nghệ", "Completed Products & Technology Transfer"],
+        ["Chủ nhiệm:", "Project lead:"],
+        ["Tải Word (.docx)", "Download Word (.docx)"],
+        ["Dự Án Nghiên Cứu Robot & Hệ Thống Tự Hành", "Robotics & Autonomous Systems Research Projects"],
+        ["Không tìm thấy dự án phù hợp với bộ lọc hiện tại", "No projects match these filters"],
+        ["Hãy thử tìm với từ khóa khác hoặc xóa bộ lọc.", "Try a different keyword or clear the filters."],
+        ["Kết Quả Nghiên Cứu & Công Bố Khoa Học Quốc Tế", "Research Results & International Publications"],
+        ["Các công trình được thẩm định và xuất bản trên IEEE Transactions, ICRA, IROS và các tạp chí nhóm Q1 thế giới", "Peer-reviewed work published in IEEE Transactions, ICRA, IROS and international Q1 journals"],
+        ["Điều khiển tự động & Dynamics", "Automatic Control & Dynamics"],
+        ["Robot bốn chân & Locomotion", "Quadruped Robotics & Locomotion"],
+        ["Soft Robotics & Cảm biến", "Soft Robotics & Sensors"],
+        ["Tác giả:", "Authors:"],
+        ["Nơi xuất bản:", "Published in:"],
+        ["ABSTRACT (TÓM TẮT KHOA HỌC):", "ABSTRACT:"],
+        ["Mã định danh số (DOI):", "Digital Object Identifier (DOI):"],
+        ["Kết Quả Tra Cứu Toàn Diện", "Search Results"],
+        ["Nhập từ khóa: SLAM, Cartographer, FOC, ROS 2, AeroBot, Inverse Kinematics...", "Search for SLAM, Cartographer, FOC, ROS 2, AeroBot, inverse kinematics…"],
+        ["Hệ thống hỗ trợ tra cứu toàn diện từ cơ sở dữ liệu chuyên ngành Robot của RoboLab.", "Search the RoboLab database for robotics information."],
+        ["Bạn có thể hỏi trực tiếp Trợ lý AI của Lab để được giải thích hoặc tra cứu linh hoạt hơn.", "Ask the lab's AI assistant for an explanation or a more specific search."],
+        ["kết quả phù hợp cho từ khóa", "results for"],
+        ["Xem tài liệu", "View document"],
+        ["Chuyển sang giao diện Sáng", "Switch to light mode"],
+        ["Chuyển sang giao diện Tối", "Switch to dark mode"],
+        ["Mở trợ lý AI RoboLab", "Open the RoboLab AI assistant"],
+        ["Sẵn sàng hỗ trợ", "Ready to help"],
+        ["Đóng", "Close"],
+        ["Cuộc trò chuyện", "Conversation"],
+        ["Xin chào! Tôi là trợ lý AI của RoboLab. Bạn muốn tìm hiểu gì về robotics hôm nay?", "Hello! I’m RoboLab’s AI assistant. What would you like to learn about robotics today?"],
+        ["Câu hỏi gợi ý", "Suggested questions"],
+        ["Kiến trúc ROS 2 có gì mới so với ROS 1?", "What changed in the ROS 2 architecture compared with ROS 1?"],
+        ["Nguyên lý hoạt động của thuật toán SLAM", "How does SLAM work?"],
+        ["Thông số xe tự hành AeroBot-AMR 500", "AeroBot-AMR 500 specifications"],
+        ["Điều khiển FOC động cơ BLDC", "Field-oriented control for BLDC motors"],
+        ["Câu hỏi cho trợ lý", "Question for the assistant"],
+        ["Nhập tin nhắn…", "Type a message…"],
+        ["Gửi tin nhắn", "Send message"],
+        ["© 2026 Phòng Thí Nghiệm Robotics & Trí Tuệ Nhân Tạo (RoboLab).", "© 2026 Robotics and Artificial Intelligence Laboratory (RoboLab)."],
+        ["Bạn", "You"],
+        ["Đang tra cứu cơ sở dữ liệu Robotics...", "Searching the robotics database…"],
+        ["Liên kết liên quan:", "Related links:"],
+        ["Gợi ý câu hỏi tiếp theo:", "Suggested follow-up questions:"],
+        ["Gợi ý phù hợp", "Matching suggestions"],
+        ["Tìm kiếm phổ biến", "Popular searches"],
+        ["Không có gợi ý nhanh phù hợp.", "No matching suggestions."],
+        ["Từ khóa phổ biến", "Popular keywords"],
         // Navigation & Layout
         ['Trang chủ', 'Home'],
         ['Về đầu trang', 'Back to top'],
@@ -23,10 +324,15 @@
         ['↓ Xuống', '↓ Down'],
         ['Đưa ảnh lên', 'Move image up'],
         ['Đưa ảnh xuống', 'Move image down'],
+        ['Kéo ảnh để đổi vị trí', 'Drag to move the image'],
+        ['Kéo ảnh để đổi vị trí.', 'Drag images to reorder them.'],
+        ['Thả ảnh vào đây để đặt làm ảnh bìa.', 'Drop an image here to set it as the cover.'],
         ['Gỡ ảnh', 'Remove image'],
         ['Xóa ảnh khỏi bài', 'Remove image from post'],
         ['← Quản lý dự án', '← Manage projects'],
         ['Danh sách bản nháp', 'Project drafts'],
+        ['RoboLab Vision — Dự án mẫu thử chỉnh sửa ảnh', 'RoboLab Vision — Sample project for image editing'],
+        ['RoboLab Bin-Picking 3D — Robot gắp và phân loại linh kiện', 'RoboLab Bin-Picking 3D — Robotic Part Picking and Sorting'],
         ['Chưa có bản nháp chờ duyệt', 'No drafts awaiting review'],
         ['Bản nháp sẽ xuất hiện ở đây sau khi lưu dự án.', 'Saved project drafts will appear here.'],
         ['Phiên bản', 'Version'],
@@ -275,6 +581,184 @@
         ['Mục đích hợp tác', 'Collaboration purpose'],
 
         // Admin Panel
+        ['Sinh viên, Học viên Cao học, Nghiên cứu sinh mới tham gia Lab', 'Students, graduate students and doctoral researchers new to the lab'],
+        ['Quy định chi tiết về trang thiết bị bảo hộ, quy trình bật nguồn điện cao áp trên trạm robot công nghiệp, lưu trữ pin LiPo/LiFePO4, và biện pháp xử lý sự cố khẩn cấp.', 'Covers protective equipment, high-voltage power-up procedures for industrial robot stations, LiPo and LiFePO4 battery storage, and emergency response.'],
+        ['Kỹ sư phần mềm Robotics, Lập trình viên AI', 'Robotics software engineers and AI developers'],
+        ['Từng bước cài đặt NVIDIA Driver, CUDA 12.x, Docker, ROS 2 Humble Hawksbill, Isaac Gym và thiết lập workspace mẫu hỗ trợ build với colcon.', 'Step-by-step installation of NVIDIA drivers, CUDA 12.x, Docker, ROS 2 Humble Hawksbill and Isaac Gym, with a sample workspace that builds with colcon.'],
+        ['Kỹ sư nhúng, Chuyên gia Cơ điện tử', 'Embedded systems engineers and mechatronics specialists'],
+        ['Sơ đồ nguyên lý mạch điều khiển, pinout cổng truyền thông CAN-FD, EtherCAT IN/OUT, cổng Encoder BiSS-C và hướng dẫn đấu nối nguồn công suất 48VDC.', 'Control circuit schematics, pinouts for CAN-FD, EtherCAT IN/OUT and BiSS-C encoder ports, and wiring instructions for the 48 V DC power supply.'],
+        ['Cộng đồng nghiên cứu AI & Computer Vision toàn cầu', 'AI and computer vision researchers worldwide'],
+        ['Chứa hơn 50,000 khung quét 3D của 120 chi tiết cơ khí khác nhau dưới đa dạng điều kiện chiếu sáng và vật thể che khuất, kèm nhãn ground-truth tư thế 6-DoF và điểm gắp tối ưu.', 'Contains more than 50,000 3D scans of 120 mechanical parts under varied lighting and occlusion, with ground-truth 6-DoF poses and optimal grasp points.'],
+        ['Kỹ sư tích hợp hệ thống, Doanh nghiệp triển khai nhà máy', 'Systems integrators and companies deploying factory automation'],
+        ['Mô tả đầy đủ RESTful API, WebSocket telemetry, định dạng tin nhắn MQTT và chuẩn kết nối VDA 5050 để điều phối nhóm robot tự hành từ xa.', 'Documents the REST API, WebSocket telemetry, MQTT message formats and VDA 5050 connectivity for remotely coordinating autonomous robot fleets.'],
+        ['Hãy điền lĩnh vực, chủ nhiệm đề tài và công nghệ sử dụng.', 'Enter the field, project lead and technologies used.'],
+        ['AeroBot-AMR 500: Robot Tự Hành Vận Chuyển Hàng Nặng Trong Kho Thông Minh', 'AeroBot-AMR 500: Heavy-Payload Autonomous Robot for Smart Warehouses'],
+        ['CyberArm 7-DoF: Cánh Tay Robot Công Nghiệp Tinh Xảo Hỗ Trợ AI Vision', 'CyberArm 7-DoF: Precision Industrial Robot Arm with AI Vision'],
+        ['Quadro-Titan: Robot Bốn Chân Vượt Địa Hình Cứu Hộ & Tuần Tra', 'Quadro-Titan: All-Terrain Quadruped for Rescue and Patrol'],
+        ['MediBot-Delivery: Robot Khử Khuẩn Và Phục Vụ Y Tế Nội Viện', 'MediBot-Delivery: Hospital Disinfection and Service Robot'],
+        ['NexusHumanoid: Hệ Thống Thân Robot Hình Người Bán Tự Hành', 'NexusHumanoid: Semi-Autonomous Humanoid Robot Torso'],
+        ['AgriScan-Drone: Máy Bay Không Người Lái Phân Tích Cây Trồng Bằng AI', 'AgriScan-Drone: AI Drone for Crop Analysis'],
+        ['Sổ tay An toàn và Quy định Vận hành Phòng Thí nghiệm Robotics (SOP 2026)', 'Robotics Lab Safety and Operating Manual (2026 SOP)'],
+        ['Hướng dẫn cài đặt và cấu hình môi trường lập trình ROS 2 Humble & Isaac Sim trên Ubuntu 22.04 LTS', 'Setting Up ROS 2 Humble and Isaac Sim on Ubuntu 22.04 LTS'],
+        ['Sơ đồ chân giao tiếp phần cứng và Tài liệu tích hợp chuẩn EtherCAT cho Controller CyberArm', 'Hardware Pinout and EtherCAT Integration Guide for the CyberArm Controller'],
+        ['Bộ dữ liệu hình ảnh 3D Point Cloud & RGB-D: Industrial Bin-Picking Benchmark (V-Grasp 2025)', '3D Point Cloud and RGB-D Dataset: Industrial Bin-Picking Benchmark (V-Grasp 2025)'],
+        ['Tài liệu API Client & Hướng dẫn tích hợp Fleet Management Hệ thống AMR AeroBot-500', 'AeroBot-500 AMR Client API and Fleet Management Integration Guide'],
+        ["Tên dự án", "Project name"],
+        ["Lĩnh vực", "Field"],
+        ["Năm", "Year"],
+        ["Slug (để trống để tự tạo)", "Slug (leave blank to generate)"],
+        ["Chủ nhiệm đề tài", "Project lead"],
+        ["Công nghệ sử dụng", "Technologies used"],
+        ["Đường dẫn ảnh hoặc tệp", "Image or file URL"],
+        ["Mô tả ngắn", "Short description"],
+        ["Mô tả chi tiết", "Detailed description"],
+        ["Thông số kỹ thuật", "Technical specifications"],
+        ["Tính năng nổi bật (mỗi dòng một ý)", "Highlights (one per line)"],
+        ["Chủ đề", "Topic"],
+        ["Ngày đăng (dd/mm/yyyy)", "Publication date (dd/mm/yyyy)"],
+        ["Thời gian đọc (phút)", "Reading time (minutes)"],
+        ["Từ khóa (phân cách bằng dấu phẩy)", "Keywords (comma-separated)"],
+        ["Tóm tắt", "Summary"],
+        ["Nội dung Markdown", "Markdown content"],
+        ["Tạp chí / Hội nghị", "Journal / Conference"],
+        ["Xếp hạng", "Ranking"],
+        ["Liên kết bài báo", "Paper URL"],
+        ["Tên tài liệu", "Document name"],
+        ["Phân loại", "Classification"],
+        ["Kích thước / Định dạng", "Size / Format"],
+        ["Đối tượng áp dụng", "Target audience"],
+        ["Đường dẫn tải hoặc xem", "Download or view URL"],
+        ["Mô tả", "Description"],
+        ["Tự động lấy tiêu đề, nội dung và toàn bộ ảnh đã trình bày sẵn trong Word đưa vào form & bảng Xem trước.", "Import the title, body and images from Word into the form and preview."],
+        ["Hỗ trợ chọn nhiều ảnh JPG, PNG, WebP, GIF (hoặc 1 PDF/DOCX) · Tối đa 5 MB/tệp", "Select multiple JPG, PNG, WebP or GIF images, or one PDF or DOCX file. Up to 5 MB per file."],
+        ["Thư viện ảnh đính kèm (Nhiều ảnh)", "Attached images"],
+        ["Tải nhiều ảnh cùng lúc để chèn vào bài và sắp xếp vị trí trong bảng Xem trước.", "Upload multiple images, then insert and reorder them in the preview."],
+        ["+ Thêm nhiều ảnh", "+ Add images"],
+        ["Hãy nhập tên đăng nhập tối đa 80 ký tự, mật khẩu 6–128 ký tự và chọn vai trò.", "Enter a username of up to 80 characters, a password of 6–128 characters and select a role."],
+        ["Hãy chọn mức quyền hợp lệ cho từng nhóm nội dung.", "Select a valid permission level for each content group."],
+        ["Tên đăng nhập đã được sử dụng.", "This username is already in use."],
+        ["Đã tạo tài khoản.", "Account created."],
+        ["Vai trò hoặc trạng thái không hợp lệ.", "Invalid role or status."],
+        ["Hãy dùng một tài khoản Admin khác để thay đổi quyền của tài khoản đang đăng nhập.", "Use another admin account to edit permissions for the signed-in account."],
+        ["Không tìm thấy tài khoản.", "Account not found."],
+        ["Cần giữ ít nhất một tài khoản Admin đang hoạt động.", "At least one admin account must remain active."],
+        ["Đã cập nhật quyền tài khoản.", "Account permissions updated."],
+        ["Không thể lưu nội dung. Hãy kiểm tra dữ liệu và thử lại.", "Could not save the content. Check your entries and try again."],
+        ["Tên dự án không được để trống.", "Enter a project name."],
+        ["Hãy nhập giá trị số hợp lệ.", "Enter a valid number."],
+        ["Hãy nhập slug có ít nhất một chữ cái hoặc chữ số.", "Enter a slug with at least one letter or digit."],
+        ["Slug đã được sử dụng. Hãy nhập slug khác.", "This slug is already in use. Enter a different slug."],
+        ["Không tìm thấy dự án cần cập nhật.", "Project to update was not found."],
+        ["Chọn tệp hợp lệ có dung lượng tối đa 5 MB.", "Select a valid file up to 5 MB."],
+        ["Không thể tải tệp lên. Hãy chọn lại tệp và thử lại.", "Could not upload the file. Select it again and retry."],
+        ["Không thể lưu. Kiểm tra slug và mở lại bản nháp mới nhất trước khi thử lại.", "Could not save. Check the slug and reopen the latest draft before trying again."],
+        ["Tiêu đề bài viết không được để trống.", "Enter an article title."],
+        ["Không tìm thấy bài viết cần cập nhật.", "Article to update was not found."],
+        ["Tiêu đề công bố không được để trống.", "Enter a publication title."],
+        ["Không tìm thấy công bố cần cập nhật.", "Publication to update was not found."],
+        ["Tên tài liệu không được để trống.", "Enter a document name."],
+        ["Không tìm thấy tài liệu cần cập nhật.", "Document to update was not found."],
+        ["Không thể đọc tệp Word .docx", "Could not read the Word (.docx) file"],
+        ["Quản trị RoboLab", "RoboLab Admin"],
+        ["Quản lý nội dung", "Content management"],
+        ["Đến nội dung", "Skip to content"],
+        ["Phân trang", "Pagination"],
+        ["Xem bản đã đăng ↗", "View published article ↗"],
+        ["Xóa nội dung?", "Delete content?"],
+        ["Xóa nội dung", "Delete content"],
+        ["sẽ bị xóa vĩnh viễn.", "will be permanently deleted."],
+        ["Bật JavaScript để dùng chức năng xóa.", "Enable JavaScript to delete content."],
+        ["Không tìm thấy kết quả", "No results found"],
+        ["Thử đổi từ khóa hoặc danh mục.", "Try a different keyword or category."],
+        ["Nội dung mới sẽ xuất hiện ở đây.", "New content will appear here."],
+        ["Cơ bản đến Trung cấp", "Beginner to intermediate"],
+        ["Tiêu chuẩn & An toàn Lab", "Standards & Lab Safety"],
+        ["Phần cứng & Điện tử Nhúng", "Hardware & Embedded Electronics"],
+        ["Điều khiển & Động lực học", "Control & Dynamics"],
+        ["Khung chuẩn an toàn công nghiệp ISO 3691-4 và ISO 10218 cho Robot Tự hành & Cobot", "ISO 3691-4 and ISO 10218 Industrial Safety Standards for Autonomous Robots & Cobots"],
+        ["Kỹ thuật Thiết kế Động cơ Không Chổi Than (BLDC) & Bộ điều khiển FOC cho Robot Chân và Khớp Tay", "Designing Brushless DC Motors and FOC Controllers for Legged Robots and Arm Joints"],
+        ["Ứng dụng Thị giác máy tính 3D và Deep Learning trong Robot gắp phân loại (Bin-Picking)", "3D Computer Vision and Deep Learning for Robotic Bin Picking"],
+        ["Tổng quan kiến trúc ROS 2 (Robot Operating System) từ cơ bản đến nâng cao", "ROS 2 Architecture from Fundamentals to Advanced Concepts"],
+        ["Toàn diện về SLAM (Simultaneous Localization and Mapping) cho Robot Tự Hành", "A Complete Guide to SLAM for Autonomous Robots"],
+        ["Động học Robot Manipulator: Ma trận Denavit-Hartenberg (DH) và Bài toán Động học Nghịch (IK)", "Robot Manipulator Kinematics: Denavit–Hartenberg Matrices and Inverse Kinematics"],
+        ["Đính kèm nhiều ảnh hoặc tài liệu", "Attach multiple images or documents"],
+        ["Ảnh bìa dự án", "Project cover image"],
+        ["Bỏ tệp đã chọn", "Remove selected file"],
+        ["Hoặc nhập đường dẫn ảnh bìa https://…", "Or enter a cover image URL https://…"],
+        ["+ Chèn", "+ Insert"],
+        ["Ảnh bìa", "Cover image"],
+        ["Ảnh đã tải", "Uploaded image"],
+        ["Ảnh dự án", "Project image"],
+        ["Ảnh minh họa", "Illustration"],
+        ["Xóa ảnh này", "Remove this image"],
+        ["Không thể tải ảnh lên.", "Could not upload the images."],
+        ["Lỗi kết nối khi tải ảnh.", "Connection error while uploading images."],
+        ["Không thể nhập file Word.", "Could not import the Word file."],
+        ["Lỗi kết nối khi đọc file Word.", "Connection error while reading the Word file."],
+        ["Tệp không được vượt quá 5 MB.", "Files must be 5 MB or smaller."],
+        ["Chọn tệp JPG, PNG, WebP, PDF hoặc DOCX.", "Choose a JPG, PNG, WebP, PDF or DOCX file."],
+        ["Mở PDF", "Open PDF"],
+        ["Tải tệp đã lưu", "Download saved file"],
+        ["Thả nhiều ảnh hoặc dán bằng Ctrl + V", "Drop images or paste with Ctrl + V"],
+        ["Không thể xem trước ảnh này", "This image cannot be previewed"],
+        ["Tài liệu PDF/DOCX chỉ đính kèm 1 tệp mỗi lần.", "Attach one PDF or DOCX file at a time."],
+        ["Hãy kéo tệp từ File Explorer hoặc bấm Chọn tệp.", "Drag files from File Explorer or select Choose file."],
+        ["Chưa chọn ảnh nào.", "Select at least one image."],
+        ["Chỉ hỗ trợ ảnh JPG, PNG, WebP, GIF tối đa 5 MB mỗi ảnh.", "Select JPG, PNG, WebP or GIF images up to 5 MB each."],
+        ["Vui lòng chọn một tệp Word (.docx).", "Select a Word (.docx) file."],
+        ["Tệp Word không được vượt quá 15 MB.", "The Word file must be 15 MB or smaller."],
+        ["Chỉ hỗ trợ định dạng tệp Word .docx.", "Only .docx Word files are supported."],
+        ["Không thể đọc nội dung tệp Word này. Hãy kiểm tra lại định dạng .docx.", "Could not read this Word file. Check that it is a valid .docx file."],
+        ["Đã lưu bản nháp. Bạn có thể tiếp tục chỉnh sửa và xem trước.", "Draft saved. You can keep editing and previewing it."],
+        ["Bản nháp đã thay đổi hoặc đã được xuất bản. Hãy mở lại phiên bản mới nhất.", "The draft has changed or has already been published. Reopen the latest version."],
+        ["Nội dung này không còn tồn tại.", "This content no longer exists."],
+        ["Nội dung này đã được xóa.", "This content has already been deleted."],
+        ["Không thể xóa nội dung. Hãy thử lại.", "Could not delete the content. Try again."],
+        ["Tùy chỉnh giao diện web", "Customize site theme"],
+        ["Cấu hình hiển thị toàn website", "Site-wide appearance settings"],
+        ["Chỉ tài khoản Admin mới có quyền thay đổi màu nền, ảnh nền, màu nhấn và nội dung đầu trang của website.", "Only administrators can change background colors, background images, accent colors and homepage banner content."],
+        ["Tên thương hiệu (Header)", "Brand name (header)"],
+        ["Nhãn phụ thương hiệu", "Brand tagline"],
+        ["Màu nhấn chính (Hex, để trống dùng mặc định)", "Primary accent color (hex, leave blank for default)"],
+        ["Màu nền chế độ Tối (Hex)", "Dark mode background color (hex)"],
+        ["Màu nền thẻ chế độ Tối (Hex)", "Dark mode card color (hex)"],
+        ["Màu nền chế độ Sáng (Hex)", "Light mode background color (hex)"],
+        ["Đường dẫn ảnh nền toàn trang (hoặc tải ảnh mới bên dưới)", "Site background image URL (or upload an image below)"],
+        ["https://... hoặc /uploads/site/...", "https://... or /uploads/site/..."],
+        ["Tải ảnh nền từ máy (JPG/PNG/WebP, tối đa 5 MB)", "Upload a background image (JPG, PNG or WebP, up to 5 MB)"],
+        ["Độ phủ nền lên ảnh (0.20 – 0.98)", "Background overlay opacity (0.20–0.98)"],
+        ["Tiêu đề lớn trang chủ (để trống giữ mặc định)", "Homepage banner title (leave blank for default)"],
+        ["Mô tả đầu trang chủ (để trống giữ mặc định)", "Homepage banner description (leave blank for default)"],
+        ["Từ ý tưởng đến robot của tương lai.", "From ideas to the robots of tomorrow."],
+        ["Đã lưu cấu hình giao diện toàn trang.", "Site appearance settings saved."],
+        ["Đã khôi phục giao diện mặc định.", "Default appearance restored."],
+        ["Admin quản lý tài khoản và nội dung. Với Biên tập viên, chọn mức quyền cho từng nhóm nội dung.", "Administrators manage accounts and content. For editors, choose a permission level for each content group."],
+        ["Mật khẩu (6–128 ký tự)", "Password (6–128 characters)"],
+        ["Biên tập viên (Nhân viên)", "Editor (staff)"],
+        ["VD: Kỹ sư Robotics, Trợ lý nghiên cứu...", "e.g. Robotics engineer, Research assistant…"],
+        ["Chức vụ...", "Job title…"],
+        ["Hoạt động", "Active"],
+        ["Đã khóa", "Locked"],
+        ["Tài khoản đang đăng nhập", "Signed-in account"],
+        ["Quyền của Biên tập viên", "Editor permissions"],
+        ["Không truy cập", "No access"],
+        ["Chỉ xem", "View only"],
+        ["Xem, thêm và sửa", "View, add and edit"],
+        ["Xem, thêm, sửa và xóa", "View, add, edit and delete"],
+        ["Mật khẩu", "Password"],
+        ["Mật khẩu mới (6–128 ký tự)", "New password (6–128 characters)"],
+        ["Xác nhận mật khẩu mới", "Confirm new password"],
+        ["Áp dụng cho cả tài khoản Admin và nhân viên (Biên tập viên).", "Applies to administrators and editors."],
+        ["Đã đổi mật khẩu thành công.", "Password changed."],
+        ["Mật khẩu hiện tại chưa đúng.", "The current password is incorrect."],
+        ["Mật khẩu mới phải dài từ 6 đến 128 ký tự.", "The new password must be 6–128 characters long."],
+        ["Xác nhận mật khẩu mới chưa khớp.", "The new passwords do not match."],
+        ["Đăng nhập quản trị", "Admin sign-in"],
+        ["Đăng nhập", "Sign in"],
+        ["← Về trang chủ", "← Back to home"],
+        ["Không có quyền truy cập", "Access denied"],
+        ["Hãy đăng nhập bằng tài khoản quản trị để tiếp tục.", "Sign in with an admin account to continue."],
+        ["Tên đăng nhập hoặc mật khẩu quản trị chưa đúng.", "The admin username or password is incorrect."],
         ['Quản trị nội dung', 'Content Admin'],
         ['Bài viết', 'Articles'],
         ['Công bố', 'Publications'],
@@ -334,6 +818,31 @@
 
     const patternRules = {
         en: [
+            [/^(Tìm thấy) (\d+)$/, 'Found $2'],
+            [/^Tìm tất cả kết quả cho "(.+)"$/, 'See all results for "$1"'],
+            [/^Tìm thấy kết quả phù hợp cho từ khóa (.+):$/, 'Found matching results for $1:'],
+            [/^Tìm thấy kết quả phù hợp cho từ khóa$/, 'Found matching results for'],
+            [/^Dự án liên quan:$/, 'Related project:'],
+            [/^Bài viết kỹ thuật:$/, 'Technical article:'],
+            [/^Tôi đã ghi nhận câu hỏi về:$/, 'Your question was about:'],
+            [/^\. Bạn có thể tra cứu chi tiết hơn tại các danh mục chuyên đề của phòng thí nghiệm hoặc chọn một chủ đề gợi ý bên dưới:$/, '. Browse the lab’s resources or choose one of the suggested topics below:'],
+            [/^Bắt đầu tải xuống: (.+)$/, (_, title) => `Starting download: ${viToEn.get(title) ?? title}`],
+            [/^Bản nháp\s+(\d+)$/, 'Draft $1'],
+            [/^Tài khoản · (.+)$/, 'Account · $1'],
+            [/^Xem bản đã đăng của (.+) \(mở thẻ mới\)$/, 'View published article: $1 (opens in a new tab)'],
+            [/^Xem trước và sửa (.+)$/, 'Preview and edit $1'],
+            [/^Xem và chỉnh sửa (.+)$/, (_, title) => `Review and edit ${viToEn.get(title) ?? title}`],
+            [/^Sửa (.+)$/, 'Edit $1'],
+            [/^Xóa (.+)$/, 'Delete $1'],
+            [/^Cập nhật (.+)$/, 'Update $1'],
+            [/^Đã xóa "(.+)"\.$/, 'Deleted "$1".'],
+            [/^Đã xuất bản “(.+)”\.$/, 'Published “$1”.'],
+            [/^Đã (thêm|cập nhật) (?:bài viết|công bố|tài liệu) "(.+)"\.$/, (_, action, title) =>
+                `${action === 'thêm' ? 'Added' : 'Updated'} "${title}".`],
+            [/^Chưa có (dự án|bài viết|công bố|tài liệu)$/, (_, type) =>
+                `No ${adminContentTypes[type]} yet`],
+            [/^Dùng nút Thêm (dự án|bài viết|công bố|tài liệu) để tạo mục đầu tiên\.$/, (_, type) =>
+                `Use Add to create the first item in ${adminContentTypes[type]}.`],
             [/^Năm thực hiện:\s*(.+)$/i, 'Year: $1'],
             [/^Năm xuất bản:\s*(.+)$/i, 'Published Year: $1'],
             [/^Năm:\s*(.+)$/i, 'Year: $1'],
@@ -421,6 +930,11 @@
 
     function getLang() {
         try {
+            // Public and admin pages use different ports on the same host.
+            const preference = document.cookie.match(/(?:^|;\s*)robolab-lang=(en|vi)(?:;|$)/);
+            if (preference) return preference[1];
+        } catch { }
+        try {
             const saved = localStorage.getItem(langKey);
             if (saved === 'en' || saved === 'vi') return saved;
         } catch { }
@@ -431,7 +945,7 @@
         const trimmed = text.trim();
         if (!trimmed) return text;
         const map = targetLang === 'en' ? viToEn : enToVi;
-        const mapped = map.get(trimmed);
+        const mapped = map.get(trimmed) ?? map.get(trimmed.replace(/\s+/g, ' '));
         if (mapped) return text.replace(trimmed, mapped);
 
         const rules = patternRules[targetLang] || [];
@@ -443,48 +957,100 @@
         return text;
     }
 
+    const adminContentTypes = {
+        'dự án': 'projects',
+        'bài viết': 'articles',
+        'công bố': 'publications',
+        'tài liệu': 'documents'
+    };
+
     window.robolabTranslate = text => translateText(text, getLang());
     const originalText = new WeakMap();
+    const originalAttributes = new WeakMap();
+    const translatedAttributes = ['placeholder', 'data-placeholder', 'aria-label', 'title', 'alt'];
+    const attributeSelector = translatedAttributes.map(attr => `[${attr}]`).join(', ');
+
+    function translatedValue(value, lang, originals, key) {
+        const saved = originals.get(key);
+        if (saved?.english === value) return lang === 'vi' ? saved.vietnamese : value;
+
+        const next = translateText(value, lang);
+        if (lang === 'en' && next !== value) originals.set(key, { vietnamese: value, english: next });
+        return next;
+    }
+
+    function translateNode(node, lang) {
+        const parent = node.parentElement;
+        if (!parent || parent.isContentEditable || parent.closest('script, style, textarea, code, pre, [translate="no"], .katex, .MathJax')) return;
+
+        const next = translatedValue(node.nodeValue, lang, originalText, node);
+        if (next !== node.nodeValue) node.nodeValue = next;
+    }
+
+    function translateAttributes(element, lang) {
+        let originals = originalAttributes.get(element);
+        if (!originals) {
+            originals = new Map();
+            originalAttributes.set(element, originals);
+        }
+        for (const attr of translatedAttributes) {
+            const value = element.getAttribute(attr);
+            if (!value) continue;
+            const next = translatedValue(value, lang, originals, attr);
+            if (next !== value) element.setAttribute(attr, next);
+        }
+    }
+
+    function translateTree(node, lang) {
+        if (node.nodeType === Node.TEXT_NODE) {
+            translateNode(node, lang);
+            return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) translateNode(walker.currentNode, lang);
+        if (node.matches(attributeSelector)) translateAttributes(node, lang);
+        node.querySelectorAll(attributeSelector).forEach(element => translateAttributes(element, lang));
+    }
+
+    const originalTitle = document.title;
+    const editorFieldTranslations = new Map();
+
+    function setupEditorFieldTranslations() {
+        const form = document.querySelector('#content-editor[data-editor]');
+        if (!form) return;
+
+        for (const name of ['Title', 'Category', 'TargetAudience', 'Description', 'ShortDescription', 'Summary', 'Specifications', 'LeadResearcher']) {
+            const field = form.elements.namedItem(name);
+            if (!field) continue;
+            const original = field.value;
+            const english = viToEn.get(original.trim());
+            if (!english) continue;
+            const linked = Array.from(document.querySelectorAll('[data-live-edit]'))
+                .filter(control => control.dataset.liveEdit === name);
+            editorFieldTranslations.set(field, { original, english, linked });
+            for (const control of [field, ...linked]) {
+                control.addEventListener('input', () => editorFieldTranslations.delete(field));
+            }
+        }
+
+        form.addEventListener('formdata', event => {
+            for (const [field, { original, english }] of editorFieldTranslations) {
+                if (event.formData.get(field.name) === english) event.formData.set(field.name, original);
+            }
+        });
+    }
 
     function applyLanguage(lang) {
         root.lang = lang;
-        document.title = document.title.split(' - ').map(part => translateText(part, lang)).join(' - ');
-
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-            acceptNode(node) {
-                const parent = node.parentElement;
-                if (!parent || ['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE'].includes(parent.tagName)) {
-                    return NodeFilter.FILTER_REJECT;
-                }
-                if (parent.isContentEditable) return NodeFilter.FILTER_REJECT;
-                return node.nodeValue && node.nodeValue.trim().length > 0
-                    ? NodeFilter.FILTER_ACCEPT
-                    : NodeFilter.FILTER_REJECT;
+        document.title = originalTitle.split(/( · | - )/).map(part => translateText(part, lang)).join('');
+        translateTree(document.body, lang);
+        for (const [field, { original, english, linked }] of editorFieldTranslations) {
+            if (field.value === original || field.value === english) {
+                field.value = lang === 'en' ? english : original;
+                linked.forEach(control => { control.value = field.value; });
             }
-        });
-
-        const nodes = [];
-        while (walker.nextNode()) nodes.push(walker.currentNode);
-        nodes.forEach(node => {
-            const saved = originalText.get(node);
-            const next = lang === 'vi' && saved?.english === node.nodeValue
-                ? saved.vietnamese
-                : translateText(node.nodeValue, lang);
-            if (lang === 'en' && next !== node.nodeValue) {
-                originalText.set(node, { vietnamese: node.nodeValue, english: next });
-            }
-            if (next !== node.nodeValue) node.nodeValue = next;
-        });
-
-        document.querySelectorAll('[placeholder], [data-placeholder], [aria-label], [title], [alt]').forEach(el => {
-            ['placeholder', 'data-placeholder', 'aria-label', 'title', 'alt'].forEach(attr => {
-                const val = el.getAttribute(attr);
-                if (val) {
-                    const next = translateText(val, lang);
-                    if (next !== val) el.setAttribute(attr, next);
-                }
-            });
-        });
+        }
 
         document.querySelectorAll('[data-lang-label]').forEach(el => {
             el.textContent = lang === 'en' ? 'EN' : 'VI';
@@ -492,13 +1058,31 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+        setupEditorFieldTranslations();
         const current = getLang();
         if (current === 'en') applyLanguage('en');
 
+        const observer = new MutationObserver(records => {
+            if (root.lang !== 'en') return;
+            for (const record of records) {
+                if (record.type === 'attributes') translateAttributes(record.target, 'en');
+                else if (record.type === 'characterData') translateNode(record.target, 'en');
+                else record.addedNodes.forEach(node => translateTree(node, 'en'));
+            }
+        });
+        observer.observe(document.body, {
+            subtree: true,
+            childList: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: translatedAttributes
+        });
+
         document.querySelectorAll('[data-lang-toggle]').forEach(btn => {
             btn.addEventListener('click', () => {
-                const next = getLang() === 'en' ? 'vi' : 'en';
+                const next = root.lang === 'en' ? 'vi' : 'en';
                 try { localStorage.setItem(langKey, next); } catch { }
+                try { document.cookie = `${langKey}=${next}; Max-Age=31536000; Path=/; SameSite=Lax`; } catch { }
                 applyLanguage(next);
             });
         });

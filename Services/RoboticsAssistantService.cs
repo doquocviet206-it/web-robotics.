@@ -55,7 +55,7 @@ namespace web_robotics.Services
                 var p = data.GetProjects().FirstOrDefault(x => x.Slug == "aerobot-amr-500");
                 return new ChatbotResponse
                 {
-                    Reply = $"Dự án **{p?.Title}** là robot tự hành tải trọng 500kg đã hoàn thành và ứng dụng thực tế. Robot sử dụng ROS 2 Humble, Cartographer SLAM, cảm biến an toàn kép SIL2/PLd, pin sạc tự động LiFePO4 và tích hợp trực tiếp hệ thống quản lý nhà máy Fleet Management.",
+                    Reply = $"Dự án RoboLab **{p?.Title}** là robot tự hành tải trọng 500kg đã hoàn thành và ứng dụng thực tế. Robot sử dụng ROS 2 Humble, Cartographer SLAM, cảm biến an toàn kép SIL2/PLd, pin sạc tự động LiFePO4 và tích hợp trực tiếp hệ thống quản lý nhà máy Fleet Management.",
                     RelatedLinks = new List<string> { "/Projects/Detail/aerobot-amr-500", "/Projects/Completed" },
                     Suggestions = new List<string> { "Xem thông số kỹ thuật AeroBot-500", "Tài liệu API tích hợp Fleet Management", "Xem sản phẩm CyberArm 7-DoF" }
                 };

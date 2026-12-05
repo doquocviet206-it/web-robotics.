@@ -24,6 +24,7 @@ document.querySelector('#delete-confirm')?.addEventListener('click', () => {
 dialog?.addEventListener('close', () => { deleteForm = null; });
 
 const editor = document.querySelector('[data-editor]');
+let chooseReviewCover;
 if (editor) {
     const initial = new URLSearchParams(new FormData(editor)).toString();
     const warnOnLeave = event => {
@@ -82,6 +83,9 @@ if (editor) {
     const reviewBlocksEl = reviewPanel?.querySelector('[data-review-blocks]');
     const bodyFieldName = reviewPanel?.dataset.bodyField;
     const bodyField = bodyFieldName ? editor.elements.namedItem(bodyFieldName) : null;
+    const coverField = editor.elements.namedItem('ImageUrl');
+    const coverWrap = reviewPanel?.querySelector('[data-review-cover-wrap]');
+    const coverImage = reviewPanel?.querySelector('[data-review-cover-img]');
     const imgLinePattern = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
 
     function parseBlocks(text) {
@@ -111,26 +115,209 @@ if (editor) {
         return blocks.map(b => b.type === 'image' ? `![${b.alt}](${b.url})` : b.value).join('\n');
     }
 
+    function promoteImage(url, bodyIndex) {
+        const blocks = parseBlocks(bodyField.value);
+        const index = bodyIndex ?? blocks.findIndex(block => block.type === 'image' && block.url === url);
+        const previous = coverField.value.trim();
+        if (index >= 0) {
+            const previousIsImage = /^(?:https?:\/\/|\/(?!\/))[^\s)]+$/i.test(previous)
+                && !/\.(?:pdf|docx)(?:[?#]|$)/i.test(previous);
+            if (previousIsImage && previous !== url) {
+                blocks[index] = { type: 'image', url: previous, alt: 'Ảnh minh họa' };
+            } else {
+                blocks.splice(index, 1);
+            }
+            bodyField.value = serializeBlocks(blocks);
+        }
+
+        const pendingFile = editor.elements.namedItem('imageFile');
+        if (pendingFile) pendingFile.value = '';
+        coverField.value = url;
+        coverField.dispatchEvent(new Event('change', { bubbles: true }));
+        renderReviewBlocks();
+    }
+
+    if (coverWrap && coverField && bodyField) chooseReviewCover = promoteImage;
+
     function renderReviewBlocks(focusImageIndex) {
         if (!reviewBlocksEl || !bodyField) return;
         const blocks = parseBlocks(bodyField.value);
         reviewBlocksEl.innerHTML = '';
+        let dropTarget;
+
+        function clearDropTarget() {
+            dropTarget?.classList.remove('drop-before', 'drop-after', 'drop-on');
+            dropTarget = null;
+        }
+
+        function moveImage(from, to, restoreFocus = false) {
+            if (from === to) return;
+            const [image] = blocks.splice(from, 1);
+            blocks.splice(to, 0, image);
+            bodyField.value = serializeBlocks(blocks);
+            const imageIndex = restoreFocus ? blocks.slice(0, to).filter(b => b.type === 'image').length : undefined;
+            renderReviewBlocks(imageIndex);
+        }
+
+        function startImageDrag(event, index, card) {
+            if (event.button !== 0 || !event.isPrimary) return;
+            event.preventDefault();
+            const image = event.currentTarget;
+            const pointerId = event.pointerId;
+            const listeners = new AbortController();
+            const { signal } = listeners;
+            const startX = event.clientX;
+            const startY = event.clientY;
+            let x = startX;
+            let y = startY;
+            let moving = false;
+            let frame;
+            let destination;
+            let thumbnail;
+            let lastFrameTime;
+            let needsUpdate = false;
+            const rows = Array.from(reviewBlocksEl.children);
+            const scrollsWithinPanel = getComputedStyle(reviewPanel).overflowY === 'auto';
+
+            image.setPointerCapture(pointerId);
+
+            function updateDropTarget() {
+                let next;
+                let marker;
+                let target;
+                const hovered = document.elementFromPoint(x, y);
+                const row = hovered?.closest('.review-image-block');
+                if (index !== -1 && coverWrap?.contains(hovered)) {
+                    next = -1;
+                    target = coverWrap;
+                    marker = 'drop-on';
+                } else if (row?.parentElement === reviewBlocksEl) {
+                    next = rows.indexOf(row);
+                    target = row;
+                    marker = 'drop-on';
+                } else if (index !== -1 && reviewPanel.contains(hovered)) {
+                    let low = 0;
+                    let high = rows.length;
+                    while (low < high) {
+                        const middle = Math.floor((low + high) / 2);
+                        const bounds = rows[middle].getBoundingClientRect();
+                        if (y < bounds.top + bounds.height / 2) high = middle;
+                        else low = middle + 1;
+                    }
+                    next = low - Number(index < low);
+                    target = rows[low] ?? rows.at(-1);
+                    marker = low === rows.length ? 'drop-after' : 'drop-before';
+                }
+                destination = next;
+                if (target === dropTarget && target?.classList.contains(marker)) return;
+                clearDropTarget();
+                if (next === undefined || next === index) return;
+                dropTarget = target;
+                dropTarget.classList.add(marker);
+            }
+
+            function scrollPreview(delta) {
+                if (scrollsWithinPanel && reviewPanel.scrollHeight > reviewPanel.clientHeight) {
+                    reviewPanel.scrollTop += delta;
+                } else {
+                    window.scrollBy({ top: delta, behavior: 'instant' });
+                }
+            }
+
+            function drawDrag(time) {
+                const elapsed = Math.min(time - (lastFrameTime ?? time - 16), 32);
+                lastFrameTime = time;
+                const bounds = reviewPanel.getBoundingClientRect();
+                const top = Math.max(0, bounds.top);
+                const bottom = Math.min(window.innerHeight, bounds.bottom);
+                const edge = Math.min(72, (bottom - top) / 3);
+                if (edge > 0 && x >= bounds.left && x <= bounds.right && y >= top && y <= bottom) {
+                    const proximity = y < top + edge ? (y - top - edge) / edge
+                        : y > bottom - edge ? (y - bottom + edge) / edge : 0;
+                    if (proximity) {
+                        scrollPreview(elapsed * proximity);
+                        needsUpdate = true;
+                    }
+                }
+                if (needsUpdate) {
+                    updateDropTarget();
+                    thumbnail.style.transform = `translate3d(${x + 14}px, ${y + 14}px, 0)`;
+                    needsUpdate = false;
+                }
+                frame = requestAnimationFrame(drawDrag);
+            }
+
+            image.addEventListener('pointermove', event => {
+                if (event.pointerId !== pointerId) return;
+                x = event.clientX;
+                y = event.clientY;
+                if (!moving && Math.hypot(x - startX, y - startY) >= 5) {
+                    moving = true;
+                    card.classList.add('is-moving');
+                    thumbnail = document.createElement('img');
+                    thumbnail.className = 'review-drag-thumbnail';
+                    thumbnail.src = image.currentSrc || image.src;
+                    thumbnail.alt = '';
+                    thumbnail.setAttribute('aria-hidden', 'true');
+                    thumbnail.style.transform = `translate3d(${x + 14}px, ${y + 14}px, 0)`;
+                    document.body.appendChild(thumbnail);
+                    frame = requestAnimationFrame(drawDrag);
+                }
+                needsUpdate = true;
+            }, { signal });
+
+            window.addEventListener('wheel', event => {
+                if (!moving) return;
+                event.preventDefault();
+                const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? reviewPanel.clientHeight : 1;
+                scrollPreview(event.deltaY * unit);
+                needsUpdate = true;
+            }, { passive: false, capture: true, signal });
+
+            function finish(event) {
+                if (event.pointerId !== pointerId) return;
+                if (moving && event.type === 'pointerup') {
+                    x = event.clientX;
+                    y = event.clientY;
+                    updateDropTarget();
+                }
+                listeners.abort();
+                cancelAnimationFrame(frame);
+                thumbnail?.remove();
+                card.classList.remove('is-moving');
+                clearDropTarget();
+                if (!moving || event.type !== 'pointerup' || destination === undefined || destination === index) return;
+                if (destination === -1) promoteImage(blocks[index].url, index);
+                else if (index === -1) promoteImage(blocks[destination].url, destination);
+                else moveImage(index, destination);
+            }
+
+            image.addEventListener('pointerup', finish, { signal });
+            image.addEventListener('pointercancel', finish, { signal });
+            image.addEventListener('lostpointercapture', finish, { signal });
+        }
+
+        if (coverImage) {
+            coverImage.draggable = false;
+            coverImage.onpointerdown = event => {
+                const url = coverField.value.trim();
+                if (url && !coverImage.getAttribute('src')?.startsWith('blob:')) {
+                    startImageDrag(event, -1, coverWrap);
+                }
+            };
+        }
 
         blocks.forEach((block, index) => {
             if (block.type === 'image') {
-                function moveImage(offset) {
-                    const target = index + offset;
-                    [blocks[target], blocks[index]] = [blocks[index], blocks[target]];
-                    bodyField.value = serializeBlocks(blocks);
-                    const imageIndex = blocks.slice(0, target).filter(b => b.type === 'image').length;
-                    renderReviewBlocks(imageIndex);
-                }
                 const card = document.createElement('div');
                 card.className = 'review-image-block';
 
                 const img = document.createElement('img');
                 img.src = block.url;
                 img.alt = block.alt || 'Ảnh minh họa';
+                img.draggable = false;
+                img.title = reviewLabel('Kéo ảnh để đổi vị trí');
+                img.addEventListener('pointerdown', event => startImageDrag(event, index, card));
                 card.appendChild(img);
 
                 const bar = document.createElement('div');
@@ -153,7 +340,7 @@ if (editor) {
                 upBtn.textContent = reviewLabel('↑ Lên');
                 upBtn.title = reviewLabel('Đưa ảnh lên');
                 upBtn.disabled = index === 0;
-                upBtn.addEventListener('click', () => moveImage(-1));
+                upBtn.addEventListener('click', () => moveImage(index, index - 1, true));
 
                 const downBtn = document.createElement('button');
                 downBtn.type = 'button';
@@ -161,7 +348,7 @@ if (editor) {
                 downBtn.textContent = reviewLabel('↓ Xuống');
                 downBtn.title = reviewLabel('Đưa ảnh xuống');
                 downBtn.disabled = index === blocks.length - 1;
-                downBtn.addEventListener('click', () => moveImage(1));
+                downBtn.addEventListener('click', () => moveImage(index, index + 1, true));
 
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
@@ -258,8 +445,7 @@ if (editor) {
                 coverBtn.className = 'button';
                 coverBtn.textContent = 'Ảnh bìa';
                 coverBtn.addEventListener('click', () => {
-                    coverInput.value = url;
-                    coverInput.dispatchEvent(new Event('change', { bubbles: true }));
+                    chooseReviewCover?.(url);
                 });
                 actions.appendChild(coverBtn);
             }
@@ -340,8 +526,7 @@ if (editor) {
                     wBodyField.dispatchEvent(new Event('input', { bubbles: true }));
                 }
                 if (data.coverImageUrl && wCoverField && !wCoverField.value.trim()) {
-                    wCoverField.value = data.coverImageUrl;
-                    wCoverField.dispatchEvent(new Event('change', { bubbles: true }));
+                    chooseReviewCover?.(data.coverImageUrl);
                 }
                 wordFeedback.textContent = `Đã nhập nội dung từ "${file.name}" (${(data.imageUrls || []).length} ảnh).`;
                 wordFeedback.style.color = 'var(--accent)';
@@ -372,7 +557,11 @@ if (imageEditor) {
     const fileName = imageEditor.querySelector('[data-file-name]');
     const reviewCoverWrap = document.querySelector('[data-review-cover-wrap]');
     const reviewCoverImg = document.querySelector('[data-review-cover-img]');
-    reviewCoverImg?.addEventListener('error', () => { reviewCoverWrap.hidden = true; });
+    const reviewCoverEmpty = reviewCoverWrap?.querySelector('[data-review-cover-empty]');
+    reviewCoverImg?.addEventListener('error', () => {
+        reviewCoverImg.hidden = true;
+        reviewCoverEmpty.hidden = false;
+    });
     let objectUrl;
 
     function refreshPreview() {
@@ -422,7 +611,8 @@ if (imageEditor) {
         else preview.removeAttribute('src');
 
         if (reviewCoverWrap && reviewCoverImg) {
-            reviewCoverWrap.hidden = !nextSource;
+            reviewCoverImg.hidden = !nextSource;
+            reviewCoverEmpty.hidden = Boolean(nextSource);
             if (nextSource) reviewCoverImg.src = nextSource;
             else reviewCoverImg.removeAttribute('src');
         }
@@ -463,9 +653,8 @@ if (imageEditor) {
                 }
                 const urls = data.urls || [];
                 if (urls.length) {
-                    if (!source.value.trim()) {
-                        source.value = urls[0];
-                    }
+                    const initialCover = source.value.trim() ? null : urls[0];
+                    if (initialCover) source.value = initialCover;
                     urls.forEach(u => {
                         if (tray) {
                             const item = document.createElement('div');
@@ -504,14 +693,15 @@ if (imageEditor) {
                             cov.className = 'button';
                             cov.textContent = 'Ảnh bìa';
                             cov.addEventListener('click', () => {
-                                source.value = u;
-                                refreshPreview();
+                                chooseReviewCover?.(u);
                             });
                             actions.append(ins, cov);
                             item.appendChild(actions);
                             tray.appendChild(item);
                         }
-                        targetField.value = (targetField.value ? targetField.value + '\n' : '') + `![Ảnh minh họa](${u})`;
+                        if (u !== initialCover) {
+                            targetField.value = (targetField.value ? targetField.value + '\n' : '') + `![Ảnh minh họa](${u})`;
+                        }
                     });
                     targetField.dispatchEvent(new Event('input', { bubbles: true }));
                     file.value = '';

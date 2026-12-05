@@ -5,12 +5,12 @@
     {
         ProjectItem p => (p.Id, "dự án", "SaveProject", new AdminField[] {
             new("Title", "Tên dự án", p.Title, "required"),
-            new("Category", "Lĩnh vực", p.Category),
+            new("Category", "Lĩnh vực", p.Category, Required: true),
             new("Status", "Trạng thái", p.Status, Options: ["Đang nghiên cứu", "Đã hoàn thành"]),
             new("Year", "Năm", p.Year, "number"),
             new("Slug", "Slug (để trống để tự tạo)", p.Slug),
-            new("LeadResearcher", "Chủ nhiệm đề tài", p.LeadResearcher),
-            new("TechStack", "Công nghệ sử dụng", p.TechStack),
+            new("LeadResearcher", "Chủ nhiệm đề tài", p.LeadResearcher, Required: true),
+            new("TechStack", "Công nghệ sử dụng", p.TechStack, Required: true),
             new("ImageUrl", "Đường dẫn ảnh hoặc tệp", p.ImageUrl, "image"),
             new("ShortDescription", "Mô tả ngắn", p.ShortDescription, "textarea"),
             new("DetailedDescription", "Mô tả chi tiết", p.DetailedDescription, "long"),
@@ -92,8 +92,9 @@
             {
                 var multiline = field.Kind is "textarea" or "long";
                 var full = multiline || field.Kind is "required" or "image";
+                var required = field.Required || field.Kind == "required";
                 <div class="@(full ? "field-wide" : null)">
-                    <label for="field-@field.Name">@field.Label @if (field.Kind == "required") { <span class="required-mark" aria-hidden="true">*</span> }</label>
+                    <label for="field-@field.Name">@field.Label @if (required) { <span class="required-mark" aria-hidden="true">*</span> }</label>
                     @if (field.Options != null)
                     {
                         var selected = field.Value?.ToString() ?? "";
@@ -141,7 +142,7 @@
                     else
                     {
                         <input id="field-@field.Name" name="@field.Name" type="@(field.Kind == "number" ? "number" : "text")"
-                               value="@field.Value" required="@(field.Kind == "required")" />
+                               value="@field.Value" required="@required" />
                     }
                 </div>
             }
@@ -176,6 +177,7 @@
             <header class="article-preview-header">
                 <h3 id="article-preview-title">@(project != null ? "Xem trước dự án" : "Xem trước bài viết")</h3>
                 <p>Chọn tiêu đề, tóm tắt hoặc đoạn văn để sửa trực tiếp.</p>
+                <p>Kéo ảnh để đổi vị trí.</p>
             </header>
             <div class="article-preview-body">
                 <div class="review-meta-row">
@@ -187,8 +189,11 @@
                 @if (project != null)
                 {
                     <p class="review-tech" data-preview-field="TechStack" hidden="@(string.IsNullOrWhiteSpace(project.TechStack))">@project.TechStack</p>
-                    <div class="review-cover-wrap" data-review-cover-wrap hidden="@(string.IsNullOrWhiteSpace(project.ImageUrl) || project.AttachmentUrl != null)">
-                        <img class="review-cover-img" data-review-cover-img src="@(project.AttachmentUrl == null ? project.ImageUrl : null)" alt="Ảnh bìa dự án" />
+                    var hasCover = !string.IsNullOrWhiteSpace(project.ImageUrl) && project.AttachmentUrl == null;
+                    <div class="review-cover-wrap" data-review-cover-wrap>
+                        <p class="review-cover-label">Ảnh bìa</p>
+                        <img class="review-cover-img" data-review-cover-img src="@(hasCover ? project.ImageUrl : null)" alt="Ảnh bìa dự án" hidden="@(!hasCover)" />
+                        <p class="review-cover-empty" data-review-cover-empty hidden="@hasCover">Thả ảnh vào đây để đặt làm ảnh bìa.</p>
                     </div>
                 }
                 else

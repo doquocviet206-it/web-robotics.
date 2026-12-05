@@ -6,7 +6,10 @@
 <main class="admin-main">
     <header class="admin-header">
         <div><a asp-action="Index" asp-route-tab="projects">← Quản lý dự án</a><h1>Dự án chờ duyệt</h1></div>
-        <a class="button primary" asp-action="Index" asp-route-tab="projects" asp-route-edit="0">Thêm dự án</a>
+        <div class="admin-header-actions">
+            <a class="button primary" asp-action="Index" asp-route-tab="projects" asp-route-edit="0">Thêm dự án</a>
+            <button type="button" data-lang-toggle class="header-pill-btn" title="Chuyển ngôn ngữ Việt / Anh" aria-label="Chuyển ngôn ngữ Việt / Anh"><span data-lang-label>VI</span></button>
+        </div>
     </header>
     @if (TempData["Error"] is string error)
     {

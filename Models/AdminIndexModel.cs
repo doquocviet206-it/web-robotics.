@@ -29,4 +29,4 @@ public class AdminIndexModel
 public record ProjectReviewRow(Guid Id, string Title, bool HasPublishedVersion, int Revision);
 public record ProjectReviewList(IReadOnlyList<ProjectReviewRow> Rows, int Page, int Pages);
 
-public record AdminField(string Name, string Label, object? Value, string Kind = "text", string[]? Options = null);
+public record AdminField(string Name, string Label, object? Value, string Kind = "text", string[]? Options = null, bool Required = false);

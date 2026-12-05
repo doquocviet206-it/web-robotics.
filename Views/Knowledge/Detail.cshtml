@@ -86,7 +86,7 @@
                                     @item.Title
                                 </a>
                             </h6>
-                            <small class="text-secondary fs-xs d-block mb-1">@item.Summary.Substring(0, Math.Min(item.Summary.Length, 70))...</small>
+                            <small class="text-secondary fs-xs d-block mb-1 text-truncate">@item.Summary</small>
                             <div class="fs-xs text-muted"><i class="bi bi-clock me-1"></i>@item.ReadTimeMinutes phút đọc</div>
                         </div>
                     }

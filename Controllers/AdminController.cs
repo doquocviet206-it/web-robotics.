@@ -216,10 +216,19 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             return EditorError("projects", model, "Tên dự án không được để trống.");
         }
 
+        if (string.IsNullOrWhiteSpace(model.Category) || string.IsNullOrWhiteSpace(model.LeadResearcher) ||
+            string.IsNullOrWhiteSpace(model.TechStack))
+        {
+            return EditorError("projects", model, "Hãy điền lĩnh vực, chủ nhiệm đề tài và công nghệ sử dụng.");
+        }
+
         if (ModelState[nameof(model.Year)]?.Errors.Count > 0)
             return EditorError("projects", model, "Hãy nhập giá trị số hợp lệ.");
 
         model.Title = model.Title.Trim();
+        model.Category = model.Category.Trim();
+        model.LeadResearcher = model.LeadResearcher.Trim();
+        model.TechStack = model.TechStack.Trim();
 
         model.Slug = string.IsNullOrWhiteSpace(model.Slug) ? Slugify(model.Title) : model.Slug.Trim().ToLowerInvariant();
         model.IsCompletedProduct = model.Status == "Đã hoàn thành";

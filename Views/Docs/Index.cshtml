@@ -55,7 +55,7 @@
                     <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary mt-auto">
                         <span class="fs-xs text-success"><i class="bi bi-shield-check me-1"></i>Đã phê duyệt 2026</span>
                         <div class="d-flex gap-2">
-                            <button class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="alert('Bắt đầu tải xuống: @doc.Title');">
+                            <button class="btn btn-sm btn-outline-light rounded-pill px-3" data-download-title="@doc.Title" onclick="alert(window.robolabTranslate('Bắt đầu tải xuống: ' + this.dataset.downloadTitle));">
                                 <i class="bi bi-download me-1"></i> Tải về
                             </button>
                             @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))

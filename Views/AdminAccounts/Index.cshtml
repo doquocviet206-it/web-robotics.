@@ -55,7 +55,7 @@
         {
             @if (account.Id.ToString() == currentId)
             {
-                <p><strong>@account.Username</strong> · Admin@(string.IsNullOrWhiteSpace(account.JobTitle) ? "" : $" · {account.JobTitle}") · Tài khoản đang đăng nhập</p>
+                <p><strong>@account.Username</strong> · Admin@(string.IsNullOrWhiteSpace(account.JobTitle) ? "" : $" · {account.JobTitle}") · <span>Tài khoản đang đăng nhập</span></p>
             }
             else
             {

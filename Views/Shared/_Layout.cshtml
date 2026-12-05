@@ -71,8 +71,7 @@
         <nav class="navbar navbar-expand-xxl py-3">
             <div class="container">
                 <a class="navbar-brand d-flex align-items-center" asp-controller="Home" asp-action="Index">
-                    <img src="~/images/robolab-rl-admin.png" asp-append-version="true" width="720" height="164" class="rl-header-logo rl-logo-dark" alt="@siteTheme.SiteName" />
-                    <img src="~/images/robolab-rl-light.png" asp-append-version="true" width="720" height="164" class="rl-header-logo rl-logo-light" alt="@siteTheme.SiteName" />
+                    <partial name="_RoboLabLogo" model="siteTheme.SiteName" />
                 </a>
                 
                 <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở menu điều hướng">
@@ -202,11 +201,8 @@
         <div class="container">
             <div class="row g-4 mb-4">
                 <div class="col-lg-4 col-md-6">
-                    <div class="d-flex align-items-center gap-2 fw-bold fs-4 text-gradient mb-3">
-                        <span class="brand-icon-box brand-logo-box" aria-hidden="true">
-                            <img src="~/images/robolab-favicon.png" asp-append-version="true" alt="" class="brand-logo-img" />
-                        </span>
-                        <span>Robo<span class="text-cyan">Lab</span></span>
+                    <div class="mb-3">
+                        <partial name="_RoboLabLogo" model="siteTheme.SiteName" />
                     </div>
                     <p class="text-secondary fs-sm leading-relaxed mb-3">
                         Phòng Thí Nghiệm Nghiên Cứu & Phát Triển Robotics Tiên Tiến. Tiên phong phát triển các hệ thống Robot tự hành (AMR), cánh tay thao tác thông minh, robot phỏng sinh học và ứng dụng AI Vision trong công nghiệp hiện đại.
@@ -315,7 +311,7 @@
                     <div class="chat-message user mb-3 text-end">
                         <div class="ai-chat-bubble ai-chat-user">
                             <div class="fw-semibold fs-xs text-white-50 mb-1"><i class="bi bi-person me-1"></i>Bạn</div>
-                            <div>${escapeHtml(message)}</div>
+                            <div translate="no">${escapeHtml(message)}</div>
                         </div>
                     </div>
                 `;

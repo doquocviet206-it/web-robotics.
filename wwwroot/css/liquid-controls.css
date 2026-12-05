@@ -15,7 +15,14 @@
     font: 600 1.4rem/1 system-ui, sans-serif;
     cursor: pointer;
 }
-.back-to-top:hover { background: var(--lab-panel-hover); }
+.back-to-top:is(:hover, :focus-visible) { background: var(--lab-panel-hover); }
+:root:is([data-bs-theme="light"], [data-admin]:not([data-admin-theme="dark"])) .back-to-top {
+    background: var(--lab-paper);
+    color: var(--lab-blue-hover);
+}
+:root:is([data-bs-theme="light"], [data-admin]:not([data-admin-theme="dark"])) .back-to-top:is(:hover, :focus-visible) {
+    background: var(--lab-paper-tint);
+}
 body:has(.btn-float-ai) .back-to-top { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 68px); }
 @media print {
     .back-to-top { display: none; }
@@ -23,8 +30,8 @@ body:has(.btn-float-ai) .back-to-top { bottom: calc(max(20px, env(safe-area-inse
 
 :is(.btn, .robot-action, .project-step, .ai-chat-action, .hero-carousel-arrow, .button, .header-pill-btn, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]) {
     background-image:
-        linear-gradient(112deg, transparent 42%, #fff4 50%, transparent 58%),
-        linear-gradient(180deg, #fff2, transparent 55%, #0016291a);
+        linear-gradient(112deg, transparent 42%, #ffffff12 50%, transparent 58%),
+        linear-gradient(180deg, #ffffff0d, transparent 55%, #00162912);
     background-repeat: no-repeat;
     background-size: 250% 100%, 100% 100%;
     background-position: 100% center, center;
