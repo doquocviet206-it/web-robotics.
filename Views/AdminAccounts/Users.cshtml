@@ -14,8 +14,22 @@
         @foreach (var account in Model)
         {
             <div class="staff-account-row">
-                <span><strong translate="no">@account.Username</strong> · @(account.Enabled ? "Hoạt động" : "Đã khóa")</span>
+                <span>
+                    <strong translate="no">@account.Username</strong> · @(account.Enabled ? "Hoạt động" : "Đã khóa")
+                    @if (account.PasswordResetRequested)
+                    {
+                        <strong> · Yêu cầu cấp lại mật khẩu</strong>
+                    }
+                    @if (account.UsesGoogle)
+                    {
+                        <span> · Google</span>
+                    }
+                </span>
                 <div class="staff-account-actions">
+                    @if (!account.UsesGoogle)
+                    {
+                        <a class="button" asp-action="EditUser" asp-route-id="@account.Id">Chỉnh sửa</a>
+                    }
                     <form asp-action="SetUserStatus" method="post">
                         <input type="hidden" name="id" value="@account.Id" />
                         <input type="hidden" name="enabled" value="@(account.Enabled ? "false" : "true")" />

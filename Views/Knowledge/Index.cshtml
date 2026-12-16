@@ -37,15 +37,16 @@
 
     <!-- Search Form -->
     <div class="card bg-dark-card border-secondary rounded-4 p-3 mb-4 shadow-sm">
-        <form method="get" class="row g-2">
+        <form id="knowledge-search" asp-action="Index" method="get" class="row g-2">
+            <input type="hidden" name="category" value="@ViewBag.CurrentCategory">
             <div class="col-md-6">
                 <div class="input-group">
                     <span class="input-group-text bg-darker border-secondary text-secondary"><i class="bi bi-search"></i></span>
-                    <input type="text" name="search" class="form-control bg-darker border-secondary text-light" placeholder="Nhập từ khóa tra cứu (vd: ROS2, Inverse Kinematics, E-Stop...)" value="@ViewBag.CurrentSearch">
+                    <input type="text" name="search" aria-label="Từ khóa tra cứu" class="form-control bg-darker border-secondary text-light" placeholder="Nhập từ khóa tra cứu (vd: ROS2, Inverse Kinematics, E-Stop...)" value="@ViewBag.CurrentSearch">
                 </div>
             </div>
             <div class="col-md-3">
-                <select name="level" class="form-select bg-darker border-secondary text-light" onchange="this.form.submit()">
+                <select name="level" aria-label="Cấp độ" class="form-select bg-darker border-secondary text-light">
                     <option value="All" selected="@(ViewBag.CurrentLevel == "All")">-- Tất cả cấp độ --</option>
                     <option value="Cơ bản" selected="@(ViewBag.CurrentLevel == "Cơ bản")">Cơ bản</option>
                     <option value="Trung cấp" selected="@(ViewBag.CurrentLevel == "Trung cấp")">Trung cấp</option>
@@ -57,60 +58,14 @@
                 <button type="submit" class="btn btn-cyan w-100 rounded-pill">Tra cứu bài viết</button>
             </div>
         </form>
+        <p id="knowledge-search-error" class="text-warning mt-2 mb-0" role="status" hidden>Không thể tải kết quả. Vui lòng thử lại.</p>
     </div>
 
-    <!-- Articles List -->
-    @if (!Model.Any())
-    {
-        <div class="alert alert-dark border-secondary text-center py-5 my-4">
-            <i class="bi bi-search fs-2 text-cyan d-block mb-2"></i>
-            <h5>Chưa tìm thấy bài viết kỹ thuật phù hợp</h5>
-            @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
-            {
-                <p class="text-secondary mb-3">Bạn có thể hỏi Trợ lý AI ở góc dưới màn hình để được hỗ trợ giải thích trực tiếp.</p>
-            }
-            <a asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill">Xem tất cả bài viết</a>
-        </div>
-    }
-    else
-    {
-        <div class="row g-4">
-            @foreach (var article in Model)
-            {
-                <div class="col-lg-6">
-                    <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 shadow-sm card-hover-effect d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">@article.Category</span>
-                            <span class="badge bg-secondary-subtle text-warning"><i class="bi bi-speedometer2 me-1"></i>@article.Level</span>
-                        </div>
-
-                        <h4 class="fw-bold text-light mb-2 lh-base">
-                            <a asp-action="Detail" asp-route-id="@article.Slug" class="text-light text-decoration-none hover-cyan">
-                                @article.Title
-                            </a>
-                        </h4>
-                        
-                        <p class="text-secondary fs-sm flex-grow-1 leading-relaxed">
-                            @article.Summary
-                        </p>
-
-                        <div class="d-flex flex-wrap gap-1 mb-3">
-                            @foreach (var tag in article.Tags)
-                            {
-                                <span class="badge bg-darker text-secondary border border-secondary fs-xs">#@tag</span>
-                            }
-                        </div>
-
-                        <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary fs-xs text-secondary mt-auto">
-                            <div><i class="bi bi-person me-1 text-cyan"></i>@article.Author</div>
-                            <div>
-                                <span class="me-3"><i class="bi bi-clock me-1"></i>@article.ReadTimeMinutes phút đọc</span>
-                                <span><i class="bi bi-calendar3 me-1"></i>@article.PublishedDate</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            }
-        </div>
-    }
+    <div id="knowledge-search-results" aria-live="polite">
+        <partial name="_ArticleResults" model="Model" />
+    </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/knowledge-search.js" asp-append-version="true"></script>
+}

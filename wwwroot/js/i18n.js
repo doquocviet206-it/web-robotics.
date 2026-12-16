@@ -536,6 +536,8 @@
         ['Nâng cao', 'Advanced'],
         ['Chuyên sâu', 'Expert'],
         ['Tra cứu bài viết', 'Search Articles'],
+        ['Từ khóa tra cứu', 'Search keyword'],
+        ['Không thể tải kết quả. Vui lòng thử lại.', 'Could not load results. Please try again.'],
         ['Tóm lược kiến thức cốt lõi:', 'Core Knowledge Summary:'],
         ['Từ khóa liên quan:', 'Related tags:'],
         ['Chưa hiểu rõ một phương trình hoặc thuật toán?', 'Need help with an equation or algorithm?'],

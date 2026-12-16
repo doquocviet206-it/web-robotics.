@@ -1,0 +1,21 @@
+@model MagazineReading
+@{
+    ViewData["Title"] = Model.Issue.Name;
+    if (Model.IsPreview) Layout = "_AdminLayout";
+}
+<link rel="stylesheet" href="~/css/magazines.css" asp-append-version="true" />
+<main class="magazine-reader">
+    <div class="magazine-actions">
+        @if (Model.IsPreview)
+        {
+            <a class="button" asp-controller="AdminMagazines" asp-action="Edit" asp-route-id="@Model.Issue.Id">← Về trang biên tập</a>
+            <strong>Bản xem trước</strong>
+        }
+        else
+        {
+            <a asp-action="Index">← Tất cả số tạp chí</a>
+            <a class="btn btn-outline-info" asp-action="Pdf" asp-route-id="@Model.Issue.Id">Tải toàn bộ PDF</a>
+        }
+    </div>
+    <partial name="~/Views/Magazines/_IssueContent.cshtml" model="Model" />
+</main>

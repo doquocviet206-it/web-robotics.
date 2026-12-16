@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using MySql.Data.MySqlClient;
 using Microsoft.EntityFrameworkCore;
 using web_robotics.Data;
 
@@ -58,9 +59,82 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
 
     [HttpGet("/quan-ly-nguoi-dung")]
     public async Task<IActionResult> Users() =>
-        View(await UserAccounts.AsNoTracking().OrderBy(a => a.Username)
-            .Select(a => new UserRow(a.Id, a.Username, a.Enabled))
+        View(await UserAccounts.AsNoTracking().OrderByDescending(a => a.PasswordResetRequested).ThenBy(a => a.Username)
+            .Select(a => new UserRow(a.Id, a.Username, a.Enabled, a.PasswordResetRequested, a.GoogleSubject != null))
             .ToListAsync(HttpContext.RequestAborted));
+
+    [HttpGet("/quan-ly-nguoi-dung/{id:int}/chinh-sua")]
+    public async Task<IActionResult> EditUser(int id)
+    {
+        var cancellation = HttpContext.RequestAborted;
+        var account = await UserAccounts.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, cancellation);
+        if (account is not { GoogleSubject: null })
+            return NotFound();
+
+        ViewBag.Profile = await db.Profiles.AsNoTracking().SingleOrDefaultAsync(p => p.AccountId == id, cancellation);
+        return View(new UserRow(account.Id, account.Username, account.Enabled, account.PasswordResetRequested, false));
+    }
+
+    [HttpPost("/quan-ly-nguoi-dung/{id:int}/chinh-sua")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditUser(int id, string? username, string? role, string? newPassword, string? confirmPassword, bool verifiedOwner)
+    {
+        IActionResult Invalid(string message)
+        {
+            TempData["Error"] = message;
+            return RedirectToAction(nameof(EditUser), new { id });
+        }
+
+        username = username?.Trim();
+        if (!ModelState.IsValid || role is not (AdminAccount.User or AdminAccount.Administrator) ||
+            !AccountController.IsValidUserName(username))
+            return Invalid("Tên đăng nhập phải có 3–80 ký tự và chỉ gồm chữ cái không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.");
+
+        if (newPassword != null || confirmPassword != null)
+        {
+            if (newPassword is not { Length: >= 6 and <= 128 } || newPassword != confirmPassword)
+                return Invalid("Mật khẩu mới phải có 6–128 ký tự và khớp với ô xác nhận.");
+            if (!verifiedOwner)
+                return Invalid("Hãy xác minh chủ tài khoản trước khi cấp lại mật khẩu.");
+        }
+
+        var cancellation = HttpContext.RequestAborted;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
+        var account = await UserAccounts.SingleOrDefaultAsync(a => a.Id == id, cancellation);
+        if (account is not { GoogleSubject: null })
+            return NotFound();
+        if (role == AdminAccount.Administrator && (!account.Enabled || account.PasswordResetRequested || newPassword != null))
+            return Invalid("Để cấp quyền Admin, tài khoản phải hoạt động và đã xử lý xong yêu cầu cấp lại mật khẩu. Hãy đổi mật khẩu và cấp quyền trong hai lần lưu riêng.");
+
+        account.Username = username!;
+        account.NormalizedUsername = AdminAccount.Normalize(username!);
+        if (role == AdminAccount.Administrator)
+        {
+            account.Role = AdminAccount.Administrator;
+            account.ManagingAdminId = CurrentAdminId;
+            account.ContentPermissions = AdminAccess.All;
+        }
+        if (newPassword != null)
+        {
+            account.PasswordHash = hasher.HashPassword(account, newPassword);
+            account.PasswordVersion++;
+            account.PasswordResetRequested = false;
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(cancellation);
+            await transaction.CommitAsync(cancellation);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is MySqlException { Number: 1062 })
+        {
+            return Invalid("Tên đăng nhập đã được sử dụng.");
+        }
+
+        return UserResult(1, role == AdminAccount.Administrator
+            ? "Đã cấp quyền Admin. Tài khoản đã được chuyển sang danh sách nhân sự."
+            : newPassword != null ? "Đã cấp mật khẩu mới và thu hồi các phiên đăng nhập cũ." : "Đã cập nhật tài khoản.");
+    }
 
     [HttpPost("/quan-ly-nguoi-dung/trang-thai")]
     [ValidateAntiForgeryToken]
@@ -163,5 +237,5 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
     }
 
     public sealed record AccountRow(int Id, string Username, string Role, string JobTitle, bool Enabled, int Permissions, int? ManagingAdminId);
-    public sealed record UserRow(int Id, string Username, bool Enabled);
+    public sealed record UserRow(int Id, string Username, bool Enabled, bool PasswordResetRequested, bool UsesGoogle);
 }

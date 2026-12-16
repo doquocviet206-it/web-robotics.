@@ -9,6 +9,18 @@ public class MySqlRoboticsDbContext(DbContextOptions<MySqlRoboticsDbContext> opt
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<Models.LabMember>().ToTable("thanh_vien");
+        modelBuilder.Entity<Models.ProjectItem>().ToTable("du_an");
+        modelBuilder.Entity<Models.ProjectComment>().ToTable("binh_luan_du_an");
+        modelBuilder.Entity<Models.ProjectDraft>().ToTable("ban_nhap_du_an");
+        modelBuilder.Entity<Models.ResearchPublication>().ToTable("cong_bo_khoa_hoc");
+        modelBuilder.Entity<Models.KnowledgeArticle>().ToTable("bai_viet");
+        modelBuilder.Entity<Models.ArticleComment>().ToTable("binh_luan_bai_viet");
+        modelBuilder.Entity<Models.MagazineIssue>().ToTable("so_tap_chi");
+        modelBuilder.Entity<Models.MagazineEntry>().ToTable("bai_viet_trong_so");
+        modelBuilder.Entity<Models.MagazineCover>().ToTable("anh_bia_tap_chi");
+        modelBuilder.Entity<Models.LabDocGuide>().ToTable("tai_lieu");
+        modelBuilder.Entity<DatabaseSeedState>().ToTable("lich_su_khoi_tao");
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         {
             foreach (var property in entity.GetProperties().Where(p => p.ClrType == typeof(string)))
@@ -19,6 +31,7 @@ public class MySqlRoboticsDbContext(DbContextOptions<MySqlRoboticsDbContext> opt
         modelBuilder.Entity<Models.ProjectItem>().Property(x => x.Category).HasColumnType("varchar(191)").HasMaxLength(191);
         modelBuilder.Entity<Models.KnowledgeArticle>().Property(x => x.Category).HasColumnType("varchar(191)").HasMaxLength(191);
         modelBuilder.Entity<Models.LabDocGuide>().Property(x => x.Category).HasColumnType("varchar(191)").HasMaxLength(191);
+        AdminAccountDbContext.ConfigureAccounts(modelBuilder);
         ConfigureList(modelBuilder.Entity<Models.LabMember>().Property(x => x.Highlights));
         ConfigureList(modelBuilder.Entity<Models.ProjectItem>().Property(x => x.KeyFeatures));
         ConfigureList(modelBuilder.Entity<Models.KnowledgeArticle>().Property(x => x.Tags));

@@ -1,0 +1,28 @@
+@model MagazineReading
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>@Model.Issue.Name</title>
+    <style>
+        body { font: 11pt/1.55 "Arial", "DejaVu Sans", sans-serif; color: #172638; }
+        h1 { font-size: 36pt; line-height: 1.1; }
+        h2 { font-size: 23pt; line-height: 1.2; break-after: avoid; }
+        .magazine-topic { font-size: 17pt; }
+        .magazine-intro { white-space: pre-wrap; }
+        .magazine-cover img { width: 100%; max-height: 110mm; object-fit: contain; }
+        .magazine-toc, .magazine-article { break-before: page; overflow-wrap: anywhere; }
+        .magazine-toc li { padding-bottom: 5mm; }
+        .magazine-article-nav { display: none; }
+        a { color: #145b75; }
+        figure { break-inside: avoid; margin-inline: 0; }
+        img { max-width: 100%; }
+    </style>
+</head>
+<body>
+    <partial name="~/Views/Magazines/_IssueContent.cshtml" model="Model" />
+</body>
+</html>

@@ -1,0 +1,50 @@
+@model web_robotics.Controllers.AdminAccountsController.UserRow
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Chỉnh sửa tài khoản người dùng";
+    var profile = ViewBag.Profile as UserProfile;
+}
+
+<main class="admin-main">
+    <partial name="_ManagementHeader" />
+    <section class="admin-panel editor">
+        @if (Model.PasswordResetRequested)
+        {
+            <p class="notice" role="status">Tài khoản đang yêu cầu cấp lại mật khẩu.</p>
+        }
+        <form asp-action="EditUser" asp-route-id="@Model.Id" method="post">
+            <div>
+                <label for="username">Tên đăng nhập</label>
+                <input id="username" name="username" value="@Model.Username" minlength="3" maxlength="80" required />
+            </div>
+            <div>
+                <label for="role">Vai trò</label>
+                <select id="role" name="role">
+                    <option value="User">Người dùng</option>
+                    <option value="Admin">Admin (toàn quyền quản trị)</option>
+                </select>
+            </div>
+            <fieldset>
+                <legend>Cấp lại mật khẩu</legend>
+                <p>Chỉ điền mật khẩu khi cần cấp lại. Hãy xác minh chủ tài khoản qua thông tin liên hệ đã lưu rồi gửi mật khẩu mới qua kênh riêng.</p>
+                <dl>
+                    <dt>Email liên hệ</dt>
+                    <dd>@(profile?.ContactEmail ?? "Chưa cung cấp")</dd>
+                    <dt>Số điện thoại</dt>
+                    <dd>@(profile?.Phone ?? "Chưa cung cấp")</dd>
+                </dl>
+                <div>
+                    <label for="newPassword">Mật khẩu mới</label>
+                    <input type="password" id="newPassword" name="newPassword" autocomplete="new-password" minlength="6" maxlength="128" />
+                </div>
+                <div>
+                    <label for="confirmPassword">Xác nhận mật khẩu mới</label>
+                    <input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" minlength="6" maxlength="128" />
+                </div>
+                <label><input type="checkbox" name="verifiedOwner" value="true" /> Tôi đã xác minh chủ tài khoản</label>
+            </fieldset>
+            <button class="button primary" type="submit">Lưu thay đổi</button>
+            <a class="button quiet" asp-action="Users">Quay lại danh sách</a>
+        </form>
+    </section>
+</main>

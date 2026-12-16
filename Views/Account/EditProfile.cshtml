@@ -1,3 +1,4 @@
+@using web_robotics.Data
 @model UserProfile
 @{
     Layout = "_UserAccountLayout";
@@ -5,10 +6,21 @@
 }
 <section class="card bg-dark-card rounded-4 shadow-sm p-4">
     <h2 class="h4 fw-bold border-bottom pb-3">Chỉnh sửa hồ sơ</h2>
-    <form asp-action="EditProfile" method="post" class="row g-3 mt-1">
+    @if (TempData["Success"] is string success)
+    {
+        <p class="alert alert-success" role="status">@success</p>
+    }
+    @if (User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
+    {
+        <form asp-action="GoogleLogin" method="post" class="mb-3">
+            <input type="hidden" name="returnUrl" value="@Url.Action("EditProfile")" />
+            <button class="btn btn-outline-primary">Xác thực bằng Google để đổi email hoặc số điện thoại</button>
+        </form>
+    }
+    <form asp-action="EditProfile" method="post" enctype="multipart/form-data" class="row g-3 mt-1">
         <div class="col-md-6">
             <label asp-for="DisplayName" class="form-label"></label>
-            <input asp-for="DisplayName" autocomplete="nickname" maxlength="80" class="form-control" />
+            <input asp-for="DisplayName" autocomplete="name" maxlength="80" class="form-control" />
             <span asp-validation-for="DisplayName" class="text-danger"></span>
         </div>
         <div class="col-md-6">
@@ -21,6 +33,35 @@
             <input asp-for="Phone" autocomplete="tel" maxlength="25" class="form-control" />
             <span asp-validation-for="Phone" class="text-danger"></span>
         </div>
-        <div class="d-flex gap-2"><button type="submit" class="btn btn-primary">Lưu thay đổi</button><a asp-action="UserHome" class="btn btn-outline-secondary">Hủy</a></div>
+        <div class="col-md-6">
+            <label asp-for="JobTitle" class="form-label"></label>
+            <input asp-for="JobTitle" maxlength="100" autocomplete="organization-title" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Organization" class="form-label"></label>
+            <input asp-for="Organization" maxlength="200" autocomplete="organization" class="form-control" />
+        </div>
+        <div class="col-12">
+            <label asp-for="Biography" class="form-label"></label>
+            <textarea asp-for="Biography" maxlength="2000" rows="4" class="form-control"></textarea>
+        </div>
+        <div class="col-12">
+            @if (Model.Avatar is { Length: > 0 })
+            {
+                <img src="data:@Model.AvatarType;base64,@Convert.ToBase64String(Model.Avatar)" width="80" height="80" class="rounded-circle object-fit-cover mb-2" alt="Ảnh đại diện hiện tại" />
+                <label><input type="checkbox" name="removeAvatar" value="true" /> Xóa ảnh hiện tại</label>
+            }
+            <label for="avatarFile" class="form-label d-block">Ảnh đại diện (PNG hoặc JPEG, tối đa 2 MB)</label>
+            <input id="avatarFile" name="avatarFile" type="file" accept="image/jpeg,image/png" class="form-control" />
+        </div>
+        @if (!User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
+        {
+            <div class="col-md-6">
+                <label for="currentPassword" class="form-label">Mật khẩu hiện tại khi đổi email hoặc số điện thoại</label>
+                <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" class="form-control" />
+            </div>
+        }
+        <div asp-validation-summary="All" role="alert" class="text-danger"></div>
+        <div class="d-flex gap-2"><button type="submit" class="btn btn-primary">Lưu thay đổi</button><a asp-controller="@(User.IsInRole(AdminAccount.User) ? "Account" : "Admin")" asp-action="@(User.IsInRole(AdminAccount.User) ? "UserHome" : "Index")" class="btn btn-outline-secondary">Hủy</a></div>
     </form>
 </section>

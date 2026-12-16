@@ -9,7 +9,7 @@ public static partial class MarkdownContentHelper
     [GeneratedRegex(@"^!\[(?<alt>.*)\]\((?<url>[^)\s]+)\)$")]
     private static partial Regex ImageLineRegex();
 
-    public static string RenderWithImages(string? content, bool includeImageContent = false)
+    public static string RenderWithImages(string? content, bool includeImageContent = false, string? localImageOrigin = null)
     {
         if (string.IsNullOrEmpty(content)) return string.Empty;
 
@@ -22,7 +22,8 @@ public static partial class MarkdownContentHelper
             if (match.Success && IsSafeUrl(match.Groups["url"].Value))
             {
                 var alt = WebUtility.HtmlEncode(match.Groups["alt"].Value);
-                var url = WebUtility.HtmlEncode(match.Groups["url"].Value);
+                var source = match.Groups["url"].Value;
+                var url = WebUtility.HtmlEncode(source.StartsWith('/') ? localImageOrigin + source : source);
                 sb.Append("<figure class=\"my-3 text-center\">");
                 sb.Append($"<img src=\"{url}\" alt=\"{alt}\" class=\"img-fluid rounded-4 border border-secondary shadow-sm\" style=\"max-height:460px;object-fit:contain;\" />");
                 if (!string.IsNullOrWhiteSpace(alt))

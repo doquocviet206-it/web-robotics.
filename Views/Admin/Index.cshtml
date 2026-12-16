@@ -43,6 +43,10 @@
                     <span class="nav-icon" aria-hidden="true">@entry.Icon</span>@entry.Label
                 </a>
             }
+            @if (User.Allows("articles", ContentAccess.Edit))
+            {
+                <a asp-controller="AdminMagazines" asp-action="Index">Tạp chí</a>
+            }
             @if (User.IsInRole(web_robotics.Data.AdminAccount.Administrator))
             {
                 <a asp-action="ArticleReviews">Bài viết chờ duyệt</a>
@@ -53,6 +57,7 @@
                 </details>
                 <a asp-controller="AdminSite" asp-action="Index"><span class="nav-icon" aria-hidden="true">◐</span>Giao diện web</a>
             }
+            <a asp-controller="Account" asp-action="EditProfile">Hồ sơ cá nhân</a>
             @if (!User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
             {
                 <a asp-controller="Account" asp-action="ChangePassword"><span class="nav-icon" aria-hidden="true">🔑</span>Đổi mật khẩu</a>

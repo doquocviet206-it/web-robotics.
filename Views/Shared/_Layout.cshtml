@@ -111,8 +111,12 @@
                 <button class="navbar-toggler ms-auto border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở menu điều hướng">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <a class="btn btn-outline-secondary rounded-pill d-inline-flex align-items-center px-3 order-xxl-last ms-2 text-nowrap"
+                <a class="btn btn-outline-secondary rounded-pill d-inline-flex align-items-center gap-2 px-3 order-xxl-last ms-2 text-nowrap"
                    style="min-height:44px" href="@(accountPath)">
+                    @if (signedIn)
+                    {
+                        <i class="bi bi-person-circle flex-shrink-0" aria-hidden="true"></i>
+                    }
                     <span class="text-truncate" style="max-width:min(10rem,30vw)" translate="@(signedIn ? "no" : "yes")" title="@(signedIn ? accountLabel : null)">@accountLabel</span>
                 </a>
                 
@@ -139,6 +143,11 @@
                         <li class="nav-item">
                             <a class="nav-link px-3 @(ViewContext.RouteData.Values["controller"]?.ToString() == "Knowledge" ? "active" : "")" asp-controller="Knowledge" asp-action="Index">
                                 <i class="bi bi-journal-code me-1"></i> Kiến thức
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link px-3 @(ViewContext.RouteData.Values["controller"]?.ToString() == "Magazines" ? "active" : "")" asp-controller="Magazines" asp-action="Index">
+                                <i class="bi bi-journals me-1"></i> Tạp chí
                             </a>
                         </li>
                         <li class="nav-item">

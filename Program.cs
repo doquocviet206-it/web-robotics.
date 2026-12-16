@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OAuth.Claims;
-using Microsoft.Data.Sqlite;
+
 using Microsoft.EntityFrameworkCore;
 using web_robotics.Data;
 
@@ -17,33 +17,15 @@ namespace web_robotics
 
             var adminPort = builder.Configuration.GetValue<int?>("AdminPortal:Port") ?? 5192;
             builder.Services.AddControllersWithViews();
+            builder.Services.AddSingleton<web_robotics.Services.MagazinePdf>();
             builder.Services.AddSingleton<Services.ReviewListUpdates>();
-            var adminDatabase = Path.GetFullPath(
-                builder.Configuration["AdminAuth:DatabasePath"] ?? "App_Data/admin-accounts.db",
-                builder.Environment.ContentRootPath);
-            Directory.CreateDirectory(Path.GetDirectoryName(adminDatabase)!);
-            builder.Services.AddDbContext<AdminAccountDbContext>(options => options.UseSqlite(
-                new SqliteConnectionStringBuilder { DataSource = adminDatabase }.ToString()));
+            var connection = builder.Configuration.GetConnectionString("MySqlDatabase");
+            if (string.IsNullOrWhiteSpace(connection))
+                throw new InvalidOperationException("Configure ConnectionStrings:MySqlDatabase in User Secrets or environment variables.");
+            builder.Services.AddDbContext<AdminAccountDbContext>(options => options.UseMySQL(connection));
             builder.Services.AddScoped<IPasswordHasher<AdminAccount>, PasswordHasher<AdminAccount>>();
-            if (builder.Configuration["Database:Provider"] == "MySql")
-            {
-                builder.Services.AddDbContext<MySqlRoboticsDbContext>(options => options.UseMySQL(
-                    builder.Configuration.GetConnectionString("MySqlDatabase")
-                    ?? throw new InvalidOperationException("Configure ConnectionStrings:MySqlDatabase with User Secrets.")));
-                builder.Services.AddScoped<RoboticsDbContext>(services => services.GetRequiredService<MySqlRoboticsDbContext>());
-            }
-            else
-            {
-            var connection = new SqliteConnectionStringBuilder(
-                builder.Configuration.GetConnectionString("RoboticsDatabase")
-                ?? "Data Source=App_Data/robotics.db");
-            if (connection.DataSource != ":memory:")
-            {
-                connection.DataSource = Path.GetFullPath(connection.DataSource, builder.Environment.ContentRootPath);
-                Directory.CreateDirectory(Path.GetDirectoryName(connection.DataSource)!);
-            }
-            builder.Services.AddDbContext<RoboticsDbContext>(options => options.UseSqlite(connection.ToString()));
-            }
+            builder.Services.AddDbContext<MySqlRoboticsDbContext>(options => options.UseMySQL(connection));
+            builder.Services.AddScoped<RoboticsDbContext>(services => services.GetRequiredService<MySqlRoboticsDbContext>());
             builder.Services.AddSingleton<Services.SiteSettingsService>();
             builder.Services.AddScoped<Services.RoboticsDataService>();
             builder.Services.AddScoped<Services.RoboticsAssistantService>();
@@ -62,7 +44,8 @@ namespace web_robotics
                             ? await store.Accounts.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, context.HttpContext.RequestAborted)
                             : null;
                         if (account is not { Enabled: true } || !principal!.IsInRole(account.Role) ||
-                            principal.FindFirstValue(AdminAccess.Claim) != account.ContentPermissions.ToString())
+                            principal.FindFirstValue(AdminAccess.Claim) != account.ContentPermissions.ToString() ||
+                            (principal.FindFirstValue(AdminAccess.PasswordVersionClaim) ?? "0") != account.PasswordVersion.ToString())
                         {
                             context.RejectPrincipal();
                             await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -96,7 +79,7 @@ namespace web_robotics
             {
                 DatabaseInitializer.Initialize(scope.ServiceProvider.GetRequiredService<RoboticsDbContext>());
                 var accounts = scope.ServiceProvider.GetRequiredService<AdminAccountDbContext>();
-                accounts.EnsureAccountSchema();
+
                 using var setup = accounts.Database.BeginTransaction();
                 if (!accounts.Accounts.Any())
                 {
@@ -166,8 +149,8 @@ namespace web_robotics
                         context.Response.Redirect("/quan-tri-noi-bo");
                         return;
                     }
-                    var adminAccountAction = controller == "Account" && action is "Login" or "Logout" or "AccessDenied" or "ChangePassword";
-                    if (!adminAccountAction && controller is not ("Admin" or "AdminAccounts" or "AdminSite"))
+                    var adminAccountAction = controller == "Account" && action is "Login" or "Logout" or "AccessDenied" or "ChangePassword" or "EditProfile";
+                    if (!adminAccountAction && controller is not ("Admin" or "AdminAccounts" or "AdminSite" or "AdminMagazines"))
                     {
                         context.Response.StatusCode = StatusCodes.Status404NotFound;
                         return;
@@ -178,11 +161,11 @@ namespace web_robotics
                         return;
                     }
                 }
-                else if (controller is "Admin" or "AdminAccounts" or "AdminSite")
+                else if (controller is "Admin" or "AdminAccounts" or "AdminSite" or "AdminMagazines")
                 {
                     var communityAction = action is "Index" or "SaveArticle" or "UploadImages" or "ImportWord";
-                    if (controller != "Admin" || !(context.User.IsInRole(AdminAccount.Editor) ||
-                        (context.User.IsInRole(AdminAccount.User) && communityAction)))
+                    var editorAction = controller is "Admin" or "AdminMagazines" && context.User.IsInRole(AdminAccount.Editor);
+                    if (!editorAction && !(controller == "Admin" && context.User.IsInRole(AdminAccount.User) && communityAction))
                     {
                         context.Response.StatusCode = StatusCodes.Status404NotFound;
                         return;

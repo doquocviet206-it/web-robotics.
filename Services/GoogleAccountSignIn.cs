@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using web_robotics.Data;
+using web_robotics.Models;
 
 namespace web_robotics.Services;
 
@@ -43,8 +44,18 @@ internal static class GoogleAccountSignIn
 
         account.Username = email;
         await db.SaveChangesAsync(cancellation);
+        if (!await db.Profiles.AnyAsync(profile => profile.AccountId == account.Id, cancellation))
+        {
+            db.Profiles.Add(new UserProfile
+            {
+                AccountId = account.Id,
+                ContactEmail = email
+            });
+            await db.SaveChangesAsync(cancellation);
+        }
         await transaction.CommitAsync(cancellation);
         context.Principal = AdminAccess.CreatePrincipal(account);
+        ((ClaimsIdentity)context.Principal.Identity!).AddClaim(new Claim("robolab:google-auth-time", DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString()));
     }
 
     private static void Reject(TicketReceivedContext context)

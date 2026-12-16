@@ -36,7 +36,7 @@ namespace web_robotics.Models
         public List<string> KeyFeatures { get; set; } = new();
     }
 
-    public class ProjectComment
+    public class ProjectComment : IDiscussionComment
     {
         public int Id { get; set; }
         public int ProjectId { get; set; }

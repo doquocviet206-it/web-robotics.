@@ -1,0 +1,99 @@
+@using web_robotics.Data
+@model MagazineEdit
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = Model.Id == 0 ? "Tạo số tạp chí" : "Biên tập số tạp chí";
+    var canPublish = User.Allows("articles", ContentAccess.PublishArticles);
+    var selected = Model.ArticleIds.ToHashSet();
+    var choices = Model.Choices.ToDictionary(x => x.Id);
+}
+@section Scripts {
+    <link rel="stylesheet" href="~/css/magazines.css" asp-append-version="true" />
+    <script src="~/js/magazines.js" asp-append-version="true" defer></script>
+}
+<main class="admin-main">
+    <header class="admin-header">
+        <div>
+            <a asp-action="Index">← Quản lý tạp chí</a>
+            <h1>@ViewData["Title"]</h1>
+            <p>@(Model.IsPublished ? "Đã xuất bản" : "Bản nháp")</p>
+        </div>
+        @if (Model.Id != 0)
+        {
+            <a class="button" asp-action="Preview" asp-route-id="@Model.Id">Xem bản đã lưu</a>
+        }
+    </header>
+    @if (Model.IsPublished && !canPublish)
+    {
+        <p>Chỉ người có quyền xuất bản mới có thể cập nhật số này.</p>
+    }
+    else
+    {
+        <form class="magazine-form" asp-action="Edit" asp-route-id="@(Model.Id == 0 ? (int?)null : Model.Id)" method="post" enctype="multipart/form-data">
+            <input asp-for="Id" type="hidden" />
+            <input asp-for="Version" type="hidden" />
+            <div asp-validation-summary="All" role="alert"></div>
+            <div class="magazine-fields">
+                <label>Tên tạp chí <input asp-for="Name" required maxlength="200" /></label>
+                <label>Số phát hành <input asp-for="Number" type="number" min="1" required /></label>
+                <label>Chủ đề <input asp-for="Topic" required maxlength="200" /></label>
+                <label>Ngày phát hành <input asp-for="ReleaseDate" type="date" required /></label>
+                <label>Người biên tập <input asp-for="Editor" required maxlength="150" /></label>
+                <label>Ảnh bìa <input asp-for="Cover" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+            </div>
+            @if (Model.HasCover)
+            {
+                <label><input asp-for="RemoveCover" /> Xóa ảnh bìa hiện tại</label>
+            }
+            <label>Giới thiệu <textarea asp-for="Introduction" rows="5" maxlength="10000" required></textarea></label>
+            <fieldset data-magazine-picker>
+                <legend>Bài viết đã phê duyệt</legend>
+                <label for="available-articles">Chọn một hoặc nhiều bài viết</label>
+                <select id="available-articles" multiple size="7" data-available>
+                    @foreach (var article in Model.Choices)
+                    {
+                        <option value="@article.Id" hidden="@selected.Contains(article.Id)" disabled="@selected.Contains(article.Id)">@article.Title · @article.Category</option>
+                    }
+                </select>
+                <button type="button" class="button" data-add>Thêm bài đã chọn</button>
+                <h2>Thứ tự trong mục lục</h2>
+                <p>Kéo thả bài viết hoặc dùng nút Lên và Xuống.</p>
+                <ol class="magazine-order" data-order>
+                    @foreach (var articleId in Model.ArticleIds.Distinct().Where(choices.ContainsKey))
+                    {
+                        <li draggable="true" data-article="@articleId">
+                            <input type="hidden" name="ArticleIds" value="@articleId" />
+                            <span>@choices[articleId].Title · @choices[articleId].Category</span>
+                            <button type="button" data-move="up">Lên</button>
+                            <button type="button" data-move="down">Xuống</button>
+                            <button type="button" data-remove>Xóa</button>
+                        </li>
+                    }
+                </ol>
+                <p class="magazine-sr-only" data-order-status aria-live="polite"></p>
+                <template data-entry>
+                    <li draggable="true">
+                        <input type="hidden" name="ArticleIds" />
+                        <span></span>
+                        <button type="button" data-move="up">Lên</button>
+                        <button type="button" data-move="down">Xuống</button>
+                        <button type="button" data-remove>Xóa</button>
+                    </li>
+                </template>
+            </fieldset>
+            <div class="magazine-actions">
+                <button class="button primary" name="intent" value="save">@(Model.IsPublished ? "Lưu cập nhật" : "Lưu bản nháp")</button>
+                @if (!Model.IsPublished)
+                {
+                    <button class="button" name="intent" value="preview">Lưu và xem trước</button>
+                }
+                @if (canPublish)
+                {
+                    <button class="button" name="intent" value="@(Model.IsPublished ? "draft" : "publish")">
+                        @(Model.IsPublished ? "Chuyển về bản nháp" : "Xuất bản")
+                    </button>
+                }
+            </div>
+        </form>
+    }
+</main>

@@ -11,6 +11,10 @@ public class RoboticsDbContext(DbContextOptions options) : DbContext(options)
     public DbSet<ProjectDraft> ProjectDrafts => Set<ProjectDraft>();
     public DbSet<ResearchPublication> Publications => Set<ResearchPublication>();
     public DbSet<KnowledgeArticle> Articles => Set<KnowledgeArticle>();
+    public DbSet<ArticleComment> ArticleComments => Set<ArticleComment>();
+    public DbSet<MagazineIssue> MagazineIssues => Set<MagazineIssue>();
+    public DbSet<MagazineEntry> MagazineEntries => Set<MagazineEntry>();
+    public DbSet<MagazineCover> MagazineCovers => Set<MagazineCover>();
     public DbSet<LabDocGuide> Documents => Set<LabDocGuide>();
     public DbSet<DatabaseSeedState> SeedHistory => Set<DatabaseSeedState>();
 
@@ -27,9 +31,22 @@ public class RoboticsDbContext(DbContextOptions options) : DbContext(options)
         modelBuilder.Entity<ProjectComment>().HasIndex(x => new { x.ProjectId, x.CreatedAtUtc });
         modelBuilder.Entity<ProjectComment>().HasIndex(x => x.ParentCommentId);
         modelBuilder.Entity<KnowledgeArticle>().HasIndex(x => x.Slug).IsUnique();
+        modelBuilder.Entity<MagazineIssue>().Property(x => x.Version).IsConcurrencyToken();
+        modelBuilder.Entity<MagazineIssue>().HasIndex(x => new { x.IsPublished, x.ReleaseDate });
+        modelBuilder.Entity<MagazineEntry>().HasKey(x => new { x.MagazineIssueId, x.ArticleId });
+        modelBuilder.Entity<MagazineEntry>().HasOne<KnowledgeArticle>().WithMany()
+            .HasForeignKey(x => x.ArticleId);
+        modelBuilder.Entity<MagazineCover>().HasKey(x => x.MagazineIssueId);
+        modelBuilder.Entity<MagazineIssue>().HasOne(x => x.Cover).WithOne()
+            .HasForeignKey<MagazineCover>(x => x.MagazineIssueId);
         modelBuilder.Entity<KnowledgeArticle>().HasQueryFilter(x => x.ReviewStatus == ArticleReviewStatus.Published);
         modelBuilder.Entity<KnowledgeArticle>().HasIndex(x => new { x.ReviewStatus, x.Id });
         modelBuilder.Entity<KnowledgeArticle>().HasIndex(x => new { x.SubmittedById, x.Id });
+        modelBuilder.Entity<ArticleComment>().HasOne<KnowledgeArticle>().WithMany()
+            .HasForeignKey(x => x.ArticleId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ArticleComment>().HasOne<ArticleComment>().WithMany()
+            .HasForeignKey(x => x.ParentCommentId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ArticleComment>().HasIndex(x => new { x.ArticleId, x.CreatedAtUtc });
         modelBuilder.Entity<ResearchPublication>().HasIndex(x => x.Year);
         modelBuilder.Entity<ProjectItem>().HasIndex(x => x.Category);
         modelBuilder.Entity<KnowledgeArticle>().HasIndex(x => x.Category);

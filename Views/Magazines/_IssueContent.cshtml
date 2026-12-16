@@ -1,0 +1,49 @@
+@using web_robotics.Services
+@model MagazineReading
+<header class="magazine-cover">
+    @if (Model.CoverUrl is not null)
+    {
+        <img src="@Model.CoverUrl" alt="Bìa @Model.Issue.Name" />
+    }
+    <div>
+        <p>Số @Model.Issue.Number · @Model.Issue.ReleaseDate.ToString("dd/MM/yyyy")</p>
+        <h1>@Model.Issue.Name</h1>
+        <p class="magazine-topic">@Model.Issue.Topic</p>
+        <p>Biên tập: @Model.Issue.Editor</p>
+        <p class="magazine-intro">@Model.Issue.Introduction</p>
+    </div>
+</header>
+<nav id="muc-luc" class="magazine-toc" aria-label="Mục lục">
+    <h2>Mục lục</h2>
+    @if (Model.Articles.Count == 0)
+    {
+        <p>Chưa có bài viết trong số này.</p>
+    }
+    <ol>
+        @foreach (var article in Model.Articles)
+        {
+            <li><a href="#bai-@article.Id">@article.Title</a></li>
+        }
+    </ol>
+</nav>
+@for (var index = 0; index < Model.Articles.Count; index++)
+{
+    var article = Model.Articles[index];
+    <article id="bai-@article.Id" class="magazine-article">
+        <h2>@article.Title</h2>
+        <p>@article.Author · @article.Category</p>
+        <p><strong>@article.Summary</strong></p>
+        <div class="magazine-article-content">@Html.Raw(MarkdownContentHelper.RenderWithImages(article.ContentMarkdown, includeImageContent: true, localImageOrigin: ViewData["MagazineImageOrigin"] as string))</div>
+        <nav class="magazine-article-nav" aria-label="Điều hướng bài viết">
+            @if (index > 0)
+            {
+                <a href="#bai-@Model.Articles[index - 1].Id">← Bài trước</a>
+            }
+            <a href="#muc-luc">Mục lục</a>
+            @if (index + 1 < Model.Articles.Count)
+            {
+                <a href="#bai-@Model.Articles[index + 1].Id">Bài tiếp theo →</a>
+            }
+        </nav>
+    </article>
+}

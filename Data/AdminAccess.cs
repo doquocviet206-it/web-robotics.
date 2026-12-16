@@ -19,6 +19,7 @@ public static class AdminAccess
     public const string Claim = "robolab:content-access";
     public const int All = 4095;
     public const string LoginProviderClaim = "robolab:login";
+    public const string PasswordVersionClaim = "robolab:password-version";
 
     public static ClaimsPrincipal CreatePrincipal(AdminAccount account) =>
         new(new ClaimsIdentity(new Claim[]
@@ -27,6 +28,7 @@ public static class AdminAccess
             new(ClaimTypes.Name, account.Username),
             new(ClaimTypes.Role, account.Role),
             new(Claim, account.ContentPermissions.ToString()),
+            new(PasswordVersionClaim, account.PasswordVersion.ToString()),
             new(LoginProviderClaim, account.GoogleSubject == null ? "password" : "google")
         }, CookieAuthenticationDefaults.AuthenticationScheme));
 

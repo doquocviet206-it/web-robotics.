@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.Sqlite;
+using MySql.Data.MySqlClient;
 using Microsoft.EntityFrameworkCore;
 using web_robotics.Data;
 using web_robotics.Models;
@@ -17,6 +17,10 @@ namespace web_robotics.Controllers;
 [Route("tai-khoan")]
 public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAccount> hasher, IConfiguration configuration) : Controller
 {
+    internal static bool IsValidUserName(string? username) =>
+        username is { Length: >= 3 and <= 80 } &&
+        username.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
+
     private static string? NormalizeContact(string? value)
     {
         var raw = value?.Trim();
@@ -99,8 +103,10 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
 
             if (result == PasswordVerificationResult.SuccessRehashNeeded)
             {
-                account.PasswordHash = hasher.HashPassword(account, password);
-                await db.SaveChangesAsync(HttpContext.RequestAborted);
+                var hash = hasher.HashPassword(account, password);
+                var updated = await db.Accounts.Where(a => a.Id == account.Id && a.PasswordHash == account.PasswordHash)
+                    .ExecuteUpdateAsync(s => s.SetProperty(a => a.PasswordHash, hash), HttpContext.RequestAborted);
+                if (updated == 0) return LoginFailed(returnUrl);
             }
 
             await HttpContext.SignInAsync(
@@ -137,6 +143,38 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
         return View(nameof(Login));
     }
 
+    [HttpGet("quen-mat-khau")]
+    public IActionResult ForgotPassword() => View();
+
+    [HttpPost("quen-mat-khau")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ForgotPassword(string? username, string? contact)
+    {
+        username = username?.Trim();
+        contact = NormalizeContact(contact);
+        if (!IsValidUserName(username) || contact == null)
+        {
+            ViewBag.Error = "Hãy nhập tên đăng nhập và email hoặc số điện thoại hợp lệ.";
+            return View();
+        }
+
+        var normalizedUsername = AdminAccount.Normalize(username!);
+        var cancellation = HttpContext.RequestAborted;
+        var eligible = db.Accounts.Where(a => a.NormalizedUsername == normalizedUsername && a.Role == AdminAccount.User &&
+            a.GoogleSubject == null && a.Enabled && !a.PasswordResetRequested);
+        var profile = await db.Profiles.AsNoTracking()
+            .SingleOrDefaultAsync(p => eligible.Any(a => a.Id == p.AccountId), cancellation);
+        if (profile != null && (string.Equals(NormalizeContact(profile.ContactEmail), contact, StringComparison.OrdinalIgnoreCase)
+            || NormalizeContact(profile.Phone) == contact))
+        {
+            await eligible.Where(a => a.Id == profile.AccountId &&
+                    db.Profiles.Any(p => p.AccountId == a.Id && p.ContactEmail == profile.ContactEmail && p.Phone == profile.Phone))
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.PasswordResetRequested, true), cancellation);
+        }
+        TempData["PasswordRequest"] = "Nếu thông tin khớp với tài khoản, yêu cầu đã được chuyển đến quản trị viên để xác minh.";
+        return RedirectToAction(nameof(ForgotPassword));
+    }
+
     [HttpGet("dang-ky")]
     public IActionResult Register(string? returnUrl = null)
     {
@@ -158,8 +196,7 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
         ViewBag.Username = username;
         ViewBag.Contact = contact;
         ViewBag.ReturnUrl = returnUrl;
-        if (username is not { Length: >= 3 and <= 80 } ||
-            !username.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-'))
+        if (!IsValidUserName(username))
         {
             ViewBag.Error = "Tên đăng nhập phải có 3–80 ký tự, gồm chữ cái không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.";
             return View();
@@ -178,8 +215,8 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
         }
         var account = new AdminAccount
         {
-            Username = username,
-            NormalizedUsername = AdminAccount.Normalize(username),
+            Username = username!,
+            NormalizedUsername = AdminAccount.Normalize(username!),
             Role = AdminAccount.User,
             ContentPermissions = 0
         };
@@ -198,7 +235,7 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
             await db.SaveChangesAsync(HttpContext.RequestAborted);
             await transaction.CommitAsync(HttpContext.RequestAborted);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
+        catch (DbUpdateException exception) when (exception.InnerException is MySqlException { Number: 1062 })
         {
             ViewBag.Error = "Tên đăng nhập đã được sử dụng.";
             return View();
@@ -238,35 +275,98 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
             .Where(x => x.SubmittedById == userId).OrderByDescending(x => x.Id).Take(AdminIndexModel.PageSize)
             .Select(x => new ArticleReviewRow(x.Id, x.Title, x.Author, x.Category, x.Slug, x.ReviewStatus))
             .ToListAsync(HttpContext.RequestAborted);
-        ViewBag.Profile = await db.Profiles.AsNoTracking().SingleOrDefaultAsync(p => p.AccountId == userId, HttpContext.RequestAborted);
+        var profile = await db.Profiles.AsNoTracking().SingleOrDefaultAsync(p => p.AccountId == userId, HttpContext.RequestAborted) ?? new UserProfile();
+        profile.JobTitle = await db.Accounts.Where(a => a.Id == userId).Select(a => a.JobTitle).SingleAsync(HttpContext.RequestAborted);
+        ViewBag.Profile = profile;
         return View(articles);
     }
 
-    [Authorize(Roles = AdminAccount.User)]
+    [Authorize(Roles = AdminAccount.ContentRoles)]
     [HttpGet("ho-so/chinh-sua")]
     public async Task<IActionResult> EditProfile()
     {
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return Forbid();
-        return View(await db.Profiles.FindAsync(id) ?? new UserProfile());
+        var profile = await db.Profiles.FindAsync(id) ?? new UserProfile();
+        profile.JobTitle = await db.Accounts.Where(a => a.Id == id).Select(a => a.JobTitle).SingleAsync();
+        return View(profile);
     }
 
-    [Authorize(Roles = AdminAccount.User)]
+    [Authorize(Roles = AdminAccount.ContentRoles)]
     [HttpPost("ho-so/chinh-sua")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EditProfile([Bind("DisplayName,ContactEmail,Phone")] UserProfile input)
+    [RequestSizeLimit(4 * 1024 * 1024)]
+    public async Task<IActionResult> EditProfile([Bind("DisplayName,ContactEmail,Phone,JobTitle,Organization,Biography")] UserProfile input,
+        IFormFile? avatarFile, string? currentPassword, bool removeAvatar)
     {
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return Forbid();
-        if (!ModelState.IsValid) return View(input);
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO Profiles (AccountId, DisplayName, ContactEmail, Phone)
-            VALUES ({id}, {input.DisplayName?.Trim()}, {input.ContactEmail?.Trim()}, {input.Phone?.Trim()})
-            ON CONFLICT(AccountId) DO UPDATE SET DisplayName = excluded.DisplayName,
-                ContactEmail = excluded.ContactEmail, Phone = excluded.Phone
-            """, HttpContext.RequestAborted);
-        TempData["Success"] = "Đã lưu thông tin hồ sơ.";
-        return RedirectToAction(nameof(UserHome));
-    }
+        var ct = HttpContext.RequestAborted;
+        var account = await db.Accounts.SingleAsync(a => a.Id == id, ct);
+        var profile = await db.Profiles.FindAsync(id);
+        input.Avatar = profile?.Avatar;
+        input.AvatarType = profile?.AvatarType;
+        var email = input.ContactEmail?.Trim();
+        var phone = input.Phone?.Trim();
+        if (phone != null && NormalizeContact(phone) is null)
+            ModelState.AddModelError(nameof(input.Phone), "Nhập số điện thoại Việt Nam hoặc số có mã quốc gia.");
+        if (email != null && NormalizeContact(email) != email)
+            ModelState.AddModelError(nameof(input.ContactEmail), "Địa chỉ email chưa hợp lệ.");
+        if (email != profile?.ContactEmail || phone != profile?.Phone)
+        {
+            if (account.GoogleSubject == null)
+            {
+                if (string.IsNullOrEmpty(currentPassword) || hasher.VerifyHashedPassword(account, account.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
+                    ModelState.AddModelError("", "Cần nhập đúng mật khẩu hiện tại để đổi email hoặc số điện thoại.");
+            }
+            else if (!long.TryParse(User.FindFirstValue("robolab:google-auth-time"), out var timestamp)
+                || DateTimeOffset.UtcNow.ToUnixTimeSeconds() - timestamp > 300)
+                ModelState.AddModelError("", "Hãy xác thực lại bằng Google trước khi đổi thông tin liên hệ.");
+        }
+        if (avatarFile != null)
+        {
+            if (avatarFile.Length is > 0 and <= 2 * 1024 * 1024)
+            {
+                using var buffer = new MemoryStream();
+                await avatarFile.CopyToAsync(buffer, ct);
+                var bytes = buffer.ToArray();
+                var type = bytes.AsSpan().StartsWith(new byte[]{137,80,78,71,13,10,26,10}) ? "image/png"
+                    : bytes.AsSpan().StartsWith(new byte[]{255,216,255}) ? "image/jpeg" : null;
+                if (type != null) { input.Avatar = bytes; input.AvatarType = type; }
+                else ModelState.AddModelError("", "Ảnh đại diện phải là tệp PNG hoặc JPEG.");
+            }
+            else ModelState.AddModelError("", "Ảnh đại diện tối đa 2 MB.");
+        }
+        else if (removeAvatar) { input.Avatar = null; input.AvatarType = null; }
 
+        if (ModelState.IsValid)
+        {
+            if (profile == null) { profile = new UserProfile { AccountId = id }; db.Profiles.Add(profile); }
+            profile.DisplayName = input.DisplayName?.Trim();
+            profile.ContactEmail = email;
+            profile.Phone = phone;
+            profile.Organization = input.Organization?.Trim();
+            profile.Biography = input.Biography?.Trim();
+            profile.Avatar = input.Avatar;
+            profile.AvatarType = input.AvatarType;
+            account.JobTitle = input.JobTitle?.Trim() ?? "";
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                TempData["Success"] = "Đã lưu thông tin hồ sơ.";
+                return RedirectToAction(nameof(EditProfile));
+            }
+            catch (DbUpdateException)
+            {
+                ModelState.AddModelError("", "Chưa lưu được hồ sơ. Vui lòng thử lại.");
+            }
+        }
+        if (avatarFile != null || removeAvatar)
+        {
+            var saved = await db.Profiles.AsNoTracking().SingleOrDefaultAsync(p => p.AccountId == id, ct);
+            input.Avatar = saved?.Avatar;
+            input.AvatarType = saved?.AvatarType;
+        }
+        return View(input);
+    }
     [HttpPost("dang-xuat")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
@@ -325,8 +425,12 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
             return View();
         }
 
-        account.PasswordHash = hasher.HashPassword(account, newPassword);
-        await db.SaveChangesAsync(cancellation);
+        var hash = hasher.HashPassword(account, newPassword);
+        var updated = await db.Accounts.Where(a => a.Id == account.Id && a.Enabled && a.PasswordHash == account.PasswordHash)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.PasswordHash, hash)
+                .SetProperty(a => a.PasswordResetRequested, false), cancellation);
+        if (updated == 0)
+            return RedirectToAction(nameof(Login));
         ViewBag.Success = "Đã đổi mật khẩu thành công.";
         return View();
     }

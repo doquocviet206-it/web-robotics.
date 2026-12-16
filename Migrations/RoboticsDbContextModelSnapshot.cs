@@ -28,6 +28,45 @@ namespace web_robotics.Migrations
                     b.ToTable("SeedHistory");
                 });
 
+            modelBuilder.Entity("web_robotics.Models.ArticleComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AuthorAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AuthorRole")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ParentCommentId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentCommentId");
+
+                    b.HasIndex("ArticleId", "CreatedAtUtc");
+
+                    b.ToTable("ArticleComments");
+                });
+
             modelBuilder.Entity("web_robotics.Models.KnowledgeArticle", b =>
                 {
                     b.Property<int>("Id")
@@ -175,6 +214,89 @@ namespace web_robotics.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Members");
+                });
+
+            modelBuilder.Entity("web_robotics.Models.MagazineCover", b =>
+                {
+                    b.Property<int>("MagazineIssueId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("MagazineIssueId");
+
+                    b.ToTable("MagazineCovers");
+                });
+
+            modelBuilder.Entity("web_robotics.Models.MagazineEntry", b =>
+                {
+                    b.Property<int>("MagazineIssueId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("MagazineIssueId", "ArticleId");
+
+                    b.HasIndex("ArticleId");
+
+                    b.ToTable("MagazineEntries");
+                });
+
+            modelBuilder.Entity("web_robotics.Models.MagazineIssue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Editor")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Introduction")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("ReleaseDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsPublished", "ReleaseDate");
+
+                    b.ToTable("MagazineIssues");
                 });
 
             modelBuilder.Entity("web_robotics.Models.ProjectComment", b =>
@@ -369,6 +491,44 @@ namespace web_robotics.Migrations
                     b.ToTable("Publications");
                 });
 
+            modelBuilder.Entity("web_robotics.Models.ArticleComment", b =>
+                {
+                    b.HasOne("web_robotics.Models.KnowledgeArticle", null)
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("web_robotics.Models.ArticleComment", null)
+                        .WithMany()
+                        .HasForeignKey("ParentCommentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("web_robotics.Models.MagazineCover", b =>
+                {
+                    b.HasOne("web_robotics.Models.MagazineIssue", null)
+                        .WithOne("Cover")
+                        .HasForeignKey("web_robotics.Models.MagazineCover", "MagazineIssueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("web_robotics.Models.MagazineEntry", b =>
+                {
+                    b.HasOne("web_robotics.Models.KnowledgeArticle", null)
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("web_robotics.Models.MagazineIssue", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("MagazineIssueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("web_robotics.Models.ProjectComment", b =>
                 {
                     b.HasOne("web_robotics.Models.ProjectComment", null)
@@ -389,6 +549,13 @@ namespace web_robotics.Migrations
                         .WithOne()
                         .HasForeignKey("web_robotics.Models.ProjectDraft", "ProjectId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("web_robotics.Models.MagazineIssue", b =>
+                {
+                    b.Navigation("Cover");
+
+                    b.Navigation("Entries");
                 });
 #pragma warning restore 612, 618
         }

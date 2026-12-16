@@ -38,6 +38,7 @@
             @if (!adminPortal)
             {
                 <a class="button" asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl">Đăng ký tài khoản</a>
+                <a class="button quiet" asp-action="ForgotPassword">Quên mật khẩu?</a>
             }
             <a class="button quiet" href="@publicSite">← Về trang chủ</a>
         </div>

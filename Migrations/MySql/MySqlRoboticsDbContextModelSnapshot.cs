@@ -19,6 +19,63 @@ namespace web_robotics.Migrations.MySql
                 .HasAnnotation("ProductVersion", "10.0.12")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
+            modelBuilder.Entity("web_robotics.Data.AdminAccount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("ContentPermissions")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("GoogleSubject")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("JobTitle")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int?>("ManagingAdminId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NormalizedUsername")
+                        .IsRequired()
+                        .HasMaxLength(191)
+                        .HasColumnType("varchar(191)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<bool>("PasswordResetRequested")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("PasswordVersion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GoogleSubject")
+                        .IsUnique();
+
+                    b.HasIndex("NormalizedUsername")
+                        .IsUnique();
+
+                    b.ToTable("tai_khoan", (string)null);
+                });
+
             modelBuilder.Entity("web_robotics.Data.DatabaseSeedState", b =>
                 {
                     b.Property<int>("Id")
@@ -27,7 +84,46 @@ namespace web_robotics.Migrations.MySql
 
                     b.HasKey("Id");
 
-                    b.ToTable("SeedHistory");
+                    b.ToTable("lich_su_khoi_tao", (string)null);
+                });
+
+            modelBuilder.Entity("web_robotics.Models.ArticleComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AuthorAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("AuthorRole")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("ParentCommentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentCommentId");
+
+                    b.HasIndex("ArticleId", "CreatedAtUtc");
+
+                    b.ToTable("binh_luan_bai_viet", (string)null);
                 });
 
             modelBuilder.Entity("web_robotics.Models.KnowledgeArticle", b =>
@@ -94,7 +190,7 @@ namespace web_robotics.Migrations.MySql
 
                     b.HasIndex("SubmittedById", "Id");
 
-                    b.ToTable("Articles");
+                    b.ToTable("bai_viet", (string)null);
                 });
 
             modelBuilder.Entity("web_robotics.Models.LabDocGuide", b =>
@@ -136,7 +232,7 @@ namespace web_robotics.Migrations.MySql
 
                     b.HasIndex("Category");
 
-                    b.ToTable("Documents");
+                    b.ToTable("tai_lieu", (string)null);
                 });
 
             modelBuilder.Entity("web_robotics.Models.LabMember", b =>
@@ -179,7 +275,90 @@ namespace web_robotics.Migrations.MySql
 
                     b.HasKey("Id");
 
-                    b.ToTable("Members");
+                    b.ToTable("thanh_vien", (string)null);
+                });
+
+            modelBuilder.Entity("web_robotics.Models.MagazineCover", b =>
+                {
+                    b.Property<int>("MagazineIssueId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("longblob");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("longtext");
+
+                    b.HasKey("MagazineIssueId");
+
+                    b.ToTable("anh_bia_tap_chi", (string)null);
+                });
+
+            modelBuilder.Entity("web_robotics.Models.MagazineEntry", b =>
+                {
+                    b.Property<int>("MagazineIssueId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.HasKey("MagazineIssueId", "ArticleId");
+
+                    b.HasIndex("ArticleId");
+
+                    b.ToTable("bai_viet_trong_so", (string)null);
+                });
+
+            modelBuilder.Entity("web_robotics.Models.MagazineIssue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("Editor")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Introduction")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("longtext");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("ReleaseDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("longtext");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsPublished", "ReleaseDate");
+
+                    b.ToTable("so_tap_chi", (string)null);
                 });
 
             modelBuilder.Entity("web_robotics.Models.ProjectComment", b =>
@@ -218,7 +397,7 @@ namespace web_robotics.Migrations.MySql
 
                     b.HasIndex("ProjectId", "CreatedAtUtc");
 
-                    b.ToTable("ProjectComments");
+                    b.ToTable("binh_luan_du_an", (string)null);
                 });
 
             modelBuilder.Entity("web_robotics.Models.ProjectDraft", b =>
@@ -250,7 +429,7 @@ namespace web_robotics.Migrations.MySql
                     b.HasIndex("ProjectId")
                         .IsUnique();
 
-                    b.ToTable("ProjectDrafts");
+                    b.ToTable("ban_nhap_du_an", (string)null);
                 });
 
             modelBuilder.Entity("web_robotics.Models.ProjectItem", b =>
@@ -325,7 +504,7 @@ namespace web_robotics.Migrations.MySql
                     b.HasIndex("Slug")
                         .IsUnique();
 
-                    b.ToTable("Projects");
+                    b.ToTable("du_an", (string)null);
                 });
 
             modelBuilder.Entity("web_robotics.Models.ResearchPublication", b =>
@@ -373,7 +552,82 @@ namespace web_robotics.Migrations.MySql
 
                     b.HasIndex("Year");
 
-                    b.ToTable("Publications");
+                    b.ToTable("cong_bo_khoa_hoc", (string)null);
+                });
+
+            modelBuilder.Entity("web_robotics.Models.UserProfile", b =>
+                {
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Avatar")
+                        .HasColumnType("longblob");
+
+                    b.Property<string>("AvatarType")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Biography")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<string>("ContactEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("varchar(254)");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<string>("Organization")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(25)
+                        .HasColumnType("varchar(25)");
+
+                    b.HasKey("AccountId");
+
+                    b.ToTable("ho_so_nguoi_dung", (string)null);
+                });
+
+            modelBuilder.Entity("web_robotics.Models.ArticleComment", b =>
+                {
+                    b.HasOne("web_robotics.Models.KnowledgeArticle", null)
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("web_robotics.Models.ArticleComment", null)
+                        .WithMany()
+                        .HasForeignKey("ParentCommentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("web_robotics.Models.MagazineCover", b =>
+                {
+                    b.HasOne("web_robotics.Models.MagazineIssue", null)
+                        .WithOne("Cover")
+                        .HasForeignKey("web_robotics.Models.MagazineCover", "MagazineIssueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("web_robotics.Models.MagazineEntry", b =>
+                {
+                    b.HasOne("web_robotics.Models.KnowledgeArticle", null)
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("web_robotics.Models.MagazineIssue", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("MagazineIssueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("web_robotics.Models.ProjectComment", b =>
@@ -396,6 +650,22 @@ namespace web_robotics.Migrations.MySql
                         .WithOne()
                         .HasForeignKey("web_robotics.Models.ProjectDraft", "ProjectId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("web_robotics.Models.UserProfile", b =>
+                {
+                    b.HasOne("web_robotics.Data.AdminAccount", null)
+                        .WithOne()
+                        .HasForeignKey("web_robotics.Models.UserProfile", "AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("web_robotics.Models.MagazineIssue", b =>
+                {
+                    b.Navigation("Cover");
+
+                    b.Navigation("Entries");
                 });
 #pragma warning restore 612, 618
         }

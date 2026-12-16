@@ -96,7 +96,9 @@ if (editor) {
         let textBuf = [];
         const flushText = () => {
             if (textBuf.length) {
-                blocks.push({ type: 'text', value: textBuf.join('\n') });
+                for (const value of textBuf.join('\n').split(/\n[ \t]*\n(?:[ \t]*\n)*/)) {
+                    if (value.trim()) blocks.push({ type: 'text', value });
+                }
                 textBuf = [];
             }
         };
@@ -119,8 +121,11 @@ if (editor) {
     }
 
     function serializeBlocks(blocks) {
-        return blocks.map(block => {
-            if (block.type === 'text') return block.value;
+        return blocks.map((block, index) => {
+            if (block.type === 'text') {
+                const separator = blocks[index - 1]?.type === 'text' ? '\n' : '';
+                return separator + block.value;
+            }
             const image = `![${block.alt}](${block.url})`;
             return block.content ? image + '\n> ' + block.content.replaceAll('\n', '\n> ') : image;
         }).join('\n');
@@ -155,9 +160,10 @@ if (editor) {
 
     if (coverWrap && coverField && bodyField) chooseReviewCover = promoteImage;
 
-    function renderReviewBlocks(focusImageIndex) {
+    function renderReviewBlocks(focusIndex, addText = false) {
         if (!reviewBlocksEl || !bodyField) return;
         const blocks = parseBlocks(bodyField.value);
+        if (addText) blocks.push({ type: 'text', value: '' });
         reviewBlocksEl.innerHTML = '';
         let dropTarget;
 
@@ -166,19 +172,18 @@ if (editor) {
             dropTarget = null;
         }
 
-        function moveImage(from, to, restoreFocus = false) {
+        function moveBlock(from, to, restoreFocus = false) {
             if (from === to) return;
-            const [image] = blocks.splice(from, 1);
-            blocks.splice(to, 0, image);
+            const [block] = blocks.splice(from, 1);
+            blocks.splice(to, 0, block);
             bodyField.value = serializeBlocks(blocks);
-            const imageIndex = restoreFocus ? blocks.slice(0, to).filter(b => b.type === 'image').length : undefined;
-            renderReviewBlocks(imageIndex);
+            renderReviewBlocks(restoreFocus ? to : undefined);
         }
 
-        function startImageDrag(event, index, card) {
+        function startBlockDrag(event, index, card, image) {
             if (event.button !== 0 || !event.isPrimary) return;
             event.preventDefault();
-            const image = event.currentTarget;
+            const handle = event.currentTarget;
             const pointerId = event.pointerId;
             const listeners = new AbortController();
             const { signal } = listeners;
@@ -195,34 +200,22 @@ if (editor) {
             const rows = Array.from(reviewBlocksEl.children);
             const scrollsWithinPanel = getComputedStyle(reviewPanel).overflowY === 'auto';
 
-            image.setPointerCapture(pointerId);
+            handle.setPointerCapture(pointerId);
 
             function updateDropTarget() {
                 let next;
                 let marker;
                 let target;
                 const hovered = document.elementFromPoint(x, y);
-                const row = hovered?.closest('.review-image-block');
-                if (index !== -1 && coverWrap?.contains(hovered)) {
+                const row = hovered?.closest('.review-cell');
+                if (blocks[index]?.type === 'image' && coverWrap?.contains(hovered)) {
                     next = -1;
                     target = coverWrap;
                     marker = 'drop-on';
-                } else if (row?.parentElement === reviewBlocksEl) {
+                } else if (row?.parentElement === reviewBlocksEl && (index !== -1 || row.classList.contains('review-image-block'))) {
                     next = rows.indexOf(row);
                     target = row;
                     marker = 'drop-on';
-                } else if (index !== -1 && reviewPanel.contains(hovered)) {
-                    let low = 0;
-                    let high = rows.length;
-                    while (low < high) {
-                        const middle = Math.floor((low + high) / 2);
-                        const bounds = rows[middle].getBoundingClientRect();
-                        if (y < bounds.top + bounds.height / 2) high = middle;
-                        else low = middle + 1;
-                    }
-                    next = low - Number(index < low);
-                    target = rows[low] ?? rows.at(-1);
-                    marker = low === rows.length ? 'drop-after' : 'drop-before';
                 }
                 destination = next;
                 if (target === dropTarget && target?.classList.contains(marker)) return;
@@ -263,17 +256,21 @@ if (editor) {
                 frame = requestAnimationFrame(drawDrag);
             }
 
-            image.addEventListener('pointermove', event => {
+            handle.addEventListener('pointermove', event => {
                 if (event.pointerId !== pointerId) return;
                 x = event.clientX;
                 y = event.clientY;
                 if (!moving && Math.hypot(x - startX, y - startY) >= 5) {
                     moving = true;
                     card.classList.add('is-moving');
-                    thumbnail = document.createElement('img');
+                    thumbnail = document.createElement(image ? 'img' : 'div');
                     thumbnail.className = 'review-drag-thumbnail';
-                    thumbnail.src = image.currentSrc || image.src;
-                    thumbnail.alt = '';
+                    if (image) {
+                        thumbnail.src = image.currentSrc || image.src;
+                        thumbnail.alt = '';
+                    } else {
+                        thumbnail.textContent = blocks[index].value.slice(0, 100);
+                    }
                     thumbnail.setAttribute('aria-hidden', 'true');
                     thumbnail.style.transform = `translate3d(${x + 14}px, ${y + 14}px, 0)`;
                     document.body.appendChild(thumbnail);
@@ -305,12 +302,12 @@ if (editor) {
                 if (!moving || event.type !== 'pointerup' || destination === undefined || destination === index) return;
                 if (destination === -1) promoteImage(blocks[index].url, index);
                 else if (index === -1) promoteImage(blocks[destination].url, destination);
-                else moveImage(index, destination);
+                else moveBlock(index, destination);
             }
 
-            image.addEventListener('pointerup', finish, { signal });
-            image.addEventListener('pointercancel', finish, { signal });
-            image.addEventListener('lostpointercapture', finish, { signal });
+            handle.addEventListener('pointerup', finish, { signal });
+            handle.addEventListener('pointercancel', finish, { signal });
+            handle.addEventListener('lostpointercapture', finish, { signal });
         }
 
         if (coverImage) {
@@ -318,22 +315,53 @@ if (editor) {
             coverImage.onpointerdown = event => {
                 const url = coverField.value.trim();
                 if (url && !coverImage.getAttribute('src')?.startsWith('blob:')) {
-                    startImageDrag(event, -1, coverWrap);
+                    startBlockDrag(event, -1, coverWrap, coverImage);
                 }
             };
         }
 
         blocks.forEach((block, index) => {
+            const card = document.createElement('div');
+            card.className = 'review-cell';
+            const toolbar = document.createElement('div');
+            toolbar.className = 'review-cell-toolbar';
+            const handle = document.createElement('button');
+            handle.type = 'button';
+            handle.className = 'button review-cell-handle';
+            handle.textContent = block.type === 'image' ? 'Kéo ảnh' : 'Kéo đoạn văn';
+            handle.setAttribute('aria-label', `${handle.textContent} ${index + 1}. Dùng phím mũi tên để đổi vị trí.`);
+            const move = delta => {
+                const next = index + delta;
+                if (next >= 0 && next < blocks.length) moveBlock(index, next, true);
+            };
+            handle.addEventListener('keydown', event => {
+                if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+                event.preventDefault();
+                move(['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : 1);
+            });
+            toolbar.appendChild(handle);
+            for (const [delta, label, title] of [[-1, '←', 'Về ô trước'], [1, '→', 'Sang ô sau']]) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'button';
+                button.textContent = label;
+                button.title = title;
+                button.setAttribute('aria-label', title);
+                button.disabled = !blocks[index + delta];
+                button.addEventListener('click', () => move(delta));
+                toolbar.appendChild(button);
+            }
+            card.appendChild(toolbar);
             if (block.type === 'image') {
-                const card = document.createElement('div');
-                card.className = 'review-image-block';
+                card.classList.add('review-image-block');
 
                 const img = document.createElement('img');
                 img.src = block.url;
                 img.alt = block.alt || 'Ảnh minh họa';
                 img.draggable = false;
                 img.title = reviewLabel('Kéo ảnh để đổi vị trí');
-                img.addEventListener('pointerdown', event => startImageDrag(event, index, card));
+                img.addEventListener('pointerdown', event => startBlockDrag(event, index, card, img));
+                handle.addEventListener('pointerdown', event => startBlockDrag(event, index, card, img));
                 card.appendChild(img);
 
                 const description = document.createElement('p');
@@ -377,22 +405,6 @@ if (editor) {
                     bar.append(contentLabel, content);
                 }
 
-                const upBtn = document.createElement('button');
-                upBtn.type = 'button';
-                upBtn.className = 'button';
-                upBtn.textContent = reviewLabel('↑ Lên');
-                upBtn.title = reviewLabel('Đưa ảnh lên');
-                upBtn.disabled = index === 0;
-                upBtn.addEventListener('click', () => moveImage(index, index - 1, true));
-
-                const downBtn = document.createElement('button');
-                downBtn.type = 'button';
-                downBtn.className = 'button';
-                downBtn.textContent = reviewLabel('↓ Xuống');
-                downBtn.title = reviewLabel('Đưa ảnh xuống');
-                downBtn.disabled = index === blocks.length - 1;
-                downBtn.addEventListener('click', () => moveImage(index, index + 1, true));
-
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
                 delBtn.className = 'button action-delete';
@@ -404,31 +416,32 @@ if (editor) {
                     renderReviewBlocks();
                 });
 
-                bar.append(upBtn, downBtn, delBtn);
+                bar.appendChild(delBtn);
                 card.appendChild(bar);
-                reviewBlocksEl.appendChild(card);
             } else {
-                const textEl = document.createElement('div');
+                handle.addEventListener('pointerdown', event => startBlockDrag(event, index, card));
+                const textEl = document.createElement('textarea');
                 textEl.className = 'review-text-block';
-                textEl.contentEditable = 'plaintext-only';
-                textEl.setAttribute('role', 'textbox');
-                textEl.setAttribute('aria-label', reviewLabel('Nội dung'));
-                textEl.setAttribute('aria-multiline', 'true');
-                textEl.dataset.placeholder = reviewLabel('Nhập nội dung…');
-                textEl.textContent = block.value;
+                textEl.rows = 4;
+                textEl.setAttribute('aria-label', `Nội dung ô ${index + 1}`);
+                textEl.placeholder = reviewLabel('Nhập nội dung…');
+                textEl.value = block.value;
                 textEl.addEventListener('input', () => {
-                    blocks[index].value = textEl.innerText.replace(/\r\n/g, '\n');
+                    block.value = textEl.value;
                     bodyField.value = serializeBlocks(blocks);
                 });
-                reviewBlocksEl.appendChild(textEl);
+                card.appendChild(textEl);
             }
+            reviewBlocksEl.appendChild(card);
         });
-        if (Number.isInteger(focusImageIndex)) {
-            reviewBlocksEl.querySelectorAll('.review-image-bar input')[focusImageIndex]?.focus();
+        if (Number.isInteger(focusIndex)) {
+            reviewBlocksEl.children[focusIndex]?.querySelector('.review-cell-handle')?.focus();
         }
+        if (addText) reviewBlocksEl.lastElementChild?.querySelector('textarea')?.focus();
     }
 
     if (bodyField && reviewBlocksEl) {
+        reviewPanel.querySelector('[data-review-add-text]')?.addEventListener('click', () => renderReviewBlocks(undefined, true));
         bodyField.addEventListener('input', () => {
             if (!reviewBlocksEl.contains(document.activeElement)) {
                 renderReviewBlocks();

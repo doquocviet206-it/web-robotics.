@@ -216,7 +216,11 @@
                 }
                 <label for="review-summary">@(project != null ? "Nhập nội dung" : "Tóm tắt")</label>
                 <textarea id="review-summary" class="review-summary" rows="3" data-live-edit="@(project != null ? "ShortDescription" : "Summary")" placeholder="@(project != null ? "Nhập nội dung…" : "Nhập tóm tắt")">@summary</textarea>
-                <h4 class="review-body-label">Nội dung</h4>
+                <div class="review-body-toolbar">
+                    <h4 class="review-body-label">Bố cục nội dung</h4>
+                    <button type="button" class="button" data-review-add-text>Thêm ô văn bản</button>
+                </div>
+                <p class="review-body-help">Kéo một ô lên ô đích hoặc dùng các nút mũi tên. Lưu bản nháp để giữ thứ tự mới.</p>
                 <div class="review-blocks" data-review-blocks></div>
             </div>
         </aside>

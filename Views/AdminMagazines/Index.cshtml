@@ -1,0 +1,39 @@
+@model IReadOnlyList<MagazineIssue>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản lý tạp chí";
+}
+<main class="admin-main">
+    <header class="admin-header">
+        <div>
+            <a asp-controller="Admin" asp-action="Index" asp-route-tab="articles">← Quản trị bài viết</a>
+            <h1>Quản lý tạp chí</h1>
+        </div>
+        <a asp-action="Edit" class="button primary">Tạo số tạp chí</a>
+    </header>
+    @if (Model.Count == 0)
+    {
+        <p>Chưa có số tạp chí nào.</p>
+    }
+    else
+    {
+        <table class="admin-table">
+            <thead><tr><th>Tạp chí</th><th>Ngày phát hành</th><th>Biên tập</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var issue in Model)
+                {
+                    <tr>
+                        <td>@issue.Name · Số @issue.Number</td>
+                        <td>@issue.ReleaseDate.ToString("dd/MM/yyyy")</td>
+                        <td>@issue.Editor</td>
+                        <td>@(issue.IsPublished ? "Đã xuất bản" : "Bản nháp")</td>
+                        <td>
+                            <a class="button" asp-action="Edit" asp-route-id="@issue.Id">Biên tập</a>
+                            <a class="button" asp-action="Preview" asp-route-id="@issue.Id">Xem trước</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</main>
