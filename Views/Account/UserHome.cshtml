@@ -3,7 +3,7 @@
 @model IReadOnlyList<ArticleReviewRow>
 @{
     Layout = "_UserAccountLayout";
-    var profile = ViewBag.Profile as UserProfile;
+    var profile = ViewBag.Profile as UserProfile ?? new UserProfile();
     ViewData["Title"] = "Tài khoản của tôi";
     var publicSite = (Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191").TrimEnd('/');
 }
@@ -12,23 +12,26 @@
     {
         <p class="alert alert-success" role="status">@success</p>
     }
-    <section class="card bg-dark-card rounded-4 shadow-sm p-4 mb-4">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom pb-3 mb-4">
-            <h2 class="h4 fw-bold mb-0">Hồ sơ cá nhân</h2>
+    <section class="mb-4" aria-labelledby="profile-heading">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+            <h2 id="profile-heading" class="h4 fw-bold mb-0">Thông tin cơ bản</h2>
             <a class="btn btn-primary" asp-action="EditProfile"><i class="bi bi-pencil me-2"></i>Chỉnh sửa thông tin</a>
         </div>
-        @if (profile?.Avatar is { Length: > 0 } avatar)
-        {
-            <img src="data:@profile.AvatarType;base64,@Convert.ToBase64String(avatar)" width="80" height="80" class="rounded-circle object-fit-cover mb-3" alt="Ảnh đại diện" />
-        }
-        <dl class="row g-3 mb-0">
-            <div class="col-sm-6"><dt>Tên đăng nhập</dt><dd class="text-break" translate="no">@User.Identity?.Name</dd></div>
-            <div class="col-sm-6"><dt>Họ và tên</dt><dd class="text-break" translate="no">@(profile?.DisplayName ?? User.Identity?.Name)</dd></div>
-            <div class="col-sm-6"><dt>Email liên hệ</dt><dd class="text-break">@(profile?.ContactEmail ?? "Chưa cập nhật")</dd></div>
-            <div class="col-sm-6"><dt>Số điện thoại</dt><dd>@(profile?.Phone ?? "Chưa cập nhật")</dd></div>
-            <div class="col-sm-6"><dt>Chức vụ</dt><dd>@(profile?.JobTitle ?? "Chưa cập nhật")</dd></div>
-            <div class="col-sm-6"><dt>Đơn vị công tác</dt><dd>@(profile?.Organization ?? "Chưa cập nhật")</dd></div>
-            <div class="col-12"><dt>Giới thiệu bản thân</dt><dd class="text-break">@(profile?.Biography ?? "Chưa cập nhật")</dd></div>
+        <div class="account-avatar-panel mb-3">
+            <partial name="_ProfileAvatar" model="profile" />
+            <div>
+                <h3 class="h6 fw-bold mb-2">Ảnh đại diện</h3>
+                <a class="btn btn-outline-secondary" asp-action="EditProfile" asp-fragment="avatar-editor">Đổi ảnh đại diện</a>
+            </div>
+        </div>
+        <dl class="account-profile-rows mb-0">
+            <div><dt>Họ và tên</dt><dd translate="no">@(profile.DisplayName ?? User.Identity?.Name)</dd></div>
+            <div><dt>Tên đăng nhập</dt><dd translate="no">@User.Identity?.Name</dd></div>
+            <div><dt>Số điện thoại</dt><dd>@(profile.Phone ?? "Chưa cập nhật")</dd></div>
+            <div><dt>Email liên hệ</dt><dd>@(profile.ContactEmail ?? "Chưa cập nhật")</dd></div>
+            <div><dt>Chức vụ</dt><dd>@(profile.JobTitle ?? "Chưa cập nhật")</dd></div>
+            <div><dt>Đơn vị công tác</dt><dd>@(profile.Organization ?? "Chưa cập nhật")</dd></div>
+            <div><dt>Giới thiệu bản thân</dt><dd>@(profile.Biography ?? "Chưa cập nhật")</dd></div>
         </dl>
     </section>
     <section class="card bg-dark-card border-secondary rounded-4 p-3 p-sm-4 shadow-sm" aria-labelledby="user-posts">

@@ -1,5 +1,6 @@
 @using System.Security.Claims
 @using Microsoft.EntityFrameworkCore
+@using web_robotics.Data
 @inject web_robotics.Data.AdminAccountDbContext Accounts
 @inject web_robotics.Services.SiteSettingsService SiteSettingsService
 @inject IConfiguration Configuration
@@ -8,14 +9,13 @@
     var accountPage = ViewData["UseAccountNavigation"] is true;
     var publicSite = (Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191").TrimEnd('/');
     var signedIn = User.Identity?.IsAuthenticated == true;
-    var accountPath = Url.Action(signedIn ? "UserHome" : "Login", "Account");
+    var accountAction = signedIn ? (accountPage && !User.IsInRole(AdminAccount.User) ? "EditProfile" : "UserHome") : "Login";
+    var accountPath = Url.Action(accountAction, "Account");
     var accountLabel = signedIn ? User.Identity?.Name : "Đăng nhập";
-    if (signedIn && !accountPage && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
-    {
-        var displayName = await Accounts.Profiles.Where(p => p.AccountId == accountId)
-            .Select(p => p.DisplayName).SingleOrDefaultAsync(Context.RequestAborted);
-        if (!string.IsNullOrWhiteSpace(displayName)) accountLabel = displayName;
-    }
+    var hasAvatar = signedIn && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)
+        && await Accounts.Profiles.AnyAsync(p => p.AccountId == accountId && p.Avatar != null
+            && (p.AvatarType == "image/png" || p.AvatarType == "image/jpeg"), Context.RequestAborted);
+    var accountControls = (accountPath, accountLabel, signedIn, hasAvatar);
 }
 <!DOCTYPE html>
 <html lang="vi" data-bs-theme="dark">
@@ -52,8 +52,10 @@
     @if (!string.IsNullOrEmpty(siteTheme.AccentColor) || !string.IsNullOrEmpty(siteTheme.DarkBackgroundColor) || !string.IsNullOrEmpty(siteTheme.DarkCardColor) || !string.IsNullOrEmpty(siteTheme.LightBackgroundColor) || !string.IsNullOrEmpty(siteTheme.BackgroundImageUrl))
     {
         <style>
-            :root {
+            :root[data-bs-theme] {
                 @if (!string.IsNullOrEmpty(siteTheme.AccentColor)) { <text>--cyan-accent: @siteTheme.AccentColor;</text> }
+            }
+            :root[data-bs-theme="dark"] {
                 @if (!string.IsNullOrEmpty(siteTheme.DarkBackgroundColor)) { <text>--bg-dark: @siteTheme.DarkBackgroundColor;</text> }
                 @if (!string.IsNullOrEmpty(siteTheme.DarkCardColor)) { <text>--bg-card: @siteTheme.DarkCardColor;</text> }
             }
@@ -85,16 +87,12 @@
     @if (accountPage)
     {
         <header class="sticky-top border-bottom border-secondary-subtle header-glass">
-            <nav class="navbar py-3" aria-label="Điều hướng tài khoản">
+            <nav class="navbar site-header-nav py-3" aria-label="Điều hướng tài khoản">
                 <div class="container gap-2">
                     <a class="navbar-brand d-flex align-items-center me-auto" href="@publicSite">
                         <partial name="_RoboLabLogo" model="siteTheme.SiteName" />
                     </a>
-                    <partial name="_LanguageToggle" />
-                    <button id="theme-toggle" type="button" class="btn btn-sm btn-outline-cyan rounded-pill theme-toggle-btn" aria-label="Đổi giao diện Sáng hoặc Tối">
-                        <i class="bi bi-sun theme-choice-light" aria-hidden="true"></i>
-                        <i class="bi bi-moon-stars theme-choice-dark" aria-hidden="true"></i>
-                    </button>
+                    <partial name="_AccountHeaderControls" model="accountControls" />
                 </div>
             </nav>
         </header>
@@ -102,7 +100,7 @@
     else
     {
     <header class="sticky-top border-bottom border-secondary-subtle header-glass">
-        <nav class="navbar navbar-expand-xxl py-3">
+        <nav class="navbar site-header-nav navbar-expand-xxl py-3">
             <div class="container">
                 <a class="navbar-brand d-flex align-items-center" asp-controller="Home" asp-action="Index">
                     <partial name="_RoboLabLogo" model="siteTheme.SiteName" />
@@ -111,14 +109,7 @@
                 <button class="navbar-toggler ms-auto border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở menu điều hướng">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <a class="btn btn-outline-secondary rounded-pill d-inline-flex align-items-center gap-2 px-3 order-xxl-last ms-2 text-nowrap"
-                   style="min-height:44px" href="@(accountPath)">
-                    @if (signedIn)
-                    {
-                        <i class="bi bi-person-circle flex-shrink-0" aria-hidden="true"></i>
-                    }
-                    <span class="text-truncate" style="max-width:min(10rem,30vw)" translate="@(signedIn ? "no" : "yes")" title="@(signedIn ? accountLabel : null)">@accountLabel</span>
-                </a>
+                <partial name="_AccountHeaderControls" model="accountControls" />
                 
                 <div class="collapse navbar-collapse" id="mainNavbar">
                     <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-1 fw-medium">
@@ -176,17 +167,6 @@
                                 <i class="bi bi-search text-cyan" aria-hidden="true"></i><span class="visually-hidden">Tìm kiếm</span>
                             </button>
                         </form>
-
-                        <partial name="_LanguageToggle" />
-
-                        <button id="theme-toggle" type="button" class="btn btn-sm btn-outline-cyan rounded-pill theme-toggle-btn" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng hoặc Tối">
-                            <span class="theme-choice-light">
-                                <i class="bi bi-sun fs-6" aria-hidden="true"></i><span class="visually-hidden">Chuyển sang giao diện Sáng</span>
-                            </span>
-                            <span class="theme-choice-dark">
-                                <i class="bi bi-moon-stars fs-6" aria-hidden="true"></i><span class="visually-hidden">Chuyển sang giao diện Tối</span>
-                            </span>
-                        </button>
                     </div>
                 </div>
             </div>

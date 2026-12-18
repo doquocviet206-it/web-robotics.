@@ -151,12 +151,20 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             return BackToList(tab);
         }
 
+        var candidateUrls = CollectUploadUrls(item);
+        if (item is ProjectItem deletedProject)
+        {
+            var draft = db.ProjectDrafts.AsNoTracking().FirstOrDefault(d => d.ProjectId == deletedProject.Id);
+            if (draft != null) candidateUrls.UnionWith(CollectUploadUrls(draft));
+        }
+
         try
         {
             db.Remove(item);
             db.SaveChanges();
             if (tab == "articles") reviewUpdates.ArticlesChanged();
             if (tab == "projects") reviewUpdates.ProjectsChanged();
+            DeleteUnusedUploads(candidateUrls);
             TempData["Success"] = $"Đã xóa \"{title}\".";
         }
         catch (DbUpdateConcurrencyException)
@@ -170,6 +178,78 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         }
 
         return BackToList(tab);
+    }
+
+    private static HashSet<string> CollectUploadUrls(object item)
+    {
+        var urls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void AddFromText(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return;
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(
+                         text, @"/uploads/(?:posts|projects)/[A-Za-z0-9._-]+"))
+            {
+                urls.Add(m.Value);
+            }
+        }
+
+        switch (item)
+        {
+            case ProjectItem p:
+                AddFromText(p.ImageUrl);
+                AddFromText(p.DetailedDescription);
+                break;
+            case ProjectDraft d:
+                AddFromText(d.Content);
+                break;
+            case KnowledgeArticle a:
+                AddFromText(a.ContentMarkdown);
+                break;
+        }
+        return urls;
+    }
+
+    private void DeleteUnusedUploads(HashSet<string> candidateUrls)
+    {
+        if (candidateUrls.Count == 0) return;
+
+        var stillReferenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in db.Projects.AsNoTracking().Select(x => new { x.ImageUrl, x.DetailedDescription }))
+        {
+            foreach (var u in candidateUrls)
+            {
+                if (p.ImageUrl.Contains(u, StringComparison.OrdinalIgnoreCase) ||
+                    p.DetailedDescription.Contains(u, StringComparison.OrdinalIgnoreCase))
+                    stillReferenced.Add(u);
+            }
+        }
+        foreach (var dContent in db.ProjectDrafts.AsNoTracking().Select(x => x.Content))
+        {
+            foreach (var u in candidateUrls)
+            {
+                if (dContent.Contains(u, StringComparison.OrdinalIgnoreCase))
+                    stillReferenced.Add(u);
+            }
+        }
+        foreach (var a in db.Articles.IgnoreQueryFilters().AsNoTracking().Select(x => x.ContentMarkdown))
+        {
+            foreach (var u in candidateUrls)
+            {
+                if (a.Contains(u, StringComparison.OrdinalIgnoreCase))
+                    stillReferenced.Add(u);
+            }
+        }
+
+        var uploadsRoot = Path.GetFullPath(Path.Combine(environment.WebRootPath, "uploads"));
+        foreach (var url in candidateUrls)
+        {
+            if (stillReferenced.Contains(url)) continue;
+            var relative = url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+            var fullPath = Path.GetFullPath(Path.Combine(environment.WebRootPath, relative));
+            if (!fullPath.StartsWith(uploadsRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                continue;
+            DeleteIncompleteImage(fullPath);
+        }
     }
 
     [HttpGet("du-an/cho-duyet")]
@@ -753,6 +833,17 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             return BadRequest(new { error = "Chỉ hỗ trợ ảnh JPG, PNG, WebP, GIF tối đa 5 MB mỗi ảnh." });
 
         return Json(new { urls });
+    }
+
+    [HttpPost("xem-truoc-noi-dung")]
+    [ValidateAntiForgeryToken]
+    public IActionResult RenderPreviewBody([FromQuery] bool project, [FromForm] string? body)
+    {
+        if (project ? !User.Allows("projects", ContentAccess.Edit)
+            : !User.CanWriteArticle() && !User.Allows("articles", ContentAccess.Edit))
+            return Forbid();
+
+        return Content(MarkdownContentHelper.RenderWithImages(body, includeImageContent: project), "text/html");
     }
 
     [HttpPost("nhap-word")]

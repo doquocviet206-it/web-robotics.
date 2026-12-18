@@ -282,6 +282,20 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
     }
 
     [Authorize(Roles = AdminAccount.ContentRoles)]
+    [HttpGet("ho-so/anh-dai-dien")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ProfileAvatar(CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return Forbid();
+        var profile = await db.Profiles.AsNoTracking().Where(p => p.AccountId == id)
+            .Select(p => new { p.Avatar, p.AvatarType }).SingleOrDefaultAsync(cancellationToken);
+        if (profile?.Avatar is not { Length: > 0 } avatar || profile.AvatarType is not ("image/png" or "image/jpeg"))
+            return NotFound();
+
+        return File(avatar, profile.AvatarType);
+    }
+
+    [Authorize(Roles = AdminAccount.ContentRoles)]
     [HttpGet("ho-so/chinh-sua")]
     public async Task<IActionResult> EditProfile()
     {

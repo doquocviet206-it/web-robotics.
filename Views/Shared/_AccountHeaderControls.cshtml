@@ -1,0 +1,31 @@
+@model (string? AccountPath, string? AccountLabel, bool SignedIn, bool HasAvatar)
+
+<div class="header-account-controls order-xxl-last">
+    <div class="header-preferences">
+        <partial name="_LanguageToggle" />
+        <button id="theme-toggle" type="button" class="header-preference-button" aria-label="Đổi giao diện Sáng hoặc Tối">
+            <i class="bi bi-sun-fill header-theme-sun" aria-hidden="true"></i>
+            <i class="bi bi-moon-fill header-theme-moon" aria-hidden="true"></i>
+        </button>
+    </div>
+    @if (Model.SignedIn)
+    {
+        <a class="header-account-link" href="@Model.AccountPath" title="@Model.AccountLabel" aria-label="@Model.AccountLabel" translate="no">
+            <span class="header-account-avatar" aria-hidden="true">
+                @if (Model.HasAvatar)
+                {
+                    <img src="@Url.Action("ProfileAvatar", "Account")" alt="" width="44" height="44" />
+                }
+                else
+                {
+                    <i class="bi bi-person-fill"></i>
+                }
+            </span>
+            <span class="header-account-name text-truncate" translate="no">@Model.AccountLabel</span>
+        </a>
+    }
+    else
+    {
+        <a class="btn btn-outline-secondary rounded-3 text-nowrap" href="@Model.AccountPath">@Model.AccountLabel</a>
+    }
+</div>

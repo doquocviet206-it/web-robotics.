@@ -1,0 +1,10 @@
+@model UserProfile
+
+@if (Model.Avatar is { Length: > 0 } avatar)
+{
+    <img src="data:@Model.AvatarType;base64,@Convert.ToBase64String(avatar)" class="account-avatar" width="108" height="108" alt="Ảnh đại diện hiện tại" />
+}
+else
+{
+    <div class="account-avatar account-avatar-placeholder" aria-hidden="true"><i class="bi bi-person"></i></div>
+}

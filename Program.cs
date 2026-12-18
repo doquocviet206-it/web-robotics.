@@ -149,7 +149,7 @@ namespace web_robotics
                         context.Response.Redirect("/quan-tri-noi-bo");
                         return;
                     }
-                    var adminAccountAction = controller == "Account" && action is "Login" or "Logout" or "AccessDenied" or "ChangePassword" or "EditProfile";
+                    var adminAccountAction = controller == "Account" && action is "Login" or "Logout" or "AccessDenied" or "ChangePassword" or "EditProfile" or "ProfileAvatar";
                     if (!adminAccountAction && controller is not ("Admin" or "AdminAccounts" or "AdminSite" or "AdminMagazines"))
                     {
                         context.Response.StatusCode = StatusCodes.Status404NotFound;

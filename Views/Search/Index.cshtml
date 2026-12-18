@@ -41,7 +41,7 @@
 
     @if (string.IsNullOrWhiteSpace(Model.Query))
     {
-        <div class="alert alert-dark border-secondary p-5 text-center my-4">
+        <div class="alert alert-dark border-secondary p-3 p-sm-5 text-center my-4">
             <i class="bi bi-search fs-1 text-cyan d-block mb-3"></i>
             <h4 class="fw-bold text-light">Nhập từ khóa để bắt đầu tra cứu</h4>
             <p class="text-secondary mb-4">Hệ thống hỗ trợ tra cứu toàn diện từ cơ sở dữ liệu chuyên ngành Robot của RoboLab.</p>
@@ -56,9 +56,9 @@
     }
     else if (Model.TotalMatches == 0)
     {
-        <div class="alert alert-dark border-secondary p-5 text-center my-4">
+        <div class="alert alert-dark border-secondary p-3 p-sm-5 text-center my-4">
             <i class="bi bi-question-circle fs-1 text-warning d-block mb-3"></i>
-            <h4 class="fw-bold text-light">Không tìm thấy kết quả phù hợp cho "@Model.Query"</h4>
+            <h4 class="fw-bold text-light text-break">Không tìm thấy kết quả phù hợp cho "@Model.Query"</h4>
             @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
             {
                 <p class="text-secondary mb-4">Bạn có thể hỏi trực tiếp Trợ lý AI của Lab để được giải thích hoặc tra cứu linh hoạt hơn.</p>
@@ -71,7 +71,7 @@
     else
     {
         <div class="mb-4 text-secondary fs-sm">
-            Tìm thấy <strong class="text-cyan">@Model.TotalMatches</strong> kết quả phù hợp cho từ khóa <strong class="text-light">"@Model.Query"</strong>:
+            Tìm thấy <strong class="text-cyan">@Model.TotalMatches</strong> kết quả phù hợp cho từ khóa <strong class="text-light text-break">"@Model.Query"</strong>:
         </div>
 
         <!-- 1. Projects matches -->

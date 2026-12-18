@@ -15,11 +15,11 @@
         </ol>
     </nav>
 
-    <div class="row g-5">
+    <div class="row g-4 g-lg-5">
         <!-- Main Project Content -->
         <div class="col-lg-8">
             <div class="position-relative rounded-4 overflow-hidden @(string.IsNullOrWhiteSpace(Model.ImageCaption) ? "mb-4" : "mb-2") shadow border border-secondary">
-                <img src="@Model.CoverImageUrl" class="w-100 object-fit-cover" style="max-height: 420px;" alt="@Model.Title">
+                <img project-cover="@Model.CoverImageUrl" class="w-100 object-fit-cover" style="max-height: 420px;" alt="@Model.Title">
                 @if (Model.AttachmentUrl is string attachment)
                 {
                     <div class="p-3">
@@ -149,7 +149,7 @@
                         @foreach (var rel in related)
                         {
                             <div class="d-flex align-items-center gap-3">
-                                <img src="@rel.CoverImageUrl" class="rounded-3 object-fit-cover" style="width: 60px; height: 60px;" alt="@rel.Title">
+                                <img project-cover="@rel.CoverImageUrl" class="rounded-3 object-fit-cover" style="width: 60px; height: 60px;" alt="@rel.Title">
                                 <div>
                                     <h6 class="fs-sm fw-bold mb-1">
                                         <a asp-action="Detail" asp-route-id="@rel.Slug" class="text-light text-decoration-none hover-cyan">@rel.Title</a>

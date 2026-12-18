@@ -179,13 +179,83 @@
         var summary = project?.ShortDescription ?? article?.Summary;
         var category = project?.Category ?? article?.Category;
         var status = project?.Status ?? article?.Level;
+        var body = project?.DetailedDescription ?? article?.ContentMarkdown;
         <aside class="article-preview" id="content-preview" aria-labelledby="article-preview-title" data-review-panel data-body-field="@bodyFieldName">
             <header class="article-preview-header">
-                <h3 id="article-preview-title">@(project != null ? "Xem trước dự án" : "Xem trước bài viết")</h3>
-                <p>Chọn tiêu đề, tóm tắt hoặc đoạn văn để sửa trực tiếp.</p>
-                <p>Kéo ảnh để đổi vị trí.</p>
+                <div>
+                    <h3 id="article-preview-title">@(project != null ? "Xem trước dự án" : "Xem trước bài viết")</h3>
+                    <p data-review-edit-hint>Chọn tiêu đề, tóm tắt hoặc đoạn văn để sửa trực tiếp. <span>Kéo ảnh để đổi vị trí.</span></p>
+                </div>
+                <button type="button" class="button" data-review-edit-toggle aria-controls="review-paper review-inline-editor" hidden>
+                    <span data-open-review-editor>Chỉnh sửa trực tiếp</span>
+                    <span data-close-review-editor hidden>Về trang xem trước</span>
+                </button>
             </header>
-            <div class="article-preview-body">
+            <article class="review-paper" id="review-paper" data-review-paper hidden>
+                @if (project != null)
+                {
+                    <figure class="review-paper-cover" data-paper-cover hidden="@(string.IsNullOrWhiteSpace(project.CoverImageUrl))">
+                        <img data-paper-cover-img src="@(string.IsNullOrWhiteSpace(project.CoverImageUrl) ? null : project.CoverImageUrl)" alt="Ảnh bìa dự án" />
+                        <figcaption data-preview-field="ImageCaption">@project.ImageCaption</figcaption>
+                    </figure>
+                    <p class="review-paper-prose" data-preview-field="ImageContent">@project.ImageContent</p>
+                    <a class="review-paper-attachment" data-paper-attachment href="@project.AttachmentUrl" hidden="@(project.AttachmentUrl == null)">@(project.AttachmentUrl?.EndsWith(".pdf") == true ? "Mở PDF" : "Tải Word (.docx)")</a>
+                }
+                <div class="review-paper-meta">
+                    <span data-preview-field="Category">@category</span>
+                    <span data-preview-field="@(project != null ? "Status" : "Level")">@status</span>
+                    @if (project != null)
+                    {
+                        <span data-preview-field="Year">@project.Year</span>
+                    }
+                    else
+                    {
+                        <span><span data-preview-field="ReadTimeMinutes">@article!.ReadTimeMinutes</span> <span>phút đọc</span></span>
+                    }
+                </div>
+                <h1 class="review-paper-title" data-preview-field="Title" data-preview-placeholder="Chưa có tiêu đề">@title</h1>
+                @if (article != null)
+                {
+                    <div class="review-paper-byline">
+                        <span data-preview-field="Author">@article.Author</span>
+                        <span data-preview-field="PublishedDate">@article.PublishedDate</span>
+                    </div>
+                }
+                <p class="review-paper-summary" data-preview-field="@(project != null ? "ShortDescription" : "Summary")">@summary</p>
+                @if (project != null)
+                {
+                    <h2>Mô Tả Kỹ Thuật Chi Tiết</h2>
+                }
+                <div data-paper-content data-render-url="@Url.Action("RenderPreviewBody", "Admin", new { project = project != null })">
+                    @Html.Raw(web_robotics.Services.MarkdownContentHelper.RenderWithImages(body, includeImageContent: project != null))
+                </div>
+                <p class="review-paper-status" data-paper-status role="status" hidden>
+                    <span data-paper-loading>Đang cập nhật bản xem trước…</span>
+                    <span data-paper-error hidden>Không tải được nội dung xem trước.</span>
+                    <button type="button" class="button" data-paper-retry hidden>Thử lại</button>
+                </p>
+                @if (project != null)
+                {
+                    <section data-preview-list="keyFeaturesText">
+                        <h2>Tính Năng &amp; Đột Phá Kỹ Thuật</h2>
+                        <ul></ul>
+                    </section>
+                    <section class="review-paper-details">
+                        <h2>Thông tin dự án</h2>
+                        <p data-preview-field="LeadResearcher">@project.LeadResearcher</p>
+                        <p data-preview-field="TechStack">@project.TechStack</p>
+                        <p class="review-paper-prose" data-preview-field="Specifications">@project.Specifications</p>
+                    </section>
+                }
+                else
+                {
+                    <section class="review-paper-tags" data-preview-list="tagsText">
+                        <h2>Từ khóa liên quan</h2>
+                        <ul></ul>
+                    </section>
+                }
+            </article>
+            <div class="article-preview-body" id="review-inline-editor" data-review-inline-editor>
                 <div class="review-meta-row">
                     <span class="article-preview-category" data-preview-field="Category" hidden="@(string.IsNullOrWhiteSpace(category))">@category</span>
                     <span class="review-badge" data-preview-field="@(project != null ? "Status" : "Level")" hidden="@(string.IsNullOrWhiteSpace(status))">@status</span>
@@ -206,6 +276,7 @@
                                    name="ImageCaption" value="@project.ImageCaption" placeholder="Nhập mô tả ảnh hoặc nguồn ảnh" />
                             <label for="review-cover-content">Nhập nội dung</label>
                             <textarea id="review-cover-content" form="content-editor" name="ImageContent" rows="3" placeholder="Nhập nội dung…">@project.ImageContent</textarea>
+                            <button class="button action-delete" type="button" data-review-cover-remove>Gỡ ảnh</button>
                         </div>
                         <p class="review-cover-empty" data-review-cover-empty hidden="@hasCover">Thả ảnh vào đây để đặt làm ảnh bìa.</p>
                     </div>
@@ -220,7 +291,7 @@
                     <h4 class="review-body-label">Bố cục nội dung</h4>
                     <button type="button" class="button" data-review-add-text>Thêm ô văn bản</button>
                 </div>
-                <p class="review-body-help">Kéo một ô lên ô đích hoặc dùng các nút mũi tên. Lưu bản nháp để giữ thứ tự mới.</p>
+                <p class="review-body-help">Kéo trực tiếp ảnh đến ô đích. Bấm Lưu bản nháp để giữ thứ tự mới.</p>
                 <div class="review-blocks" data-review-blocks></div>
             </div>
         </aside>

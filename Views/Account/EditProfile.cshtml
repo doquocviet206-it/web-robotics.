@@ -4,8 +4,8 @@
     Layout = "_UserAccountLayout";
     ViewData["Title"] = "Chỉnh sửa hồ sơ";
 }
-<section class="card bg-dark-card rounded-4 shadow-sm p-4">
-    <h2 class="h4 fw-bold border-bottom pb-3">Chỉnh sửa hồ sơ</h2>
+<section aria-labelledby="edit-profile-heading">
+    <h2 id="edit-profile-heading" class="h4 fw-bold mb-4">Chỉnh sửa hồ sơ</h2>
     @if (TempData["Success"] is string success)
     {
         <p class="alert alert-success" role="status">@success</p>
@@ -17,51 +17,91 @@
             <button class="btn btn-outline-primary">Xác thực bằng Google để đổi email hoặc số điện thoại</button>
         </form>
     }
-    <form asp-action="EditProfile" method="post" enctype="multipart/form-data" class="row g-3 mt-1">
-        <div class="col-md-6">
-            <label asp-for="DisplayName" class="form-label"></label>
-            <input asp-for="DisplayName" autocomplete="name" maxlength="80" class="form-control" />
-            <span asp-validation-for="DisplayName" class="text-danger"></span>
-        </div>
-        <div class="col-md-6">
-            <label asp-for="ContactEmail" class="form-label"></label>
-            <input asp-for="ContactEmail" autocomplete="email" maxlength="254" class="form-control" />
-            <span asp-validation-for="ContactEmail" class="text-danger"></span>
-        </div>
-        <div class="col-md-6">
-            <label asp-for="Phone" class="form-label"></label>
-            <input asp-for="Phone" autocomplete="tel" maxlength="25" class="form-control" />
-            <span asp-validation-for="Phone" class="text-danger"></span>
-        </div>
-        <div class="col-md-6">
-            <label asp-for="JobTitle" class="form-label"></label>
-            <input asp-for="JobTitle" maxlength="100" autocomplete="organization-title" class="form-control" />
-        </div>
-        <div class="col-md-6">
-            <label asp-for="Organization" class="form-label"></label>
-            <input asp-for="Organization" maxlength="200" autocomplete="organization" class="form-control" />
-        </div>
-        <div class="col-12">
-            <label asp-for="Biography" class="form-label"></label>
-            <textarea asp-for="Biography" maxlength="2000" rows="4" class="form-control"></textarea>
-        </div>
-        <div class="col-12">
-            @if (Model.Avatar is { Length: > 0 })
-            {
-                <img src="data:@Model.AvatarType;base64,@Convert.ToBase64String(Model.Avatar)" width="80" height="80" class="rounded-circle object-fit-cover mb-2" alt="Ảnh đại diện hiện tại" />
-                <label><input type="checkbox" name="removeAvatar" value="true" /> Xóa ảnh hiện tại</label>
-            }
-            <label for="avatarFile" class="form-label d-block">Ảnh đại diện (PNG hoặc JPEG, tối đa 2 MB)</label>
-            <input id="avatarFile" name="avatarFile" type="file" accept="image/jpeg,image/png" class="form-control" />
-        </div>
-        @if (!User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
-        {
-            <div class="col-md-6">
-                <label for="currentPassword" class="form-label">Mật khẩu hiện tại khi đổi email hoặc số điện thoại</label>
-                <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" class="form-control" />
+    <form asp-action="EditProfile" method="post" enctype="multipart/form-data">
+        <div class="account-avatar-panel mb-3">
+            <div id="savedAvatar"><partial name="_ProfileAvatar" model="Model" /></div>
+            <img id="pendingAvatar" class="account-avatar" width="108" height="108" alt="Ảnh đại diện đã cắt" hidden />
+            <div class="account-avatar-controls">
+                <div id="avatarFileFallback">
+                    <label for="avatarFile" class="form-label fw-semibold">Tải ảnh đại diện</label>
+                    <input id="avatarFile" name="avatarFile" type="file" accept="image/jpeg,image/png" class="form-control" aria-describedby="avatarFileHelp" />
+                    <p id="avatarFileHelp" class="form-text mb-0">PNG hoặc JPEG, tối đa 2 MB.</p>
+                </div>
+                <button id="openAvatarEditor" class="btn btn-outline-secondary" type="button" hidden>Cập nhật ảnh đại diện</button>
+                <p id="avatarPendingNotice" class="form-text mb-0" role="status" hidden>Bấm Lưu thay đổi để lưu ảnh đại diện mới.</p>
+                @if (Model.Avatar is { Length: > 0 })
+                {
+                    <label class="form-check mt-2 mb-0"><input class="form-check-input" type="checkbox" name="removeAvatar" value="true" /> Gỡ ảnh hiện tại</label>
+                }
             </div>
-        }
+        </div>
+        <div class="account-profile-rows account-profile-form">
+            <div>
+                <label asp-for="DisplayName"></label>
+                <div><input asp-for="DisplayName" autocomplete="name" maxlength="80" class="form-control" /><span asp-validation-for="DisplayName" class="text-danger"></span></div>
+            </div>
+            <div><span class="account-profile-field-label">Tên đăng nhập</span><span class="text-break" translate="no">@User.Identity?.Name</span></div>
+            <div>
+                <label asp-for="Phone"></label>
+                <div><input asp-for="Phone" autocomplete="tel" maxlength="25" class="form-control" /><span asp-validation-for="Phone" class="text-danger"></span></div>
+            </div>
+            <div>
+                <label asp-for="ContactEmail"></label>
+                <div><input asp-for="ContactEmail" autocomplete="email" maxlength="254" class="form-control" /><span asp-validation-for="ContactEmail" class="text-danger"></span></div>
+            </div>
+            @if (!User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
+            {
+                <div>
+                    <label for="currentPassword">Mật khẩu hiện tại</label>
+                    <div>
+                        <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" class="form-control" aria-describedby="currentPasswordHelp" />
+                        <p id="currentPasswordHelp" class="form-text mb-0">Cần nhập khi đổi email hoặc số điện thoại.</p>
+                    </div>
+                </div>
+            }
+            <div><label asp-for="JobTitle"></label><input asp-for="JobTitle" maxlength="100" autocomplete="organization-title" class="form-control" /></div>
+            <div><label asp-for="Organization"></label><input asp-for="Organization" maxlength="200" autocomplete="organization" class="form-control" /></div>
+            <div><label asp-for="Biography"></label><textarea asp-for="Biography" maxlength="2000" rows="4" class="form-control"></textarea></div>
+        </div>
         <div asp-validation-summary="All" role="alert" class="text-danger"></div>
-        <div class="d-flex gap-2"><button type="submit" class="btn btn-primary">Lưu thay đổi</button><a asp-controller="@(User.IsInRole(AdminAccount.User) ? "Account" : "Admin")" asp-action="@(User.IsInRole(AdminAccount.User) ? "UserHome" : "Index")" class="btn btn-outline-secondary">Hủy</a></div>
+        <div class="d-flex flex-wrap gap-2 mt-4"><button type="submit" class="btn btn-primary">Lưu thay đổi</button><a asp-controller="@(User.IsInRole(AdminAccount.User) ? "Account" : "Admin")" asp-action="@(User.IsInRole(AdminAccount.User) ? "UserHome" : "Index")" class="btn btn-outline-secondary">Hủy</a></div>
     </form>
 </section>
+
+<dialog id="avatar-editor" class="avatar-editor" aria-labelledby="avatarEditorTitle">
+    <header class="avatar-editor-header">
+        <h2 id="avatarEditorTitle" class="h4 mb-0">Cập nhật ảnh đại diện</h2>
+        <button class="btn btn-outline-secondary" type="button" data-avatar-close aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </header>
+    <div class="avatar-editor-body">
+        <p class="text-body-secondary mb-3">Chọn ảnh PNG hoặc JPEG, tối đa 5 MB.</p>
+        <input id="avatarSourceFile" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden />
+        <div class="avatar-editor-workspace">
+            <div>
+                <div class="avatar-editor-stage">
+                    <button id="chooseAvatarFile" class="btn btn-outline-secondary" type="button"><i class="bi bi-camera me-2" aria-hidden="true"></i>Chọn ảnh</button>
+                    <canvas id="avatarCropCanvas" width="720" height="450" tabindex="0" aria-label="Khung cắt ảnh" aria-describedby="avatarCropHelp" hidden></canvas>
+                </div>
+                <div id="avatarCropControls" class="avatar-crop-controls" hidden>
+                    <div>
+                        <label for="avatarCropSize" class="form-label mb-1">Kích thước khung cắt</label>
+                        <input id="avatarCropSize" class="form-range" type="range" min="20" max="100" step="1" value="90" />
+                    </div>
+                    <button id="replaceAvatarFile" class="btn btn-outline-secondary" type="button">Chọn ảnh khác</button>
+                    <p id="avatarCropHelp" class="form-text mb-0">Kéo khung để đổi vị trí, kéo góc để đổi kích thước. Bạn cũng có thể dùng phím mũi tên để di chuyển khung.</p>
+                </div>
+            </div>
+            <div class="avatar-editor-preview">
+                <h3 class="h6 mb-2">Xem trước</h3>
+                <canvas id="avatarCropPreview" class="account-avatar" width="512" height="512" role="img" aria-label="Ảnh đại diện sau khi cắt" hidden></canvas>
+                <div id="avatarPreviewPlaceholder" class="account-avatar account-avatar-placeholder" aria-hidden="true"><i class="bi bi-person"></i></div>
+            </div>
+        </div>
+        <p id="avatarEditorError" class="text-danger mt-3 mb-0" role="alert" hidden></p>
+    </div>
+    <footer class="avatar-editor-footer">
+        <button class="btn btn-outline-secondary" type="button" data-avatar-close>Quay lại</button>
+        <button id="applyAvatarCrop" class="btn btn-primary" type="button" disabled>Dùng ảnh này</button>
+    </footer>
+</dialog>
+<script src="~/js/profile-avatar.js" asp-append-version="true" defer></script>

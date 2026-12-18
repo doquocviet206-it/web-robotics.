@@ -25,6 +25,7 @@ dialog?.addEventListener('close', () => { deleteForm = null; });
 
 const editor = document.querySelector('[data-editor]');
 let chooseReviewCover;
+let removeEditorImage;
 if (editor) {
     const initial = new URLSearchParams(new FormData(editor)).toString();
     const warnOnLeave = event => {
@@ -35,24 +36,6 @@ if (editor) {
     };
     window.addEventListener('beforeunload', warnOnLeave);
     editor.addEventListener('submit', () => window.removeEventListener('beforeunload', warnOnLeave));
-
-    const reviewModes = document.querySelector('[data-review-modes]');
-    if (reviewModes) {
-        const workspace = editor.closest('.article-workspace');
-        const buttons = reviewModes.querySelectorAll('[data-review-mode]');
-        function showMode(mode) {
-            workspace.dataset.mode = mode;
-            for (const button of buttons) {
-                button.setAttribute('aria-pressed', String(button.dataset.reviewMode === mode));
-            }
-        }
-        for (const button of buttons) {
-            button.addEventListener('click', () => showMode(button.dataset.reviewMode));
-        }
-        editor.addEventListener('invalid', () => showMode('edit'), true);
-        showMode(Number(editor.elements.namedItem('draftRevision')?.value) > 0 ? 'preview' : 'edit');
-        reviewModes.hidden = false;
-    }
 
     document.querySelectorAll('[data-live-edit]').forEach(control => {
         const field = editor.elements.namedItem(control.dataset.liveEdit);
@@ -71,8 +54,8 @@ if (editor) {
         if (!field) return;
         const refresh = () => {
             const hasValue = field.value.trim().length > 0;
-            output.textContent = field.value;
-            output.hidden = !hasValue;
+            output.textContent = hasValue ? field.value : output.dataset.previewPlaceholder ?? '';
+            output.hidden = !hasValue && !output.dataset.previewPlaceholder;
         };
         field.addEventListener('input', refresh);
         refresh();
@@ -89,6 +72,98 @@ if (editor) {
     const coverWrap = reviewPanel?.querySelector('[data-review-cover-wrap]');
     const coverImage = reviewPanel?.querySelector('[data-review-cover-img]');
     const imgLinePattern = /^!\[(.*)\]\(([^)\s]+)\)$/;
+
+    const reviewModes = document.querySelector('[data-review-modes]');
+    if (reviewModes && reviewPanel && bodyField) {
+        const workspace = editor.closest('.article-workspace');
+        const buttons = reviewModes.querySelectorAll('[data-review-mode]');
+        const paper = reviewPanel.querySelector('[data-review-paper]');
+        const inlineEditor = reviewPanel.querySelector('[data-review-inline-editor]');
+        const editHint = reviewPanel.querySelector('[data-review-edit-hint]');
+        const editToggle = reviewPanel.querySelector('[data-review-edit-toggle]');
+        const openLabel = editToggle.querySelector('[data-open-review-editor]');
+        const closeLabel = editToggle.querySelector('[data-close-review-editor]');
+        const paperContent = paper.querySelector('[data-paper-content]');
+        const status = paper.querySelector('[data-paper-status]');
+        const loading = status.querySelector('[data-paper-loading]');
+        const error = status.querySelector('[data-paper-error]');
+        const retry = status.querySelector('[data-paper-retry]');
+        let renderedBody = bodyField.value;
+        let pendingRender;
+
+        async function refreshPaper() {
+            const body = bodyField.value;
+            pendingRender?.abort();
+            status.hidden = body === renderedBody;
+            paperContent.hidden = !status.hidden;
+            if (status.hidden) return;
+
+            const request = new AbortController();
+            pendingRender = request;
+            loading.hidden = false;
+            error.hidden = retry.hidden = true;
+            const form = new FormData();
+            form.set('body', body);
+            form.set('__RequestVerificationToken', editor.elements.namedItem('__RequestVerificationToken').value);
+            try {
+                const response = await fetch(paperContent.dataset.renderUrl, { method: 'POST', body: form, signal: request.signal });
+                if (!response.ok || response.redirected) throw new Error('Preview request failed');
+                const html = await response.text();
+                if (request.signal.aborted) return;
+                paperContent.innerHTML = html;
+                renderedBody = body;
+                paperContent.hidden = false;
+                status.hidden = true;
+            } catch {
+                if (request.signal.aborted) return;
+                loading.hidden = true;
+                error.hidden = retry.hidden = false;
+            }
+        }
+
+        paper.querySelectorAll('[data-preview-list]').forEach(section => {
+            const field = editor.elements.namedItem(section.dataset.previewList);
+            const list = section.querySelector('ul');
+            const separator = section.dataset.previewList === 'tagsText' ? ',' : '\n';
+            function refresh() {
+                const items = field.value.split(separator).map(value => value.trim()).filter(Boolean);
+                list.replaceChildren(...items.map(value => {
+                    const item = document.createElement('li');
+                    item.textContent = value;
+                    return item;
+                }));
+                section.hidden = items.length === 0;
+            }
+            field.addEventListener('input', refresh);
+            refresh();
+        });
+
+        function showMode(mode, editing = false) {
+            workspace.dataset.mode = mode;
+            const reading = mode === 'preview' && !editing;
+            paper.hidden = !reading;
+            inlineEditor.hidden = editHint.hidden = reading;
+            editToggle.hidden = mode !== 'preview';
+            openLabel.hidden = !reading;
+            closeLabel.hidden = reading;
+            if (reading) refreshPaper();
+            for (const button of buttons) {
+                button.setAttribute('aria-pressed', String(button.dataset.reviewMode === mode));
+            }
+        }
+
+        for (const button of buttons) {
+            button.addEventListener('click', () => showMode(button.dataset.reviewMode));
+        }
+        editToggle.addEventListener('click', () => showMode('preview', !paper.hidden));
+        retry.addEventListener('click', refreshPaper);
+        bodyField.addEventListener('input', () => {
+            if (!paper.hidden) refreshPaper();
+        });
+        editor.addEventListener('invalid', () => showMode('edit'), true);
+        showMode(Number(editor.elements.namedItem('draftRevision')?.value) > 0 ? 'preview' : 'edit');
+        reviewModes.hidden = false;
+    }
 
     function parseBlocks(text) {
         const lines = (text || '').replace(/\r\n/g, '\n').split('\n');
@@ -155,10 +230,32 @@ if (editor) {
         coverCaption.value = nextCaption;
         coverContent.value = nextContent;
         coverCaption.dispatchEvent(new Event('input', { bubbles: true }));
+        coverContent.dispatchEvent(new Event('input', { bubbles: true }));
         renderReviewBlocks();
     }
 
     if (coverWrap && coverField && bodyField) chooseReviewCover = promoteImage;
+
+    if (bodyField) {
+        removeEditorImage = url => {
+            if (coverWrap && coverField.value.trim() === url) {
+                editor.elements.namedItem('imageFile').value = '';
+                coverField.value = '';
+                coverField.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            editor.querySelectorAll('[data-image-url]').forEach(tile => {
+                if (tile.dataset.imageUrl === url) tile.remove();
+            });
+
+            const blocks = parseBlocks(bodyField.value);
+            const remaining = blocks.filter(block => block.type !== 'image' || block.url !== url);
+            if (remaining.length !== blocks.length) {
+                bodyField.value = serializeBlocks(remaining);
+                bodyField.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        };
+    }
 
     function renderReviewBlocks(focusIndex, addText = false) {
         if (!reviewBlocksEl || !bodyField) return;
@@ -323,35 +420,6 @@ if (editor) {
         blocks.forEach((block, index) => {
             const card = document.createElement('div');
             card.className = 'review-cell';
-            const toolbar = document.createElement('div');
-            toolbar.className = 'review-cell-toolbar';
-            const handle = document.createElement('button');
-            handle.type = 'button';
-            handle.className = 'button review-cell-handle';
-            handle.textContent = block.type === 'image' ? 'Kéo ảnh' : 'Kéo đoạn văn';
-            handle.setAttribute('aria-label', `${handle.textContent} ${index + 1}. Dùng phím mũi tên để đổi vị trí.`);
-            const move = delta => {
-                const next = index + delta;
-                if (next >= 0 && next < blocks.length) moveBlock(index, next, true);
-            };
-            handle.addEventListener('keydown', event => {
-                if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-                event.preventDefault();
-                move(['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : 1);
-            });
-            toolbar.appendChild(handle);
-            for (const [delta, label, title] of [[-1, '←', 'Về ô trước'], [1, '→', 'Sang ô sau']]) {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'button';
-                button.textContent = label;
-                button.title = title;
-                button.setAttribute('aria-label', title);
-                button.disabled = !blocks[index + delta];
-                button.addEventListener('click', () => move(delta));
-                toolbar.appendChild(button);
-            }
-            card.appendChild(toolbar);
             if (block.type === 'image') {
                 card.classList.add('review-image-block');
 
@@ -361,7 +429,6 @@ if (editor) {
                 img.draggable = false;
                 img.title = reviewLabel('Kéo ảnh để đổi vị trí');
                 img.addEventListener('pointerdown', event => startBlockDrag(event, index, card, img));
-                handle.addEventListener('pointerdown', event => startBlockDrag(event, index, card, img));
                 card.appendChild(img);
 
                 const description = document.createElement('p');
@@ -410,16 +477,42 @@ if (editor) {
                 delBtn.className = 'button action-delete';
                 delBtn.textContent = reviewLabel('Gỡ ảnh');
                 delBtn.title = reviewLabel('Xóa ảnh khỏi bài');
-                delBtn.addEventListener('click', () => {
-                    blocks.splice(index, 1);
-                    bodyField.value = serializeBlocks(blocks);
-                    renderReviewBlocks();
-                });
+                delBtn.addEventListener('click', () => removeEditorImage(block.url));
 
                 bar.appendChild(delBtn);
                 card.appendChild(bar);
             } else {
+                const toolbar = document.createElement('div');
+                toolbar.className = 'review-cell-toolbar';
+                const handle = document.createElement('button');
+                handle.type = 'button';
+                handle.className = 'button review-cell-handle';
+                handle.textContent = 'Kéo đoạn văn';
+                handle.setAttribute('aria-label', `${handle.textContent} ${index + 1}. Dùng phím mũi tên để đổi vị trí.`);
+                const move = delta => {
+                    const next = index + delta;
+                    if (next >= 0 && next < blocks.length) moveBlock(index, next, true);
+                };
+                handle.addEventListener('keydown', event => {
+                    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+                    event.preventDefault();
+                    move(['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : 1);
+                });
                 handle.addEventListener('pointerdown', event => startBlockDrag(event, index, card));
+                toolbar.appendChild(handle);
+                for (const [delta, label, title] of [[-1, '←', 'Về ô trước'], [1, '→', 'Sang ô sau']]) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'button';
+                    button.textContent = label;
+                    button.title = title;
+                    button.setAttribute('aria-label', title);
+                    button.disabled = !blocks[index + delta];
+                    button.addEventListener('click', () => move(delta));
+                    toolbar.appendChild(button);
+                }
+                card.appendChild(toolbar);
+
                 const textEl = document.createElement('textarea');
                 textEl.className = 'review-text-block';
                 textEl.rows = 4;
@@ -442,11 +535,7 @@ if (editor) {
 
     if (bodyField && reviewBlocksEl) {
         reviewPanel.querySelector('[data-review-add-text]')?.addEventListener('click', () => renderReviewBlocks(undefined, true));
-        bodyField.addEventListener('input', () => {
-            if (!reviewBlocksEl.contains(document.activeElement)) {
-                renderReviewBlocks();
-            }
-        });
+        bodyField.addEventListener('input', () => renderReviewBlocks());
         renderReviewBlocks();
     }
 
@@ -470,20 +559,14 @@ if (editor) {
         const addTrayTile = (url) => {
             const tile = document.createElement('div');
             tile.className = 'multi-image-tile';
+            tile.dataset.imageUrl = url;
             tile.innerHTML = `<img src="${url}" alt="Ảnh đã tải" />`;
             const removeBtn = document.createElement('button');
             removeBtn.type = 'button';
             removeBtn.className = 'multi-image-remove';
             removeBtn.textContent = '×';
             removeBtn.title = 'Xóa ảnh này';
-            removeBtn.addEventListener('click', () => {
-                tile.remove();
-                const escaped = url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                bodyField.value = bodyField.value
-                    .replace(new RegExp(`^!\\[.*\\]\\(${escaped}\\)\\r?$`, 'gm'), '')
-                    .trim();
-                renderReviewBlocks();
-            });
+            removeBtn.addEventListener('click', () => removeEditorImage(url));
             tile.appendChild(removeBtn);
             const actions = document.createElement('div');
             actions.className = 'multi-image-tile-actions';
@@ -614,10 +697,15 @@ if (imageEditor) {
     const reviewCoverWrap = document.querySelector('[data-review-cover-wrap]');
     const reviewCoverImg = document.querySelector('[data-review-cover-img]');
     const reviewCoverEmpty = reviewCoverWrap?.querySelector('[data-review-cover-empty]');
+    const reviewCoverRemove = reviewCoverWrap?.querySelector('[data-review-cover-remove]');
+    const paperCover = document.querySelector('[data-paper-cover]');
+    const paperCoverImg = paperCover?.querySelector('[data-paper-cover-img]');
+    const paperAttachment = document.querySelector('[data-paper-attachment]');
     reviewCoverImg?.addEventListener('error', () => {
         reviewCoverImg.hidden = true;
         reviewCoverEmpty.hidden = false;
     });
+    paperCoverImg?.addEventListener('error', () => { paperCover.hidden = true; });
     let objectUrl;
     let captionSource = source.value.trim();
 
@@ -633,7 +721,6 @@ if (imageEditor) {
         file.setCustomValidity(error);
         feedback.textContent = error;
         feedback.hidden = !error;
-        clear.hidden = !selected;
 
         const url = source.value.trim();
         const remote = /^https?:\/\//i.test(url);
@@ -644,13 +731,16 @@ if (imageEditor) {
             .match(/\.(pdf|docx)$/i);
         const mediaSource = objectUrl || ((remote || local) ? url : '');
         const nextSource = attachment ? '' : mediaSource;
+        clear.hidden = !(selected || nextSource);
         const currentCaptionSource = nextSource ? selected || url : '';
         if (currentCaptionSource !== captionSource) {
             const caption = projectForm.elements.namedItem('ImageCaption');
             if (caption) {
+                const content = projectForm.elements.namedItem('ImageContent');
                 caption.value = '';
-                projectForm.elements.namedItem('ImageContent').value = '';
+                content.value = '';
                 caption.dispatchEvent(new Event('input', { bubbles: true }));
+                content.dispatchEvent(new Event('input', { bubbles: true }));
             }
             captionSource = currentCaptionSource;
         }
@@ -682,6 +772,23 @@ if (imageEditor) {
             reviewCoverEmpty.hidden = Boolean(nextSource);
             if (nextSource) reviewCoverImg.src = nextSource;
             else reviewCoverImg.removeAttribute('src');
+        }
+        if (paperCoverImg && paperAttachment) {
+            const paperImage = attachment ? '/images/robolab-favicon.png' : nextSource;
+            paperCover.hidden = !paperImage;
+            if (paperImage) paperCoverImg.src = paperImage;
+            else paperCoverImg.removeAttribute('src');
+            paperAttachment.hidden = card.hidden;
+            if (attachment) {
+                paperAttachment.href = card.href;
+                paperAttachment.toggleAttribute('download', card.hasAttribute('download'));
+                if (card.target) paperAttachment.target = card.target;
+                else paperAttachment.removeAttribute('target');
+                paperAttachment.rel = 'noopener';
+                paperAttachment.textContent = card.target ? 'Mở PDF' : 'Tải Word (.docx)';
+            } else {
+                paperAttachment.removeAttribute('href');
+            }
         }
     }
 
@@ -726,24 +833,14 @@ if (imageEditor) {
                         if (tray) {
                             const item = document.createElement('div');
                             item.className = 'multi-image-tile';
+                            item.dataset.imageUrl = u;
                             item.innerHTML = `<img src="${u}" alt="Ảnh dự án" />`;
                             const removeBtn = document.createElement('button');
                             removeBtn.type = 'button';
                             removeBtn.className = 'multi-image-remove';
                             removeBtn.textContent = '×';
                             removeBtn.title = 'Xóa ảnh này';
-                            removeBtn.addEventListener('click', () => {
-                                item.remove();
-                                const escaped = u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                                targetField.value = targetField.value
-                                    .replace(new RegExp(`^!\\[.*\\]\\(${escaped}\\)(?:\\r?\\n> [^\\r\\n]*)*\\r?$`, 'gm'), '')
-                                    .trim();
-                                if (source.value.trim() === u) {
-                                    source.value = '';
-                                }
-                                targetField.dispatchEvent(new Event('input', { bubbles: true }));
-                                refreshPreview();
-                            });
+                            removeBtn.addEventListener('click', () => removeEditorImage(u));
                             item.appendChild(removeBtn);
                             const actions = document.createElement('div');
                             actions.className = 'multi-image-tile-actions';
@@ -792,12 +889,12 @@ if (imageEditor) {
     file.addEventListener('change', () => handleSelectedFiles(file.files));
     source.addEventListener('input', refreshPreview);
     source.addEventListener('change', refreshPreview);
-    clear.addEventListener('click', () => {
-        file.value = '';
-        source.value = '';
-        refreshPreview();
+    function removeCover() {
+        removeEditorImage(source.value.trim());
         file.focus();
-    });
+    }
+    clear.addEventListener('click', removeCover);
+    reviewCoverRemove?.addEventListener('click', removeCover);
     projectForm.addEventListener('dragover', event => {
         const transfer = event.dataTransfer;
         if (!transfer || (transfer.types.length && !Array.from(transfer.types).includes('Files'))) return;
