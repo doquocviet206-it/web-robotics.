@@ -89,7 +89,8 @@
 
         inputs.forEach((input) => {
             const wrapper = input.closest('.search-suggest-wrapper') || input.parentElement;
-            if (!wrapper) return;
+            const form = input.form;
+            if (!wrapper || !form) return;
 
             const menu = document.createElement('div');
             menu.className = 'search-suggest-menu';
@@ -101,6 +102,8 @@
             let lastRequestId = 0;
 
             const closeMenu = () => {
+                clearTimeout(debounceTimer);
+                lastRequestId++;
                 menu.classList.remove('show');
                 activeIndex = -1;
             };
@@ -122,7 +125,7 @@
 
                 const header = document.createElement('div');
                 header.className = 'search-suggest-header';
-                header.textContent = query ? 'Gợi ý phù hợp' : 'Tìm kiếm phổ biến';
+                header.textContent = query ? 'Gợi ý phù hợp' : (input.dataset.searchSuggestLabel || 'Tìm kiếm phổ biến');
                 menu.appendChild(header);
 
                 if (items.length === 0) {
@@ -150,7 +153,11 @@
                 if (query) {
                     const footer = document.createElement('a');
                     footer.className = 'search-suggest-footer';
-                    footer.href = `/Search?q=${encodeURIComponent(query)}`;
+                    const resultsUrl = new URL(form.action);
+                    const filters = new URLSearchParams(new FormData(form));
+                    filters.set(input.name, query);
+                    resultsUrl.search = filters;
+                    footer.href = resultsUrl.href;
                     footer.setAttribute('role', 'option');
                     footer.innerHTML = `<i class="bi bi-search"></i><span>Tìm tất cả kết quả cho "${escapeText(query)}"</span>`;
                     menu.appendChild(footer);
@@ -162,13 +169,19 @@
             const fetchSuggestions = async () => {
                 const query = input.value.trim();
                 const requestId = ++lastRequestId;
+                const url = new URL(input.dataset.searchSuggestUrl || '/Search/Suggest', document.baseURI);
+                const filters = new URLSearchParams(new FormData(form));
+                filters.delete(input.name);
+                filters.set('q', query);
+                url.search = filters;
                 try {
-                    const res = await fetch(`/Search/Suggest?q=${encodeURIComponent(query)}`);
-                    if (!res.ok || requestId !== lastRequestId) return;
+                    const res = await fetch(url);
+                    if (!res.ok) return;
                     const items = await res.json();
+                    if (requestId !== lastRequestId) return;
                     renderMenu(Array.isArray(items) ? items : [], query);
                 } catch {
-                    closeMenu();
+                    if (requestId === lastRequestId) closeMenu();
                 }
             };
 
@@ -177,11 +190,15 @@
             });
 
             input.addEventListener('input', () => {
-                clearTimeout(debounceTimer);
+                closeMenu();
                 debounceTimer = setTimeout(fetchSuggestions, 180);
             });
 
             input.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeMenu();
+                    return;
+                }
                 if (!menu.classList.contains('show')) return;
                 const options = menu.querySelectorAll('[role="option"]');
                 if (!options.length) return;
@@ -196,9 +213,6 @@
                     e.preventDefault();
                     options[activeIndex].click();
                     return;
-                } else if (e.key === 'Escape') {
-                    closeMenu();
-                    return;
                 } else {
                     return;
                 }
@@ -206,6 +220,10 @@
                 options.forEach((opt, idx) => {
                     opt.classList.toggle('active', idx === activeIndex);
                 });
+            });
+
+            wrapper.addEventListener('focusout', (e) => {
+                if (e.relatedTarget && !wrapper.contains(e.relatedTarget)) closeMenu();
             });
 
             document.addEventListener('click', (e) => {

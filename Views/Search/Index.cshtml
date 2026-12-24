@@ -89,7 +89,7 @@
                                     <span class="status-pill @(p.IsCompletedProduct ? "status-pill-done" : "status-pill-active")"><span class="status-dot"></span>@p.Status</span>
                                 </div>
                                 <h6 class="fw-bold text-light mb-1">
-                                    <a asp-controller="Projects" asp-action="Detail" asp-route-id="@p.Slug" class="text-light text-decoration-none hover-cyan">@p.Title</a>
+                                    <a asp-controller="Projects" asp-action="Detail" asp-route-id="@p.Slug" class="stretched-link text-light text-decoration-none hover-cyan">@p.Title</a>
                                 </h6>
                                 <p class="text-secondary fs-xs mb-2">@p.ShortDescription</p>
                                 <div class="fs-xs text-info font-mono mt-auto"><i class="bi bi-cpu me-1"></i>@p.TechStack</div>
@@ -115,7 +115,7 @@
                                     <span class="text-muted fs-xs">@a.ReadTimeMinutes phút đọc</span>
                                 </div>
                                 <h6 class="fw-bold text-light mb-1">
-                                    <a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@a.Slug" class="text-light text-decoration-none hover-cyan">@a.Title</a>
+                                    <a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@a.Slug" class="stretched-link text-light text-decoration-none hover-cyan">@a.Title</a>
                                 </h6>
                                 <p class="text-secondary fs-xs mb-2">@a.Summary</p>
                                 <div class="fs-xs text-secondary mt-auto"><i class="bi bi-person me-1"></i>@a.Author</div>

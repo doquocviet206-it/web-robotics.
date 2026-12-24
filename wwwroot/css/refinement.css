@@ -115,7 +115,13 @@ h5 { line-height: 1.55; }
 }
 .rounded-pill.btn { border-radius: 9px !important; }
 :is(.form-control, .form-select, .form-check-input) { border-color: var(--control-border); }
-:is(.form-control, .form-select, .form-check-input):focus { border-color: var(--cyan-accent); box-shadow: 0 0 0 3px var(--cyan-glow); }
+:is(.form-control, .form-select, .ai-chat-compose input):focus {
+    border-color: var(--cyan-accent);
+    box-shadow: inset 0 0 0 1px var(--cyan-accent);
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+}
+.form-check-input:focus { border-color: var(--cyan-accent); box-shadow: 0 0 0 3px var(--cyan-glow); }
 .form-control::placeholder { color: var(--text-secondary); opacity: 1; }
 .form-check-input:checked { background-color: var(--lab-blue); border-color: var(--cyan-accent); }
 .form-range::-webkit-slider-runnable-track { background-color: var(--control-border); }
@@ -141,7 +147,7 @@ h5 { line-height: 1.55; }
     --bs-alert-border-color: var(--border-color);
 }
 .badge { line-height: 1.45; white-space: normal; text-align: left; }
-a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--cyan-accent) !important; outline-offset: 4px; }
+a:focus-visible, button:focus-visible, input:not(.form-control, .form-select, .ai-chat-compose input):focus-visible { outline: 3px solid var(--cyan-accent) !important; outline-offset: 4px; }
 .skip-link { position: fixed; top: -100px; left: 16px; z-index: 2000; padding: 12px 20px; background: var(--cyan-accent); color: var(--lab-on-cyan); }
 .skip-link:focus { top: 12px; }
 .btn-float-ai { right: 20px; bottom: max(20px,env(safe-area-inset-bottom)); }
@@ -402,7 +408,7 @@ body:has(.ai-corner-chat.show) .btn-float-ai { visibility: hidden; }
     background: var(--bg-inset);
     color: var(--text-primary);
 }
-.ai-chat-compose input:focus-visible, .ai-chat-action:focus-visible { outline: 2px solid var(--cyan-accent); outline-offset: 2px; }
+.ai-chat-action:focus-visible { outline: 2px solid var(--cyan-accent); outline-offset: 2px; }
 @media (max-width: 575.98px) {
     .ai-corner-chat.modal {
         --chat-edge: 12px;

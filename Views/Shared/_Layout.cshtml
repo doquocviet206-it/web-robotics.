@@ -11,10 +11,21 @@
     var signedIn = User.Identity?.IsAuthenticated == true;
     var accountAction = signedIn ? (accountPage && !User.IsInRole(AdminAccount.User) ? "EditProfile" : "UserHome") : "Login";
     var accountPath = Url.Action(accountAction, "Account");
+    var headerProfile = signedIn && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)
+        ? await Accounts.Profiles.Where(p => p.AccountId == accountId)
+            .Select(p => new
+            {
+                p.DisplayName,
+                HasAvatar = p.Avatar != null && (p.AvatarType == "image/png" || p.AvatarType == "image/jpeg")
+            })
+            .SingleOrDefaultAsync(Context.RequestAborted)
+        : null;
     var accountLabel = signedIn ? User.Identity?.Name : "Đăng nhập";
-    var hasAvatar = signedIn && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)
-        && await Accounts.Profiles.AnyAsync(p => p.AccountId == accountId && p.Avatar != null
-            && (p.AvatarType == "image/png" || p.AvatarType == "image/jpeg"), Context.RequestAborted);
+    if (!string.IsNullOrWhiteSpace(headerProfile?.DisplayName))
+    {
+        accountLabel = headerProfile.DisplayName;
+    }
+    var hasAvatar = headerProfile?.HasAvatar == true;
     var accountControls = (accountPath, accountLabel, signedIn, hasAvatar);
 }
 <!DOCTYPE html>

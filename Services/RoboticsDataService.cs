@@ -20,7 +20,7 @@ public class RoboticsDataService(RoboticsDbContext db)
         .AsEnumerable().Where(x => !MatchesExample(ExamplePublications, x.Id, x)).ToList();
 
     public List<KnowledgeArticle> GetKnowledgeArticles() => db.Articles.AsNoTracking().AsEnumerable()
-        .Where(x => !IsExample(x)).OrderByDescending(ArticleDate).ThenByDescending(x => x.Id).ToList();
+        .OrderByDescending(ArticleDate).ThenByDescending(x => x.Id).ToList();
 
     public List<LabDocGuide> GetLabDocs() => db.Documents.AsNoTracking().OrderBy(x => x.Id).AsEnumerable()
         .Where(x => !MatchesExample(ExampleDocuments, x.Id, x)).ToList();

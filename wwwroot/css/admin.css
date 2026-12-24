@@ -97,6 +97,12 @@ h2 { font-size: 1.25rem; letter-spacing: -.015em; }
 .filters > div { flex: 1 1 12rem; min-width: 0; max-width: 24rem; }
 label { display: block; margin-bottom: .35rem; font-weight: 650; font-size: .875rem; }
 input:not([type=hidden]), select, textarea { color: var(--ink); background: var(--field-surface); border: 1px solid var(--control-border); min-height: 44px; padding: .58rem .72rem; border-radius: 7px; width: 100%; }
+:is(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color]), select, textarea):focus {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+}
 input:is([type=checkbox], [type=radio]) { accent-color: var(--accent); }
 textarea { resize: vertical; }
 :is(input, textarea)::placeholder { color: var(--muted); }
@@ -261,6 +267,70 @@ dialog::backdrop { background: #101f32a8; }
 .auth-panel .notice { margin: 1rem 0 0; }
 .auth-panel > p { color: var(--muted); }
 .auth-links { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.access-denied-page {
+    min-height: 100dvh;
+    background: radial-gradient(ellipse at 50% 12%, var(--count-background), transparent 62%);
+}
+.access-denied-panel {
+    width: min(100%, 35rem);
+    border-radius: 1.25rem;
+    box-shadow: 0 18px 48px #0a1d3320;
+}
+.access-denied-header, .access-denied-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem 1rem;
+    padding: .85rem clamp(1rem, 5vw, 2rem);
+}
+.access-denied-header { border-bottom: 1px solid var(--line); }
+.access-denied-header .auth-brand { margin: 0; }
+.access-denied-code {
+    border-radius: 999px;
+    background: var(--delete-background);
+    color: var(--delete-ink);
+    padding: .25rem .65rem;
+    font-size: .8rem;
+    font-weight: 700;
+}
+.access-denied-body { padding: 1.5rem clamp(1rem, 5vw, 2rem); }
+.access-denied-body h1 { margin: 0 0 .65rem; font-size: clamp(1.6rem, 5vw, 2.15rem); line-height: 1.2; }
+.access-denied-body p { margin: 0; color: var(--muted); }
+.access-denied-account {
+    display: grid;
+    gap: .25rem;
+    padding: .75rem 1rem;
+    margin: 1.15rem 0 0;
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+}
+.access-denied-account dt { color: var(--muted); font-size: .85rem; }
+.access-denied-account dd { margin: 0; overflow-wrap: anywhere; font-weight: 650; }
+.access-denied-primary, .access-denied-link {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    font-weight: 650;
+}
+.access-denied-primary {
+    justify-content: center;
+    margin-top: 1.25rem;
+    padding: .65rem .85rem;
+    border-radius: .65rem;
+    background: var(--accent);
+    color: var(--primary-ink);
+    text-align: center;
+}
+.access-denied-primary:hover { background: var(--accent-dark); }
+.access-denied-footer { border-top: 1px solid var(--line); }
+.access-denied-footer form { margin: 0; }
+.access-denied-link { color: var(--accent-dark); background: transparent; border: 0; padding: 0; }
+.access-denied-link:hover { text-decoration: underline; }
+
 @media (max-width: 850px) {
     .admin-signout, .admin-signout button, .admin-signout .public-link { font-size: .85rem; }
     .admin-signout { display: flex; flex-wrap: wrap; justify-content: end; }

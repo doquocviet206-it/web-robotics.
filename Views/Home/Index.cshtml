@@ -181,22 +181,19 @@
                             </span>
                         </div>
                         <div class="card-body p-4 d-flex flex-column">
-                            <h5 class="fw-bold text-light mb-2">@proj.Title</h5>
+                            <h5 class="fw-bold text-light mb-2">
+                                <a asp-controller="Projects" asp-action="Detail" asp-route-id="@proj.Slug" class="stretched-link text-reset text-decoration-none">@proj.Title</a>
+                            </h5>
                             <p class="text-secondary fs-sm flex-grow-1 line-clamp-3">@proj.ShortDescription</p>
                             
-                            <div class="mb-3 pt-2 border-top border-secondary-subtle fs-xs text-muted">
+                            <div class="pt-2 border-top border-secondary-subtle fs-xs text-muted">
                                 <div><i class="bi bi-cpu me-1 text-cyan"></i><strong>Công nghệ:</strong> @proj.TechStack</div>
                             </div>
 
-                            <div class="d-flex justify-content-between align-items-center mt-auto">
-                                @if (!string.IsNullOrWhiteSpace(proj.LeadResearcher))
-                                {
-                                    <span class="fs-xs text-secondary"><i class="bi bi-person-circle me-1"></i>@proj.LeadResearcher</span>
-                                }
-                                <a asp-controller="Projects" asp-action="Detail" asp-route-id="@proj.Slug" class="btn btn-sm btn-outline-cyan rounded-pill ms-auto">
-                                    Chi tiết <i class="bi bi-arrow-right"></i>
-                                </a>
-                            </div>
+                            @if (!string.IsNullOrWhiteSpace(proj.LeadResearcher))
+                            {
+                                <div class="fs-xs text-secondary mt-3"><i class="bi bi-person-circle me-1"></i>@proj.LeadResearcher</div>
+                            }
                         </div>
                     </div>
                 </div>
@@ -231,7 +228,7 @@
                             <span class="badge bg-secondary-subtle text-warning">@article.Level</span>
                         </div>
                         <h6 class="fw-bold text-light mb-2 lh-base">
-                            <a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@article.Slug" class="text-light text-decoration-none hover-cyan">
+                            <a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@article.Slug" class="stretched-link text-light text-decoration-none hover-cyan">
                                 @article.Title
                             </a>
                         </h6>
@@ -244,9 +241,8 @@
                             }
                         </div>
 
-                        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary fs-xs text-secondary mt-auto">
-                            <span>@article.ReadTimeMinutes phút đọc</span>
-                            <a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@article.Slug" class="text-cyan text-decoration-none fw-medium">Đọc tóm tắt →</a>
+                        <div class="pt-2 border-top border-secondary fs-xs text-secondary mt-auto">
+                            @article.ReadTimeMinutes phút đọc
                         </div>
                     </div>
                 </div>

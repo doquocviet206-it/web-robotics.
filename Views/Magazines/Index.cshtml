@@ -12,12 +12,10 @@
     <div class="magazine-grid">
         @foreach (var issue in Model)
         {
-            <article class="magazine-card">
-                <a asp-action="Read" asp-route-id="@issue.Id" aria-label="Đọc @issue.Name số @issue.Number">
-                    <img src="@Url.Action("Cover", new { id = issue.Id })" alt="" loading="lazy" />
-                </a>
+            <article class="magazine-card position-relative">
+                <img src="@Url.Action("Cover", new { id = issue.Id })" alt="" loading="lazy" />
                 <p>Số @issue.Number · @issue.ReleaseDate.ToString("dd/MM/yyyy")</p>
-                <h2><a asp-action="Read" asp-route-id="@issue.Id">@issue.Name</a></h2>
+                <h2><a asp-action="Read" asp-route-id="@issue.Id" class="stretched-link" aria-label="Đọc @issue.Name số @issue.Number">@issue.Name</a></h2>
                 <p>@issue.Topic</p>
             </article>
         }

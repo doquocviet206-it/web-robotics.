@@ -3,6 +3,7 @@
 @{
     Layout = "_UserAccountLayout";
     ViewData["Title"] = "Chỉnh sửa hồ sơ";
+    var usesGoogle = User.HasClaim(AdminAccess.LoginProviderClaim, "google");
 }
 <section aria-labelledby="edit-profile-heading">
     <h2 id="edit-profile-heading" class="h4 fw-bold mb-4">Chỉnh sửa hồ sơ</h2>
@@ -10,7 +11,7 @@
     {
         <p class="alert alert-success" role="status">@success</p>
     }
-    @if (User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
+    @if (usesGoogle)
     {
         <form asp-action="GoogleLogin" method="post" class="mb-3">
             <input type="hidden" name="returnUrl" value="@Url.Action("EditProfile")" />
@@ -49,13 +50,16 @@
                 <label asp-for="ContactEmail"></label>
                 <div><input asp-for="ContactEmail" autocomplete="email" maxlength="254" class="form-control" /><span asp-validation-for="ContactEmail" class="text-danger"></span></div>
             </div>
-            @if (!User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
+            @if (!usesGoogle)
             {
+                var passwordError = ViewData.ModelState["currentPassword"]?.Errors.FirstOrDefault()?.ErrorMessage;
                 <div>
-                    <label for="currentPassword">Mật khẩu hiện tại</label>
+                    <label for="currentPassword">Mật khẩu hiện tại <span class="text-danger" aria-hidden="true">*</span></label>
                     <div>
-                        <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" class="form-control" aria-describedby="currentPasswordHelp" />
-                        <p id="currentPasswordHelp" class="form-text mb-0">Cần nhập khi đổi email hoặc số điện thoại.</p>
+                        <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required
+                               class="form-control @(passwordError is null ? null : "is-invalid")"
+                               aria-describedby="currentPasswordError" aria-invalid="@(passwordError is null ? "false" : "true")" />
+                        <span id="currentPasswordError" class="text-danger" role="alert">@passwordError</span>
                     </div>
                 </div>
             }
@@ -105,3 +109,24 @@
     </footer>
 </dialog>
 <script src="~/js/profile-avatar.js" asp-append-version="true" defer></script>
+@if (!usesGoogle)
+{
+    <script>
+        const currentPassword = document.getElementById('currentPassword');
+        const currentPasswordError = document.getElementById('currentPasswordError');
+
+        currentPassword.addEventListener('invalid', event => {
+            event.preventDefault();
+            currentPasswordError.textContent = 'Vui lòng nhập mật khẩu hiện tại.';
+            currentPassword.classList.add('is-invalid');
+            currentPassword.setAttribute('aria-invalid', 'true');
+            currentPassword.focus();
+        });
+
+        currentPassword.addEventListener('input', () => {
+            currentPasswordError.textContent = '';
+            currentPassword.classList.remove('is-invalid');
+            currentPassword.setAttribute('aria-invalid', 'false');
+        });
+    </script>
+}

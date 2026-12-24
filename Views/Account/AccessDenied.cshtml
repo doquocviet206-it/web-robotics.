@@ -1,27 +1,54 @@
-@using web_robotics.Data
 @inject IConfiguration Configuration
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Không có quyền truy cập";
     var publicSite = Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191";
+    var adminPortal = Context.Connection.LocalPort == Configuration.GetValue("AdminPortal:Port", 5192);
+    var signedIn = User.Identity?.IsAuthenticated == true;
 }
 
-<main class="auth-page">
-    <section class="admin-panel auth-panel" aria-labelledby="denied-title">
-        <div class="auth-brand"><img src="~/images/robolab-favicon.png" asp-append-version="true" width="40" height="40" alt="" /> RoboLab</div>
-        <h1 id="denied-title">Không có quyền truy cập</h1>
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <p>Tài khoản @User.Identity.Name chưa có quyền truy cập nội dung này. Liên hệ Admin để được cấp quyền.</p>
-            <form asp-action="Logout" method="post">
-                <button class="button" type="submit">Đăng xuất</button>
-            </form>
-        }
-        else
-        {
-            <p>Hãy đăng nhập bằng tài khoản quản trị để tiếp tục.</p>
-            <a class="button primary" asp-action="Login">Đăng nhập</a>
-        }
-        <a class="button quiet" href="@publicSite">← Về trang chủ</a>
+<main class="auth-page access-denied-page">
+    <section class="admin-panel access-denied-panel" aria-labelledby="denied-title">
+        <header class="access-denied-header">
+            <div class="auth-brand"><img src="~/images/robolab-favicon.png" asp-append-version="true" width="34" height="34" alt="" /> RoboLab</div>
+            <span class="access-denied-code">403</span>
+        </header>
+        <div class="access-denied-body">
+            <h1 id="denied-title">Không có quyền truy cập</h1>
+            @if (adminPortal)
+            {
+                <p>Chỉ tài khoản quản trị viên mới có thể vào khu vực này.</p>
+            }
+            else if (signedIn)
+            {
+                <p>Tài khoản của bạn chưa được cấp quyền xem nội dung này.</p>
+            }
+            else
+            {
+                <p>Hãy đăng nhập để tiếp tục.</p>
+            }
+
+            @if (signedIn)
+            {
+                <dl class="access-denied-account">
+                    <dt>Tài khoản</dt>
+                    <dd translate="no">@User.Identity?.Name</dd>
+                </dl>
+            }
+
+            @if (adminPortal || !signedIn)
+            {
+                <a class="access-denied-primary" asp-action="Login">@(adminPortal ? "Đăng nhập tài khoản Admin" : "Đăng nhập")</a>
+            }
+        </div>
+        <footer class="access-denied-footer">
+            <a class="access-denied-link" href="@publicSite"><span aria-hidden="true">←</span> <span>Về trang chủ</span></a>
+            @if (signedIn)
+            {
+                <form asp-action="Logout" method="post">
+                    <button class="access-denied-link" type="submit">Đăng xuất</button>
+                </form>
+            }
+        </footer>
     </section>
 </main>

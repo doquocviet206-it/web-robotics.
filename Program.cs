@@ -149,15 +149,19 @@ namespace web_robotics
                         context.Response.Redirect("/quan-tri-noi-bo");
                         return;
                     }
-                    var adminAccountAction = controller == "Account" && action is "Login" or "Logout" or "AccessDenied" or "ChangePassword" or "EditProfile" or "ProfileAvatar";
+                    var accountRecoveryAction = controller == "Account" && action is "Login" or "Logout" or "AccessDenied";
+                    var adminAccountAction = accountRecoveryAction || (controller == "Account" && action is "ChangePassword" or "EditProfile" or "ProfileAvatar");
                     if (!adminAccountAction && controller is not ("Admin" or "AdminAccounts" or "AdminSite" or "AdminMagazines"))
                     {
                         context.Response.StatusCode = StatusCodes.Status404NotFound;
                         return;
                     }
-                    if (context.User.Identity?.IsAuthenticated == true && !context.User.IsInRole(AdminAccount.Administrator))
+                    if (!accountRecoveryAction && context.User.Identity?.IsAuthenticated == true && !context.User.IsInRole(AdminAccount.Administrator))
                     {
-                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        if (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
+                            context.Response.Redirect("/tai-khoan/tu-choi");
+                        else
+                            context.Response.StatusCode = StatusCodes.Status403Forbidden;
                         return;
                     }
                 }

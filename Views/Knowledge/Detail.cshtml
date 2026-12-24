@@ -88,10 +88,10 @@
                 <div class="space-y-3">
                     @foreach (var item in related)
                     {
-                        <div class="p-3 bg-darker rounded-3 border border-secondary-subtle">
+                        <div class="position-relative p-3 bg-darker rounded-3 border border-secondary-subtle">
                             <span class="badge bg-primary-subtle text-primary fs-xs mb-1">@item.Category</span>
                             <h6 class="fs-sm fw-bold mb-1">
-                                <a asp-action="Detail" asp-route-id="@item.Slug" class="text-light text-decoration-none hover-cyan">
+                                <a asp-action="Detail" asp-route-id="@item.Slug" class="stretched-link text-light text-decoration-none hover-cyan">
                                     @item.Title
                                 </a>
                             </h6>

@@ -53,6 +53,12 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
     public IActionResult Login(string? returnUrl = null, bool googleError = false)
     {
         var adminPortal = HttpContext.Connection.LocalPort == configuration.GetValue("AdminPortal:Port", 5192);
+        if (adminPortal && User.Identity?.IsAuthenticated == true && !User.IsInRole(AdminAccount.Administrator))
+        {
+            ViewBag.ReturnUrl = returnUrl;
+            return View();
+        }
+
         if (User.IsInRole(AdminAccount.Administrator) && !adminPortal)
             return Redirect(AdminPortalHome);
 
@@ -324,16 +330,18 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
             ModelState.AddModelError(nameof(input.Phone), "Nhập số điện thoại Việt Nam hoặc số có mã quốc gia.");
         if (email != null && NormalizeContact(email) != email)
             ModelState.AddModelError(nameof(input.ContactEmail), "Địa chỉ email chưa hợp lệ.");
-        if (email != profile?.ContactEmail || phone != profile?.Phone)
+        if (account.GoogleSubject == null)
         {
-            if (account.GoogleSubject == null)
-            {
-                if (string.IsNullOrEmpty(currentPassword) || hasher.VerifyHashedPassword(account, account.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
-                    ModelState.AddModelError("", "Cần nhập đúng mật khẩu hiện tại để đổi email hoặc số điện thoại.");
-            }
-            else if (!long.TryParse(User.FindFirstValue("robolab:google-auth-time"), out var timestamp)
-                || DateTimeOffset.UtcNow.ToUnixTimeSeconds() - timestamp > 300)
-                ModelState.AddModelError("", "Hãy xác thực lại bằng Google trước khi đổi thông tin liên hệ.");
+            if (string.IsNullOrEmpty(currentPassword))
+                ModelState.AddModelError(nameof(currentPassword), "Vui lòng nhập mật khẩu hiện tại.");
+            else if (hasher.VerifyHashedPassword(account, account.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
+                ModelState.AddModelError(nameof(currentPassword), "Mật khẩu hiện tại chưa đúng.");
+        }
+        else if ((email != profile?.ContactEmail || phone != profile?.Phone)
+            && (!long.TryParse(User.FindFirstValue("robolab:google-auth-time"), out var timestamp)
+                || DateTimeOffset.UtcNow.ToUnixTimeSeconds() - timestamp > 300))
+        {
+            ModelState.AddModelError("", "Hãy xác thực lại bằng Google trước khi đổi thông tin liên hệ.");
         }
         if (avatarFile != null)
         {
@@ -390,8 +398,10 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
     }
 
     [HttpGet("tu-choi")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult AccessDenied()
     {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
         return View();
     }
 

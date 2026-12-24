@@ -22,7 +22,38 @@ namespace web_robotics.Controllers
         public IActionResult Index(string? category, string? status, string? search)
         {
             var catalog = _data.GetProjects();
-            var projects = catalog.AsEnumerable();
+            var projects = FilterProjects(catalog, category, status, search);
+
+            ViewBag.CurrentCategory = category ?? "All";
+            ViewBag.CurrentStatus = status ?? "All";
+            ViewBag.CurrentSearch = search ?? "";
+            ViewBag.Categories = catalog.Select(p => p.Category).Where(value => !string.IsNullOrWhiteSpace(value)).Distinct().ToList();
+            ViewBag.CompletedCount = catalog.Count(p => p.IsCompletedProduct);
+
+            return View(projects.ToList());
+        }
+
+        [HttpGet]
+        public IActionResult Suggest(string? q, string? category, string? status)
+        {
+            var query = q?.Trim() ?? string.Empty;
+            var suggestions = FilterProjects(_data.GetProjects(), category, status, query)
+                .OrderByDescending(p => p.Title.StartsWith(query, StringComparison.OrdinalIgnoreCase))
+                .Take(6)
+                .Select(p => new SearchSuggestion
+                {
+                    Title = p.Title,
+                    Category = p.Category,
+                    Url = Url.Action(nameof(Detail), new { id = p.Slug })!,
+                    Icon = "bi-cpu"
+                })
+                .ToList();
+
+            return Json(suggestions);
+        }
+
+        private static IEnumerable<ProjectItem> FilterProjects(IEnumerable<ProjectItem> projects, string? category, string? status, string? search)
+        {
 
             if (!string.IsNullOrWhiteSpace(category) && category != "All")
             {
@@ -34,21 +65,15 @@ namespace web_robotics.Controllers
                 projects = projects.Where(p => p.Status.Equals(status, System.StringComparison.OrdinalIgnoreCase));
             }
 
-            if (!string.IsNullOrWhiteSpace(search))
+            var query = search?.Trim();
+            if (!string.IsNullOrEmpty(query))
             {
-                var s = search.ToLower();
-                projects = projects.Where(p => p.Title.ToLower().Contains(s) || 
-                                               p.ShortDescription.ToLower().Contains(s) || 
-                                               p.TechStack.ToLower().Contains(s));
+                projects = projects.Where(p => p.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                               p.ShortDescription.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                               p.TechStack.Contains(query, StringComparison.OrdinalIgnoreCase));
             }
 
-            ViewBag.CurrentCategory = category ?? "All";
-            ViewBag.CurrentStatus = status ?? "All";
-            ViewBag.CurrentSearch = search ?? "";
-            ViewBag.Categories = catalog.Select(p => p.Category).Where(value => !string.IsNullOrWhiteSpace(value)).Distinct().ToList();
-            ViewBag.CompletedCount = catalog.Count(p => p.IsCompletedProduct);
-
-            return View(projects.ToList());
+            return projects;
         }
 
         public IActionResult Completed()
