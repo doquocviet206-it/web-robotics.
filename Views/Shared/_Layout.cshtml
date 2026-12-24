@@ -26,7 +26,7 @@
     <link rel="shortcut icon" type="image/png" href="~/images/robolab-favicon.png" asp-append-version="true" />
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/i18n.js" asp-append-version="true" defer></script>
-    <title>@ViewData["Title"] - Phòng Thí Nghiệm Robotics & Trí Tuệ Nhân Tạo (RoboLab)</title>
+    <title>@ViewData["Title"] - @siteTheme.SiteName</title>
     
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -126,9 +126,10 @@
                                 <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index"><i class="bi bi-grid me-2 text-info"></i>Tất cả dự án</a></li>
                                 <li><a class="dropdown-item" asp-controller="Projects" asp-action="Completed"><i class="bi bi-patch-check-fill me-2 text-success"></i>Sản phẩm đã hoàn thành</a></li>
                                 <li><hr class="dropdown-divider border-secondary"></li>
-                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index" asp-route-category="Autonomous Mobile Robot"><i class="bi bi-truck me-2 text-warning"></i>Robot tự hành (AMR)</a></li>
-                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index" asp-route-category="Manipulator"><i class="bi bi-tools me-2 text-primary"></i>Cánh tay Robot (7-DoF)</a></li>
-                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index" asp-route-category="Quadruped"><i class="bi bi-activity me-2 text-danger"></i>Robot bốn chân & Hình người</a></li>
+                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index" asp-route-category="Autonomous Mobile Robot"><i class="bi bi-truck me-2 text-warning"></i>Robot AGV</a></li>
+                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index" asp-route-category="Tích hợp hệ thống"><i class="bi bi-diagram-3 me-2 text-primary"></i>Platform OIA</a></li>
+                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index" asp-route-category="Robot quay phim"><i class="bi bi-camera-video me-2 text-info"></i>Filmbot</a></li>
+                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index" asp-route-category="Tái tạo 3D"><i class="bi bi-headset-vr me-2 text-success"></i>Tái tạo 3D trên kính VR</a></li>
                             </ul>
                         </li>
                         <li class="nav-item">
@@ -210,7 +211,7 @@
                         <div class="ai-chat-presets d-flex flex-wrap gap-2" aria-label="Câu hỏi gợi ý">
                             <button type="button" class="btn quick-chip" onclick="askPresetQuestion('Kiến trúc ROS 2 có gì mới so với ROS 1?')">Kiến trúc ROS 2</button>
                             <button type="button" class="btn quick-chip" onclick="askPresetQuestion('Nguyên lý hoạt động của thuật toán SLAM')">Nguyên lý SLAM</button>
-                            <button type="button" class="btn quick-chip" onclick="askPresetQuestion('Thông số xe tự hành AeroBot-AMR 500')">AeroBot-AMR 500</button>
+                            <button type="button" class="btn quick-chip" onclick="askPresetQuestion('Robot AGV')">Robot AGV</button>
                             <button type="button" class="btn quick-chip" onclick="askPresetQuestion('Điều khiển FOC động cơ BLDC')">Kỹ thuật FOC</button>
                         </div>
                     </div>
@@ -238,67 +239,39 @@
                         <partial name="_RoboLabLogo" model="siteTheme.SiteName" />
                     </div>
                     <p class="text-secondary fs-sm leading-relaxed mb-3">
-                        Phòng Thí Nghiệm Nghiên Cứu & Phát Triển Robotics Tiên Tiến. Tiên phong phát triển các hệ thống Robot tự hành (AMR), cánh tay thao tác thông minh, robot phỏng sinh học và ứng dụng AI Vision trong công nghiệp hiện đại.
+                        Lab Robotics và Tự động hóa nghiên cứu robot di động, tích hợp thiết bị công nghiệp, quay phim tự hành và tái tạo 3D trên kính VR.
                     </p>
-                    <div class="d-flex gap-2 text-secondary fs-5">
-                        <a href="#" class="social-icon" title="GitHub"><i class="bi bi-github"></i></a>
-                        <a href="#" class="social-icon" title="IEEE Xplore"><i class="bi bi-journal-bookmark-fill"></i></a>
-                        <a href="#" class="social-icon" title="YouTube"><i class="bi bi-youtube"></i></a>
-                        <a href="#" class="social-icon" title="LinkedIn"><i class="bi bi-linkedin"></i></a>
-                    </div>
                 </div>
 
                 <div class="col-lg-2 col-md-6 col-6">
                     <h6 class="text-light fw-bold mb-3 border-start border-2 border-cyan ps-2">Dự Án & Sản Phẩm</h6>
                     <ul class="list-unstyled fs-sm space-y-2">
                         <li><a class="footer-link" asp-controller="Projects" asp-action="Completed">Sản phẩm hoàn thành</a></li>
-                        <li><a class="footer-link" asp-controller="Projects" asp-action="Detail" asp-route-id="aerobot-amr-500">AeroBot-AMR 500</a></li>
-                        <li><a class="footer-link" asp-controller="Projects" asp-action="Detail" asp-route-id="cyberarm-7dof">CyberArm 7-DoF</a></li>
-                        <li><a class="footer-link" asp-controller="Projects" asp-action="Detail" asp-route-id="quadro-titan">Robot Quadro-Titan</a></li>
-                        <li><a class="footer-link" asp-controller="Projects" asp-action="Detail" asp-route-id="nexushumanoid">Nexus Humanoid</a></li>
+                        <li><a class="footer-link" asp-controller="Projects" asp-action="Index">Tất cả dự án</a></li>
                     </ul>
                 </div>
 
                 <div class="col-lg-3 col-md-6 col-6">
                     <h6 class="text-light fw-bold mb-3 border-start border-2 border-cyan ps-2">Kiến Thức & Nghiên Cứu</h6>
                     <ul class="list-unstyled fs-sm space-y-2">
-                        <li><a class="footer-link" asp-controller="Knowledge" asp-action="Index" asp-route-category="ROS">Kiến trúc ROS 2</a></li>
+                        <li><a class="footer-link" asp-controller="Knowledge" asp-action="Index">Blog tuần của Lab</a></li>
                         <li><a class="footer-link" asp-controller="Knowledge" asp-action="Index" asp-route-category="SLAM">Thuật toán SLAM</a></li>
-                        <li><a class="footer-link" asp-controller="Knowledge" asp-action="Index" asp-route-category="Điều khiển">Động học & Inverse Kinematics</a></li>
-                        <li><a class="footer-link" asp-controller="Knowledge" asp-action="Index" asp-route-category="AI">AI Vision & Bin-Picking</a></li>
-                        <li><a class="footer-link" asp-controller="Research" asp-action="Index">Công bố IEEE / ISI</a></li>
+                        <li><a class="footer-link" asp-controller="Knowledge" asp-action="Index" asp-route-category="Giao thức">Giao thức &amp; Tích hợp hệ thống</a></li>
+                        <li><a class="footer-link" asp-controller="Research" asp-action="Index">Công bố khoa học</a></li>
                     </ul>
                 </div>
 
                 <div class="col-lg-3 col-md-6">
                     <h6 class="text-light fw-bold mb-3 border-start border-2 border-cyan ps-2">Thông Tin Liên Hệ</h6>
-                    <ul class="list-unstyled fs-sm text-secondary space-y-2">
-                        <li class="d-flex align-items-start gap-2">
-                            <i class="bi bi-geo-alt-fill text-cyan mt-1"></i>
-                            <span>Tòa nhà Công nghệ cao R&D, Khu Đô thị Đại học, TP. Hà Nội / TP. Hồ Chí Minh</span>
-                        </li>
-                        <li class="d-flex align-items-center gap-2">
-                            <i class="bi bi-envelope-fill text-cyan"></i>
-                            <span>contact@robotics-lab.edu.vn</span>
-                        </li>
-                        <li class="d-flex align-items-center gap-2">
-                            <i class="bi bi-telephone-fill text-cyan"></i>
-                            <span>(+84) 024-3869-ROBO (7626)</span>
-                        </li>
-                        <li class="d-flex align-items-center gap-2">
-                            <i class="bi bi-clock-fill text-cyan"></i>
-                            <span>Thứ Hai - Thứ Bảy: 08:00 - 18:00</span>
-                        </li>
-                    </ul>
+                    <a asp-controller="Home" asp-action="Contact" class="footer-link fs-sm">Liên hệ và hợp tác</a>
                 </div>
             </div>
 
             <hr class="border-secondary mb-3">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-center fs-xs text-secondary gap-2">
-                <div>&copy; 2026 Phòng Thí Nghiệm Robotics &amp; Trí Tuệ Nhân Tạo (RoboLab).</div>
+                <div>&copy; @DateTime.Now.Year <span>Lab Robotics và Tự động hóa</span></div>
                 <div class="d-flex flex-wrap align-items-center gap-3">
-                    <a asp-controller="Docs" asp-action="Index" class="footer-link">Tài liệu &amp; Quy chuẩn (SOP)</a>
-                    <a asp-controller="Home" asp-action="Contact" class="footer-link">Hợp tác Doanh nghiệp</a>
+                    <a asp-controller="Docs" asp-action="Index" class="footer-link">Tài liệu phòng Lab</a>
                     @if (Context.Connection.LocalPort == 5192 && User.IsInRole("Admin"))
                     {
                         <a asp-controller="Admin" asp-action="Index" class="footer-link text-cyan fw-semibold">Quản trị</a>

@@ -21,7 +21,8 @@ namespace web_robotics.Controllers
 
         public IActionResult Index(string? category, string? status, string? search)
         {
-            var projects = _data.GetProjects().AsQueryable();
+            var catalog = _data.GetProjects();
+            var projects = catalog.AsEnumerable();
 
             if (!string.IsNullOrWhiteSpace(category) && category != "All")
             {
@@ -44,6 +45,8 @@ namespace web_robotics.Controllers
             ViewBag.CurrentCategory = category ?? "All";
             ViewBag.CurrentStatus = status ?? "All";
             ViewBag.CurrentSearch = search ?? "";
+            ViewBag.Categories = catalog.Select(p => p.Category).Where(value => !string.IsNullOrWhiteSpace(value)).Distinct().ToList();
+            ViewBag.CompletedCount = catalog.Count(p => p.IsCompletedProduct);
 
             return View(projects.ToList());
         }
@@ -59,7 +62,7 @@ namespace web_robotics.Controllers
         {
             if (string.IsNullOrWhiteSpace(id)) return NotFound();
 
-            var project = _data.GetProjects().FirstOrDefault(p => p.Slug.Equals(id, System.StringComparison.OrdinalIgnoreCase));
+            var project = FindProject(id);
             if (project == null)
             {
                 return NotFound();
@@ -67,6 +70,10 @@ namespace web_robotics.Controllers
 
             var related = _data.GetProjects().Where(p => p.Id != project.Id).Take(3).ToList();
             ViewBag.RelatedProjects = related;
+            var blogTag = LabProjectDetails.GetBlogTag(project.Slug);
+            ViewBag.ProjectArticles = blogTag == null
+                ? new List<KnowledgeArticle>()
+                : _data.GetKnowledgeArticles().Where(article => article.Tags.Contains(blogTag, StringComparer.OrdinalIgnoreCase)).Take(4).ToList();
             ViewBag.ProjectComments = _db.ProjectComments.AsNoTracking()
                 .Where(comment => comment.ProjectId == project.Id)
                 .OrderBy(comment => comment.CreatedAtUtc)
@@ -85,8 +92,7 @@ namespace web_robotics.Controllers
             if (string.IsNullOrWhiteSpace(id))
                 return NotFound();
 
-            var project = _data.GetProjects()
-                .FirstOrDefault(item => item.Slug.Equals(id, System.StringComparison.OrdinalIgnoreCase));
+            var project = FindProject(id);
             if (project == null)
                 return NotFound();
 
@@ -173,11 +179,12 @@ namespace web_robotics.Controllers
             return RedirectToComments(project.Slug);
         }
 
-        private ProjectItem? FindProject(string? slug) =>
-            string.IsNullOrWhiteSpace(slug)
-                ? null
-                : _data.GetProjects().FirstOrDefault(item =>
-                    item.Slug.Equals(slug, System.StringComparison.OrdinalIgnoreCase));
+        private ProjectItem? FindProject(string? slug)
+        {
+            if (string.IsNullOrWhiteSpace(slug)) return null;
+            var normalized = slug.ToUpperInvariant();
+            return _db.Projects.AsNoTracking().FirstOrDefault(item => item.Slug.ToUpper() == normalized);
+        }
 
         private IActionResult RedirectToComments(string slug)
         {

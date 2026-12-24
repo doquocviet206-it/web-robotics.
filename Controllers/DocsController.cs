@@ -11,7 +11,8 @@ namespace web_robotics.Controllers
 
         public IActionResult Index(string? category)
         {
-            var docs = _data.GetLabDocs().AsQueryable();
+            var catalog = _data.GetLabDocs();
+            var docs = catalog.AsEnumerable();
 
             if (!string.IsNullOrWhiteSpace(category) && category != "All")
             {
@@ -19,6 +20,9 @@ namespace web_robotics.Controllers
             }
 
             ViewBag.CurrentCategory = category ?? "All";
+            ViewBag.Categories = catalog.Select(d => d.Category).Where(value => !string.IsNullOrWhiteSpace(value)).Distinct().ToList();
+            ViewBag.HasPolicies = catalog.Any(d => d.Category.Contains("SOP", System.StringComparison.OrdinalIgnoreCase) ||
+                d.Category.Contains("Chính sách", System.StringComparison.OrdinalIgnoreCase));
             return View(docs.ToList());
         }
     }

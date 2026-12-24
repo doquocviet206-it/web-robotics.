@@ -13,11 +13,12 @@
     </nav>
 
     <div class="text-center max-w-2xl mx-auto mb-5">
-        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill mb-2">Sản Phẩm Sẵn Sàng Chuyển Giao</span>
         <h1 class="display-6 fw-bold text-light mb-2">Sản Phẩm Robot Đã Hoàn Thành</h1>
-        <p class="text-secondary fs-6">
-            Các sản phẩm cơ điện tử và robot hoàn thiện của RoboLab đã vượt qua các bài kiểm định thực tế khắt khe, đạt tiêu chuẩn công nghiệp và sẵn sàng chuyển giao công nghệ cho doanh nghiệp.
-        </p>
+        @if (Model.Count == 0)
+        {
+            <p class="text-secondary">Chưa có dự án nào được ghi nhận là đã hoàn thành.</p>
+            <a asp-action="Index" class="btn btn-outline-cyan rounded-pill">Xem các dự án đang nghiên cứu</a>
+        }
     </div>
 
     <div class="row g-4">

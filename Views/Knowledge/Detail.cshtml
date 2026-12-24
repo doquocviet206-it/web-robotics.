@@ -13,6 +13,11 @@
         </ol>
     </nav>
 
+    @if (web_robotics.Services.RoboticsDataService.IsExample(Model))
+    {
+        <div class="alert alert-secondary">Bài viết minh họa từ phiên bản mẫu của website.</div>
+    }
+
     <div class="row g-4 g-lg-5">
         <!-- Main Article Content -->
         <div class="col-lg-8">
@@ -26,8 +31,11 @@
 
             <div class="d-flex align-items-center gap-3 pb-3 mb-4 border-bottom border-secondary fs-sm text-secondary">
                 <div><i class="bi bi-person-fill text-cyan me-1"></i>Biên soạn: <strong class="text-light">@Model.Author</strong></div>
-                <div>&bull;</div>
-                <div><i class="bi bi-calendar-event me-1"></i>Cập nhật: @Model.PublishedDate</div>
+                @if (!string.IsNullOrWhiteSpace(Model.PublishedDate))
+                {
+                    <div>&bull;</div>
+                    <div><i class="bi bi-calendar-event me-1"></i>Cập nhật: @Model.PublishedDate</div>
+                }
             </div>
 
             <!-- Lead Summary Box -->
@@ -95,11 +103,7 @@
             </div>
 
             <div class="card bg-dark-card border-secondary rounded-4 p-4 shadow">
-                <h6 class="fw-bold text-light mb-2"><i class="bi bi-download text-cyan me-2"></i>Tài Liệu Kèm Theo</h6>
-                <p class="text-secondary fs-xs mb-3">Tải bộ mã nguồn mẫu (C++ / Python) và file cấu hình URDF / Launch file liên quan đến bài viết này.</p>
-                <a asp-controller="Docs" asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill w-100">
-                    Xem trung tâm tài liệu Lab
-                </a>
+                <a asp-controller="Docs" asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill w-100">Xem tài liệu dự án</a>
             </div>
         </div>
     </div>

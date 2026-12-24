@@ -1,167 +1,253 @@
-@model web_robotics.Models.ProjectItem
-@using web_robotics.Data
-@using web_robotics.Models
+@model ProjectItem
+@using web_robotics.Services
 @{
     ViewData["Title"] = Model.Title;
-    var related = ViewBag.RelatedProjects as List<web_robotics.Models.ProjectItem> ?? new();
+    var sections = LabProjectDetails.GetSections(Model.Slug);
+    var resources = LabProjectContent.GetResources(Model.Slug);
+    var blogTag = LabProjectDetails.GetBlogTag(Model.Slug);
+    var related = ViewBag.RelatedProjects as List<ProjectItem> ?? new();
+    var articles = ViewBag.ProjectArticles as List<KnowledgeArticle> ?? new();
+    var showDescription = !string.IsNullOrWhiteSpace(Model.DetailedDescription) &&
+        (sections.Count == 0 || !LabProjectContent.HasOriginalDescription(Model));
 }
 
-<div class="container py-5">
+<div class="container py-5 project-dossier">
     <nav aria-label="breadcrumb" class="mb-4">
         <ol class="breadcrumb fs-sm">
             <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-cyan text-decoration-none">Trang chủ</a></li>
-            <li class="breadcrumb-item"><a asp-controller="Projects" asp-action="Index" class="text-cyan text-decoration-none">Dự án Robot</a></li>
+            <li class="breadcrumb-item"><a asp-action="Index" class="text-cyan text-decoration-none">Dự án Robot</a></li>
             <li class="breadcrumb-item active text-secondary" aria-current="page">@Model.Title</li>
         </ol>
     </nav>
 
-    <div class="row g-4 g-lg-5">
-        <!-- Main Project Content -->
-        <div class="col-lg-8">
-            <div class="position-relative rounded-4 overflow-hidden @(string.IsNullOrWhiteSpace(Model.ImageCaption) ? "mb-4" : "mb-2") shadow border border-secondary">
-                <img project-cover="@Model.CoverImageUrl" class="w-100 object-fit-cover" style="max-height: 420px;" alt="@Model.Title">
-                @if (Model.AttachmentUrl is string attachment)
-                {
-                    <div class="p-3">
-                        @if (attachment.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
-                        {
-                            <a class="btn btn-outline-cyan" href="@attachment" target="_blank" rel="noopener">Mở PDF</a>
-                        }
-                        else
-                        {
-                            <a class="btn btn-outline-cyan" href="@attachment" download>Tải Word (.docx)</a>
-                        }
-                    </div>
-                }
-                <span class="position-absolute top-0 end-0 m-3 status-pill @(Model.IsCompletedProduct ? "status-pill-done" : "status-pill-active") fs-sm px-3 py-2">
+    @if (RoboticsDataService.IsExample(Model))
+    {
+        <div class="alert alert-secondary">Dự án minh họa từ phiên bản mẫu của website.</div>
+    }
+
+    <header class="project-dossier-intro rounded-4 border border-secondary-subtle bg-dark-card">
+        <div class="project-dossier-title">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <span class="status-pill @(Model.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
                     <span class="status-dot"></span>@Model.Status
                 </span>
-            </div>
-            @if (!string.IsNullOrWhiteSpace(Model.ImageCaption))
-            {
-                <p class="project-image-caption text-secondary fs-xs text-break mb-4">@Model.ImageCaption</p>
-            }
-            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl) && Model.AttachmentUrl == null && !string.IsNullOrWhiteSpace(Model.ImageContent))
-            {
-                <p class="text-break mb-4" style="white-space: pre-wrap">@Model.ImageContent</p>
-            }
-
-            <div class="d-flex align-items-center gap-2 mb-2">
                 <span class="badge bg-darker text-cyan border border-secondary">@Model.Category</span>
-                <span class="badge bg-secondary-subtle text-light">Năm thực hiện: @Model.Year</span>
-            </div>
-
-            <h1 class="display-6 fw-bold text-light mb-3">@Model.Title</h1>
-
-            <div class="card bg-darker border-secondary-subtle p-3 rounded-3 mb-4">
-                <div class="fs-xs text-cyan fw-bold mb-1"><i class="bi bi-info-circle me-1"></i>Tóm tắt tổng quan:</div>
-                <p class="text-light fs-sm mb-0">@Model.ShortDescription</p>
-            </div>
-
-            <h4 class="fw-bold text-light mb-3 border-start border-3 border-cyan ps-2">Mô Tả Kỹ Thuật Chi Tiết</h4>
-            <div class="markdown-body mb-5">
-                @Html.Raw(web_robotics.Services.MarkdownContentHelper.RenderWithImages(Model.DetailedDescription, includeImageContent: true))
-            </div>
-
-            <h4 class="fw-bold text-light mb-3 border-start border-3 border-cyan ps-2">Tính Năng & Đột Phá Kỹ Thuật</h4>
-            <div class="row g-3 mb-5">
-                @foreach (var feat in Model.KeyFeatures)
+                @if (Model.Year > 0)
                 {
-                    <div class="col-md-6">
-                        <div class="card bg-dark-card border-secondary p-3 rounded-3 h-100">
-                            <div class="d-flex align-items-start gap-2">
-                                <i class="bi bi-check-circle-fill text-cyan fs-5 mt-1"></i>
-                                <span class="text-light fs-sm">@feat</span>
-                            </div>
-                        </div>
-                    </div>
+                    <span class="badge bg-secondary-subtle text-light">@Model.Year</span>
                 }
             </div>
+            <h1 class="display-5 fw-bold text-light mb-3">@Model.Title</h1>
+            <p class="project-dossier-lead mb-0">@Model.ShortDescription</p>
+            @if (resources.Count > 0 || Model.AttachmentUrl != null)
+            {
+                <a href="#tai-lieu-du-an" class="btn btn-outline-cyan rounded-pill mt-4">
+                    <i class="bi bi-file-earmark-arrow-down me-1" aria-hidden="true"></i>Tài liệu dự án
+                </a>
+            }
+        </div>
+        <figure class="project-dossier-cover mb-0">
+            <img project-cover="@Model.CoverImageUrl" alt="@Model.Title">
+            @if (!string.IsNullOrWhiteSpace(Model.ImageCaption))
+            {
+                <figcaption>@Model.ImageCaption</figcaption>
+            }
+        </figure>
+    </header>
+
+    @if (sections.Count > 0)
+    {
+        <nav class="project-dossier-toc border-bottom border-secondary-subtle" aria-labelledby="project-toc-title">
+            <h2 id="project-toc-title" class="h6 fw-bold text-light mb-3">Mục lục</h2>
+            <ul class="list-unstyled mb-0">
+                @foreach (var chapter in sections)
+                {
+                    <li><a href="#@chapter.Id"><i class="bi bi-arrow-down-right" aria-hidden="true"></i><span>@chapter.Title</span></a></li>
+                }
+            </ul>
+        </nav>
+    }
+
+    <div class="project-dossier-body">
+        <div class="project-dossier-article">
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl) && Model.AttachmentUrl == null && !string.IsNullOrWhiteSpace(Model.ImageContent))
+            {
+                <p class="project-dossier-asset-text text-break mb-4">@Model.ImageContent</p>
+            }
+
+            @if (showDescription)
+            {
+                <section class="project-dossier-section">
+                    <h2 class="h4 fw-bold text-light mb-3">@(sections.Count == 0 ? "Mô tả kỹ thuật" : "Cập nhật từ nhóm dự án")</h2>
+                    <div class="markdown-body">@Html.Raw(MarkdownContentHelper.RenderWithImages(Model.DetailedDescription, includeImageContent: true))</div>
+                </section>
+            }
+
+            @foreach (var chapter in sections)
+            {
+                <section id="@chapter.Id" class="project-dossier-section" aria-labelledby="@(chapter.Id + "-title")">
+                    <h2 id="@(chapter.Id + "-title")" class="h3 fw-bold text-light mb-3">@chapter.Title</h2>
+                    @foreach (var paragraph in chapter.Paragraphs)
+                    {
+                        <p class="project-dossier-paragraph">@paragraph</p>
+                    }
+                    @if (chapter.Table is { } table)
+                    {
+                        <div class="table-responsive project-dossier-table" tabindex="0" aria-label="@table.Caption">
+                            <table class="table table-bordered mb-0">
+                                <caption class="caption-top fw-semibold">@table.Caption</caption>
+                                <thead>
+                                    <tr>
+                                        @foreach (var column in table.Columns)
+                                        {
+                                            <th scope="col">@column</th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var row in table.Rows)
+                                    {
+                                        <tr>
+                                            <th scope="row">@row[0]</th>
+                                            @foreach (var cell in row.Skip(1))
+                                            {
+                                                <td>@cell</td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    @if (chapter.Figures.Count > 0)
+                    {
+                        <div class="project-dossier-figures @(chapter.Figures.Count == 1 ? "project-dossier-single-figure" : "")">
+                            @foreach (var figure in chapter.Figures)
+                            {
+                                <figure class="project-dossier-figure rounded-3 border border-secondary-subtle mb-0">
+                                    <a href="@figure.Url" target="_blank" rel="noopener" class="project-dossier-image"
+                                       aria-label="@(figure.Caption + " Mở ảnh ở tab mới.")">
+                                        <img src="@figure.Url" alt="@figure.Caption" loading="lazy" decoding="async">
+                                        <span class="project-dossier-zoom" aria-hidden="true"><i class="bi bi-arrows-angle-expand"></i></span>
+                                    </a>
+                                    <figcaption>
+                                        <span>@figure.Caption</span>
+                                        <small>@figure.Source</small>
+                                    </figcaption>
+                                </figure>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+
+            @if (sections.Count == 0 && Model.KeyFeatures.Count > 0)
+            {
+                <section class="project-dossier-section">
+                    <h2 class="h4 fw-bold text-light mb-3">Tính năng</h2>
+                    <ul class="project-dossier-features mb-0">
+                        @foreach (var feature in Model.KeyFeatures)
+                        {
+                            <li>@feature</li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            @if (articles.Count > 0)
+            {
+                <section class="project-dossier-section" id="bai-viet-lien-quan">
+                    <h2 class="h4 fw-bold text-light mb-3">Blog Tuần về dự án</h2>
+                    <ul class="list-unstyled project-dossier-reading">
+                        @foreach (var article in articles)
+                        {
+                            <li><a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@article.Slug">@article.Title</a></li>
+                        }
+                    </ul>
+                    <a asp-controller="Knowledge" asp-action="Index" asp-route-search="@blogTag" class="btn btn-sm btn-outline-cyan rounded-pill">
+                        Xem các bài liên quan <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </section>
+            }
 
             @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
             {
-                <!-- Q&A CTA for this project -->
-                <div class="card bg-darker border-secondary rounded-4 p-4 shadow-sm mb-4">
-                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                        <div>
-                            <h5 class="fw-bold text-light mb-1"><i class="bi bi-robot text-cyan me-2"></i>Bạn muốn tìm hiểu sâu về kỹ thuật của robot này?</h5>
-                            <p class="text-secondary fs-sm mb-0">Hỏi trực tiếp Trợ lý AI của Lab về giải thuật điều khiển, sơ đồ mạch hoặc cách cài đặt ROS 2.</p>
-                        </div>
-                        <button class="btn btn-cyan rounded-pill px-4" onclick="askPresetQuestion('Cho tôi biết thêm chi tiết về dự án @Model.Title')">
-                            Tra cứu với AI
-                        </button>
-                    </div>
+                <div class="d-flex justify-content-end mb-4">
+                    <button class="btn btn-outline-cyan rounded-pill" data-project-title="@Model.Title"
+                            onclick="askPresetQuestion('Cho tôi biết thêm chi tiết về dự án ' + this.dataset.projectTitle)">
+                        <i class="bi bi-robot me-1" aria-hidden="true"></i>Hỏi trợ lý về dự án
+                    </button>
                 </div>
             }
 
             <partial name="_Discussion" model='new Discussion("Projects", Model.Slug, "project-comments", (IReadOnlyList<ProjectComment>)ViewBag.ProjectComments)' />
         </div>
 
-        <!-- Sidebar Specifications & Info -->
-        <div class="col-lg-4">
-            <div class="card bg-dark-card border-secondary rounded-4 p-4 mb-4 shadow">
-                <h5 class="fw-bold text-light mb-3 border-bottom border-secondary pb-2">
-                    <i class="bi bi-sliders me-2 text-cyan"></i>Thông Số Kỹ Thuật
-                </h5>
-
-                <div class="space-y-3 mb-4">
-                    <div>
-                        <span class="fs-xs text-muted d-block">Phân khúc / Lĩnh vực:</span>
-                        <strong class="text-light fs-sm">@Model.Category</strong>
-                    </div>
-                    <div>
-                        <span class="fs-xs text-muted d-block">Trạng thái:</span>
-                        <strong class="@(Model.IsCompletedProduct ? "text-success" : "text-warning") fs-sm">@Model.Status</strong>
-                    </div>
-                    <div>
-                        <span class="fs-xs text-muted d-block">Công nghệ / Tech Stack:</span>
-                        <span class="text-info fs-sm font-mono">@Model.TechStack</span>
-                    </div>
-                    <div>
-                        <span class="fs-xs text-muted d-block">Chủ nhiệm đề tài:</span>
-                        <strong class="text-light fs-sm">@Model.LeadResearcher</strong>
-                    </div>
-                </div>
-
-                <div class="bg-darker p-3 rounded-3 border border-secondary-subtle mb-4">
-                    <div class="fs-xs text-cyan fw-bold mb-1">Cấu hình phần cứng:</div>
-                    <div class="fs-xs text-light font-mono leading-relaxed">
-                        @Model.Specifications
-                    </div>
-                </div>
-
-                <div class="d-grid gap-2">
-                    <a asp-controller="Docs" asp-action="Index" class="btn btn-outline-light rounded-pill btn-sm">
-                        <i class="bi bi-file-earmark-pdf me-1"></i> Tài liệu tích hợp (SDK/API)
-                    </a>
-                    <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-cyan rounded-pill btn-sm">
-                        <i class="bi bi-hand-index-thumb me-1"></i> Liên hệ chuyển giao
-                    </a>
-                </div>
-            </div>
-
-            <!-- Related Projects -->
-            @if (related.Any())
+        <aside class="project-dossier-sidebar">
+            @if (resources.Count > 0 || Model.AttachmentUrl is not null)
             {
-                <div class="card bg-dark-card border-secondary rounded-4 p-4 shadow">
-                    <h6 class="fw-bold text-light mb-3">Dự Án Liên Quan</h6>
-                    <div class="space-y-3">
-                        @foreach (var rel in related)
+                <section id="tai-lieu-du-an" class="project-dossier-panel">
+                    <h2 class="h5 fw-bold text-light mb-3">Tài liệu dự án</h2>
+                    <ul class="list-unstyled project-dossier-downloads mb-0">
+                        @foreach (var resource in resources)
                         {
-                            <div class="d-flex align-items-center gap-3">
-                                <img project-cover="@rel.CoverImageUrl" class="rounded-3 object-fit-cover" style="width: 60px; height: 60px;" alt="@rel.Title">
-                                <div>
-                                    <h6 class="fs-sm fw-bold mb-1">
-                                        <a asp-action="Detail" asp-route-id="@rel.Slug" class="text-light text-decoration-none hover-cyan">@rel.Title</a>
-                                    </h6>
-                                    <small class="text-secondary fs-xs">@rel.Category</small>
-                                </div>
-                            </div>
+                            <li>
+                                <a href="@resource.Url" download>
+                                    <i class="bi bi-download" aria-hidden="true"></i><span>@resource.Title</span>
+                                </a>
+                            </li>
                         }
-
-                    </div>
-                </div>
+                        @if (Model.AttachmentUrl is string attachment)
+                        {
+                            <li>
+                                @if (attachment.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <a href="@attachment" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Mở PDF</a>
+                                }
+                                else
+                                {
+                                    <a href="@attachment" download><i class="bi bi-download" aria-hidden="true"></i>Tải Word (.docx)</a>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </section>
             }
-        </div>
+            <section class="project-dossier-panel">
+                <h2 class="h5 fw-bold text-light mb-3">Thông tin kỹ thuật</h2>
+                <dl class="project-dossier-facts mb-0">
+                    @if (!string.IsNullOrWhiteSpace(Model.LeadResearcher))
+                    {
+                        <dt>Phụ trách chính</dt>
+                        <dd>@Model.LeadResearcher</dd>
+                    }
+                    <dt>Công nghệ</dt>
+                    <dd>@Model.TechStack</dd>
+                    @if (!string.IsNullOrWhiteSpace(Model.Specifications))
+                    {
+                        <dt>Cấu hình</dt>
+                        <dd>@Model.Specifications</dd>
+                    }
+                </dl>
+            </section>
+
+            @if (related.Count > 0)
+            {
+                <section class="project-dossier-panel">
+                    <h2 class="h5 fw-bold text-light mb-3">Dự án liên quan</h2>
+                    <ul class="project-dossier-related list-unstyled mb-0">
+                        @foreach (var project in related)
+                        {
+                            <li>
+                                <a asp-action="Detail" asp-route-id="@project.Slug">
+                                    <img project-cover="@project.CoverImageUrl" loading="lazy" alt="" width="64" height="48">
+                                    <span>@project.Title</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </aside>
     </div>
 </div>

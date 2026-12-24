@@ -755,3 +755,124 @@ code, pre, .font-mono {
 @media (max-width: 575.98px) {
     .account-profile-rows > div { grid-template-columns: minmax(0, 1fr); }
 }
+
+.project-dossier-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1.25rem, 4vw, 4rem);
+    padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.project-dossier-title h1 { text-wrap: balance; }
+.project-dossier-lead { font-size: clamp(1rem, 2vw, 1.2rem); line-height: 1.65; }
+
+.project-dossier-cover img {
+    display: block;
+    width: 100%;
+    max-height: 30rem;
+    object-fit: contain;
+    border-radius: .75rem;
+    background: var(--bg-dark);
+}
+
+.project-dossier-cover figcaption { padding-top: .65rem; font-size: .85rem; color: var(--bs-secondary-color); }
+.project-dossier-toc { padding-block: 1.5rem; }
+
+.project-dossier-toc ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .55rem 1.25rem;
+}
+
+.project-dossier-toc a, .project-dossier-downloads a, .project-dossier-related a {
+    display: flex;
+    gap: .55rem;
+    align-items: baseline;
+    text-decoration: none;
+    color: var(--bs-body-color);
+}
+
+.project-dossier-toc a:hover, .project-dossier-downloads a:hover, .project-dossier-related a:hover {
+    color: var(--cyan-accent);
+    text-decoration: underline;
+}
+
+.project-dossier-toc i, .project-dossier-downloads i { color: var(--cyan-accent); }
+
+.project-dossier-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 25%);
+    align-items: start;
+    gap: clamp(1.75rem, 4vw, 3.5rem);
+    margin-top: 2rem;
+}
+
+.project-dossier-section, .project-dossier-panel { scroll-margin-top: 7rem; }
+.project-dossier-section { padding-block: 1.6rem; border-bottom: 1px solid var(--bs-border-color); }
+.project-dossier-section:first-child { padding-top: 0; }
+.project-dossier-section:last-of-type { margin-bottom: 1.75rem; }
+.project-dossier-paragraph { max-width: 76ch; line-height: 1.7; }
+.project-dossier-section > :last-child { margin-bottom: 0; }
+.project-dossier-asset-text, .project-dossier-facts dd { white-space: pre-line; }
+
+.project-dossier-table { margin-top: 1.25rem; font-size: .9rem; }
+.project-dossier-table caption { color: var(--bs-body-color); padding-top: 0; }
+.project-dossier-table thead th { background: var(--bg-card); }
+.project-dossier-table th, .project-dossier-table td { padding: .65rem .8rem; vertical-align: top; }
+.project-dossier-table th { min-width: 8rem; }
+.project-dossier-table tbody th { font-weight: 600; }
+
+.project-dossier-figures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem;
+    margin-top: 1.35rem;
+}
+
+.project-dossier-single-figure { grid-template-columns: minmax(0, 1fr); }
+.project-dossier-image { display: block; position: relative; background: var(--bg-dark); }
+.project-dossier-image img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; max-height: 29rem; object-fit: contain; border-radius: .45rem .45rem 0 0; }
+
+.project-dossier-zoom {
+    position: absolute;
+    right: .5rem;
+    bottom: .5rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: #17242e;
+    color: #fff;
+}
+
+.project-dossier-image:hover .project-dossier-zoom, .project-dossier-image:focus-visible .project-dossier-zoom { box-shadow: 0 0 0 2px var(--cyan-accent); }
+.project-dossier-figure figcaption { padding: .75rem .9rem; font-size: .9rem; }
+.project-dossier-figure small { display: block; margin-top: .25rem; color: var(--bs-secondary-color); }
+.project-dossier-features li, .project-dossier-reading li { margin-bottom: .5rem; }
+.project-dossier-reading a { color: var(--cyan-accent); }
+
+.project-dossier-sidebar { display: grid; gap: 1rem; }
+.project-dossier-panel { padding: 1.2rem; border: 1px solid var(--bs-border-color); border-radius: 1rem; background: var(--bg-card); }
+.project-dossier-downloads li + li, .project-dossier-related li + li { margin-top: .8rem; }
+.project-dossier-facts dt { font-size: .85rem; color: var(--bs-secondary-color); }
+.project-dossier-facts dd { margin-bottom: .8rem; overflow-wrap: anywhere; }
+.project-dossier-facts dd:last-child { margin-bottom: 0; }
+.project-dossier-related a { align-items: center; font-size: .9rem; }
+.project-dossier-related img { flex-shrink: 0; border-radius: .4rem; object-fit: cover; }
+
+@media (max-width: 991.98px) {
+    .project-dossier-body { grid-template-columns: minmax(0, 1fr); }
+    .project-dossier-sidebar { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+}
+
+@media (max-width: 767.98px) {
+    .project-dossier-intro, .project-dossier-figures { grid-template-columns: minmax(0, 1fr); }
+    .project-dossier-toc ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 420px) {
+    .project-dossier-toc ul, .project-dossier-sidebar { grid-template-columns: minmax(0, 1fr); }
+}

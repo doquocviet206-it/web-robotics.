@@ -46,7 +46,8 @@ namespace web_robotics.Controllers
             var article = await FindArticle(id);
             if (article == null) return NotFound();
 
-            var related = data.GetKnowledgeArticles().Where(a => a.Id != article.Id).Take(3).ToList();
+            var related = data.GetKnowledgeArticles().Where(a => a.Id != article.Id)
+                .OrderByDescending(a => a.Category == article.Category).Take(3).ToList();
             ViewBag.RelatedArticles = related;
             var comments = await db.ArticleComments.AsNoTracking()
                 .Where(comment => comment.ArticleId == article.Id)

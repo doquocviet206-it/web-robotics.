@@ -24,7 +24,7 @@ dotnet ef database update --context MySqlRoboticsDbContext
 dotnet run --project "web robotics.csproj"
 ```
 
-Website cũng áp dụng migration khi khởi động và nạp dữ liệu mẫu một lần. SQL sinh ra để xem trước nằm tại `Migrations/MySql/schema.sql`.
+Website áp dụng migration khi khởi động và nhập nội dung Lab một lần. Trình nhập bỏ qua dự án, bài viết và tài liệu đã có cùng đường dẫn. SQL sinh ra để xem trước nằm tại `Migrations/MySql/schema.sql`.
 
 Ngày 18/11/2026, đã chuyển dữ liệu hiện có từ SQLite sang MySQL: 6 thành viên, 6 dự án, 6 bài viết, 5 công bố, 5 tài liệu. Đã đánh dấu SeedHistory để không nạp trùng dữ liệu mẫu. Đây là lần chuyển một lần, không đồng bộ hai database. Tệp `App_Data/robotics.db` vẫn được giữ lại.
 

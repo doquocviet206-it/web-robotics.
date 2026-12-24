@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using web_robotics.Data;
 using web_robotics.Models;
@@ -6,19 +8,50 @@ namespace web_robotics.Services;
 
 public class RoboticsDataService(RoboticsDbContext db)
 {
-    public List<ProjectItem> GetProjects() => db.Projects.AsNoTracking().OrderBy(x => x.Id).ToList();
-    public List<ResearchPublication> GetPublications() => db.Publications.AsNoTracking().OrderByDescending(x => x.Year).ThenBy(x => x.Id).ToList();
-    public List<KnowledgeArticle> GetKnowledgeArticles() => db.Articles.AsNoTracking().OrderBy(x => x.Id).ToList();
-    public List<LabDocGuide> GetLabDocs() => db.Documents.AsNoTracking().OrderBy(x => x.Id).ToList();
+    private static readonly Dictionary<int, string> ExampleProjects = Snapshots(RoboticsMockData.GetProjects(), x => x.Id);
+    private static readonly Dictionary<int, string> ExampleArticles = Snapshots(RoboticsMockData.GetKnowledgeArticles(), x => x.Id);
+    private static readonly Dictionary<int, string> ExamplePublications = Snapshots(RoboticsMockData.GetPublications(), x => x.Id);
+    private static readonly Dictionary<int, string> ExampleDocuments = Snapshots(RoboticsMockData.GetLabDocs(), x => x.Id);
 
-    public LabOverviewViewModel GetLabOverview() => new()
+    public List<ProjectItem> GetProjects() => db.Projects.AsNoTracking().OrderBy(x => x.Id).AsEnumerable()
+        .Where(x => !IsExample(x)).ToList();
+
+    public List<ResearchPublication> GetPublications() => db.Publications.AsNoTracking().OrderByDescending(x => x.Year).ThenBy(x => x.Id)
+        .AsEnumerable().Where(x => !MatchesExample(ExamplePublications, x.Id, x)).ToList();
+
+    public List<KnowledgeArticle> GetKnowledgeArticles() => db.Articles.AsNoTracking().AsEnumerable()
+        .Where(x => !IsExample(x)).OrderByDescending(ArticleDate).ThenByDescending(x => x.Id).ToList();
+
+    public List<LabDocGuide> GetLabDocs() => db.Documents.AsNoTracking().OrderBy(x => x.Id).AsEnumerable()
+        .Where(x => !MatchesExample(ExampleDocuments, x.Id, x)).ToList();
+
+    public static bool IsExample(ProjectItem item) => MatchesExample(ExampleProjects, item.Id, item);
+    public static bool IsExample(KnowledgeArticle item) => MatchesExample(ExampleArticles, item.Id, item);
+
+    public LabOverviewViewModel GetLabOverview()
     {
-        TotalProjects = db.Projects.Count(),
-        CompletedProducts = db.Projects.Count(x => x.IsCompletedProduct),
-        ActivePublications = db.Publications.Count(),
-        Projects = GetProjects(),
-        RecentPublications = db.Publications.AsNoTracking().OrderByDescending(x => x.Year).ThenBy(x => x.Id).Take(3).ToList(),
-        LatestArticles = db.Articles.AsNoTracking().AsEnumerable().OrderByDescending(x => DateOnly.ParseExact(x.PublishedDate, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)).ThenBy(x => x.Id).Take(3).ToList()
-    };
+        var projects = GetProjects();
+        var publications = GetPublications();
+        return new LabOverviewViewModel
+        {
+            TotalProjects = projects.Count,
+            CompletedProducts = projects.Count(x => x.IsCompletedProduct),
+            ActivePublications = publications.Count,
+            Projects = projects,
+            RecentPublications = publications.Take(3).ToList(),
+            LatestArticles = GetKnowledgeArticles().Take(3).ToList()
+        };
+    }
+
+    private static DateOnly? ArticleDate(KnowledgeArticle article) =>
+        DateOnly.TryParseExact(article.PublishedDate, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date : null;
+
+    // Keep records edited in the CMS visible, even if they started as example content.
+    private static Dictionary<int, string> Snapshots<T>(IEnumerable<T> items, Func<T, int> id) =>
+        items.ToDictionary(id, item => JsonSerializer.Serialize(item));
+
+    private static bool MatchesExample<T>(Dictionary<int, string> examples, int id, T item) =>
+        examples.TryGetValue(id, out var original) && original == JsonSerializer.Serialize(item);
 }
 

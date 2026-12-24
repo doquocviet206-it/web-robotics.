@@ -9,6 +9,9 @@ public static partial class MarkdownContentHelper
     [GeneratedRegex(@"^!\[(?<alt>.*)\]\((?<url>[^)\s]+)\)$")]
     private static partial Regex ImageLineRegex();
 
+    [GeneratedRegex(@"^\[(?<label>[^\]]+)\]\((?<url>[^)\s]+)\)$")]
+    private static partial Regex LinkLineRegex();
+
     public static string RenderWithImages(string? content, bool includeImageContent = false, string? localImageOrigin = null)
     {
         if (string.IsNullOrEmpty(content)) return string.Empty;
@@ -43,14 +46,26 @@ public static partial class MarkdownContentHelper
             }
             else
             {
-                sb.Append(WebUtility.HtmlEncode(lines[i]));
+                var link = LinkLineRegex().Match(trimmed);
+                if (link.Success && IsSafeUrl(link.Groups["url"].Value))
+                {
+                    var source = link.Groups["url"].Value;
+                    var url = WebUtility.HtmlEncode(source.StartsWith('/') ? localImageOrigin + source : source);
+                    var label = WebUtility.HtmlEncode(link.Groups["label"].Value);
+                    sb.Append($"<a class=\"text-cyan\" href=\"{url}\">{label}</a>");
+                }
+                else
+                {
+                    sb.Append(WebUtility.HtmlEncode(lines[i]));
+                }
                 if (i < lines.Length - 1) sb.Append("<br/>");
             }
         }
         return sb.ToString();
     }
 
-    private static bool IsSafeUrl(string url) =>
-        (url.StartsWith('/') && !url.StartsWith("//") && !url.Contains('\\')) ||
-        (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https");
+    public static bool IsSafeUrl(string url) =>
+        !url.Any(char.IsControl) &&
+        ((url.StartsWith('/') && !url.StartsWith("//") && !url.Contains('\\')) ||
+         (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"));
 }
