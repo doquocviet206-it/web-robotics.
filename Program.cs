@@ -49,7 +49,17 @@ namespace web_robotics
             builder.Services.AddScoped<RoboticsDbContext>(services => services.GetRequiredService<MySqlRoboticsDbContext>());
             builder.Services.AddSingleton<Services.SiteSettingsService>();
             builder.Services.AddScoped<Services.RoboticsDataService>();
+            builder.Services.AddScoped<Services.RoboticsChatKnowledge>();
             builder.Services.AddScoped<Services.RoboticsAssistantService>();
+            builder.Services.AddHttpClient<Services.GeminiChatClient>()
+                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.AddPolicy("chat", context => RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+            });
             var authentication = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>
                 {

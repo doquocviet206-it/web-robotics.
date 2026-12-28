@@ -1,4 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Text.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,6 +32,24 @@ namespace web_robotics.Controllers
     public class ChatRequest
     {
         public string Message { get; set; } = string.Empty;
+        public List<ChatTurn> History { get; set; } = [];
+
+        public bool IsValid()
+        {
+            if (string.IsNullOrWhiteSpace(Message) || Message.Length > 1200 ||
+                History is null || History.Count > 8 || History.Count % 2 != 0)
+                return false;
+
+            // Accept complete user/model pairs only, never a client-supplied system role.
+            for (int i = 0; i < History.Count; i++)
+            {
+                var turn = History[i];
+                if (turn is null || turn.Role != (i % 2 == 0 ? "user" : "model") ||
+                    string.IsNullOrWhiteSpace(turn.Text) || turn.Text.Length > 1200)
+                    return false;
+            }
+            return true;
+        }
     }
 
     public class SearchController : Controller
@@ -204,11 +225,43 @@ namespace web_robotics.Controllers
         }
 
         [HttpPost]
-        public IActionResult Chat([FromBody] ChatRequest? request)
+        [EnableRateLimiting("chat")]
+        [RequestSizeLimit(80 * 1024)]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> Chat([FromBody] ChatRequest? request,
+            [FromServices] IConfiguration configuration, CancellationToken cancellationToken)
         {
-            var msg = request?.Message ?? string.Empty;
-            var result = _assistantService.ProcessQuery(msg);
-            return Json(result);
+            if (!configuration.GetValue<bool>("Chatbot:Enabled")) return NotFound();
+            if (!ModelState.IsValid || request is null || !request.IsValid())
+                return BadRequest(new { error = "Câu hỏi hoặc lịch sử trò chuyện không hợp lệ." });
+
+            var stream = Request.GetTypedHeaders().Accept?.Any(value =>
+                value.MediaType.Equals("text/event-stream", StringComparison.OrdinalIgnoreCase) && value.Quality != 0) == true;
+            if (stream)
+            {
+                Response.ContentType = "text/event-stream; charset=utf-8";
+                Response.Headers["X-Accel-Buffering"] = "no";
+                HttpContext.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
+            }
+
+            var result = await _assistantService.ReplyAsync(request.Message.Trim(), request.History,
+                stream ? text => WriteEvent(new { type = "delta", text }) : null, cancellationToken);
+            var response = new
+            {
+                type = "done",
+                result.Reply, result.RelatedLinks, result.Suggestions, result.Mode,
+                sources = result.Sources.Select(source => new { source.Title, source.Url })
+            };
+            if (!stream) return Json(response);
+            await WriteEvent(response);
+            return new EmptyResult();
+
+            async Task WriteEvent(object payload)
+            {
+                var json = JsonSerializer.Serialize(payload, JsonSerializerOptions.Web);
+                await Response.WriteAsync($"data: {json}\n\n", cancellationToken);
+                await Response.Body.FlushAsync(cancellationToken);
+            }
         }
     }
 }

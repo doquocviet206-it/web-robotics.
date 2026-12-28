@@ -175,8 +175,8 @@
             @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
             {
                 <div class="d-flex justify-content-end mb-4">
-                    <button class="btn btn-outline-cyan rounded-pill" data-project-title="@Model.Title"
-                            onclick="askPresetQuestion('Cho tôi biết thêm chi tiết về dự án ' + this.dataset.projectTitle)">
+                    <button type="button" class="btn btn-outline-cyan rounded-pill"
+                            data-chat-question="Cho tôi biết thêm chi tiết về dự án @Model.Title">
                         <i class="bi bi-robot me-1" aria-hidden="true"></i>Hỏi trợ lý về dự án
                     </button>
                 </div>

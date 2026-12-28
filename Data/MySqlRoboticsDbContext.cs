@@ -18,10 +18,10 @@ public partial class MySqlRoboticsDbContext(DbContextOptions<MySqlRoboticsDbCont
         modelBuilder.Entity<Models.ResearchPublication>().ToTable("cong_bo_khoa_hoc");
         modelBuilder.Entity<Models.KnowledgeArticle>().ToTable("bai_viet");
         modelBuilder.Entity<Models.ArticleComment>().ToTable("binh_luan_bai_viet");
-        // MySql.Data reads DATE columns as DateTime. Keep the existing DATE schema and DateOnly model.
-        modelBuilder.Entity<Models.MagazineIssue>().ToTable("so_tap_chi")
-            .Property(x => x.ReleaseDate).HasColumnType("date")
-            .HasConversion(date => date.ToDateTime(TimeOnly.MinValue), value => DateOnly.FromDateTime(value));
+        modelBuilder.Entity<Models.MagazineIssue>().ToTable("so_tap_chi");
+        modelBuilder.Entity<Models.MagazineIssue>().Property(x => x.ReleaseDate)
+            .HasConversion(date => date.ToDateTime(TimeOnly.MinValue), date => DateOnly.FromDateTime(date))
+            .HasColumnType("date");
         modelBuilder.Entity<Models.MagazineEntry>().ToTable("bai_viet_trong_so");
         modelBuilder.Entity<Models.MagazineCover>().ToTable("anh_bia_tap_chi");
         modelBuilder.Entity<Models.LabDocGuide>().ToTable("tai_lieu");

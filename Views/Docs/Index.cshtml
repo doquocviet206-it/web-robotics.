@@ -36,7 +36,7 @@
         @foreach (var doc in Model)
         {
             <div class="col-lg-6">
-                <article class="card h-100 bg-dark-card p-4">
+                <article id="doc-@doc.Id" class="card h-100 bg-dark-card p-4">
                     <div class="d-flex flex-wrap gap-2 mb-2">
                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@doc.Category</span>
                         @if (!string.IsNullOrWhiteSpace(doc.FileSize))
