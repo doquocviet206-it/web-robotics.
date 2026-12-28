@@ -1,0 +1,38 @@
+@using web_robotics.Data
+@inject web_robotics.Services.AccountMail AccountMail
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Mời nhân sự";
+}
+
+<main class="admin-main">
+    <partial name="_ManagementHeader" />
+    <section class="admin-panel editor" aria-labelledby="new-account-title">
+        <h2 id="new-account-title">Thêm tài khoản</h2>
+        <p>Admin quản lý tài khoản và nội dung. Với Biên tập viên, chọn mức quyền cho từng nhóm nội dung.</p>
+        @if (!AccountMail.Configured)
+        {
+            <p class="notice error" role="alert">Chưa cấu hình dịch vụ email để gửi lời mời.</p>
+        }
+        <form asp-action="Create" method="post">
+            <div class="editor-grid">
+                <div><label for="new-username">Tên đăng nhập</label><input id="new-username" name="username" autocomplete="off" maxlength="80" required /></div>
+                <div><label for="new-email">Email nhận lời mời</label><input id="new-email" name="email" type="email" autocomplete="off" maxlength="254" required />
+                    <small>Người nhận sẽ tự đặt mật khẩu qua liên kết trong email.</small></div>
+                <div><label for="new-role">Vai trò</label>
+                    <select id="new-role" name="role">
+                        <option value="@AdminAccount.Editor">Biên tập viên (Nhân viên)</option>
+                        <option value="@AdminAccount.Administrator">Admin</option>
+                    </select>
+                </div>
+                <div><partial name="_ChoiceField" model='@(new ChoiceField("new-jobtitle", "jobTitle", "Chức vụ", "", ContentChoices.JobTitles, 100))' /></div>
+            </div>
+            <partial name="_ContentPermissions" model="@(ValueTuple.Create("new", 0))" />
+            <div class="editor-actions"><button class="button primary" type="submit" disabled="@(!AccountMail.Configured)">Gửi lời mời</button></div>
+        </form>
+    </section>
+
+</main>
+@section Scripts {
+    <script src="~/js/account-permissions.js" asp-append-version="true" defer></script>
+}

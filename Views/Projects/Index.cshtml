@@ -1,48 +1,40 @@
 @model List<web_robotics.Models.ProjectItem>
 @{
+    ViewData["OffersRelevanceSort"] = true;
     ViewData["Title"] = "Dự Án Nghiên Cứu Robot & Hệ Thống Tự Hành";
 }
 
-<div class="container py-5">
+<div class="container page-section">
     <!-- Header -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-2 border-bottom border-secondary">
-        <div>
-            <span class="badge bg-cyan-subtle text-cyan border border-info-subtle px-3 py-1 rounded-pill mb-2">Danh Mục Nghiên Cứu &amp; Phát Triển</span>
-            <h1 class="display-6 fw-bold text-light mb-1">Các Dự Án Robot Của Phòng Thí Nghiệm</h1>
-            <p class="text-secondary fs-sm mb-0">Tổng hợp các mẫu robot tự hành, cánh tay thao tác, robot phỏng sinh học và drone</p>
-        </div>
-        <div class="mt-3 mt-md-0">
-            <a asp-action="Completed" class="btn btn-outline-success rounded-pill px-3">
+    <header class="page-heading">
+        <partial name="_PageHeading" model='@(ValueTuple.Create("Các Dự Án Robot Của Phòng Thí Nghiệm", "Tổng hợp các mẫu robot tự hành, cánh tay thao tác, robot phỏng sinh học và drone", "Danh Mục Nghiên Cứu & Phát Triển"))' />
+        <div class="page-actions">
+            <a asp-action="Completed" class="btn btn-outline-cyan rounded-pill px-3">
                 <i class="bi bi-patch-check-fill me-1"></i> Xem Sản Phẩm Đã Hoàn Thành (@ViewBag.CompletedCount)
             </a>
         </div>
-    </div>
+    </header>
 
     <!-- Filter & Search Bar -->
-    <div class="card bg-dark-card border-secondary rounded-4 p-3 mb-4 shadow-sm">
-        <form asp-action="Index" method="get" class="row g-2 align-items-center">
+    <div class="filter-panel">
+        <form role="search" asp-action="Index" method="get" class="row g-2 align-items-center" data-catalog-search data-search-results="project-results">
             <div class="col-md-4">
-                <div class="input-group search-suggest-wrapper">
-                    <span class="input-group-text bg-darker border-secondary text-secondary"><i class="bi bi-search"></i></span>
-                    <input type="search" name="search" class="form-control bg-darker border-secondary text-light"
-                           placeholder="Tìm theo tên robot, công nghệ..." aria-label="Tìm theo tên robot, công nghệ" value="@ViewBag.CurrentSearch"
-                           autocomplete="off" data-search-suggest="true" data-search-suggest-url="@Url.Action("Suggest")"
-                           data-search-suggest-label="Dự án gợi ý">
-                </div>
+                <partial name="_SearchField" model='@(new SearchField("search", ViewBag.CurrentSearch as string, "Tên dự án, lĩnh vực hoặc mô tả…",
+                    "Tìm theo tên dự án, lĩnh vực hoặc mô tả"))' />
             </div>
             <div class="col-md-3">
-                <select name="category" class="form-select bg-darker border-secondary text-light" onchange="this.form.submit()">
+                <select aria-label="Lĩnh vực" name="category" class="form-select bg-darker border-secondary text-light">
                     <option value="All" selected="@(ViewBag.CurrentCategory == "All")">-- Tất cả lĩnh vực --</option>
                     @foreach (var category in (List<string>)ViewBag.Categories)
                     {
                         <option value="@category" selected="@(ViewBag.CurrentCategory == category)">
-                            @(category == "Autonomous Mobile Robot" ? "Robot di động tự hành" : category)
+                            @category
                         </option>
                     }
                 </select>
             </div>
             <div class="col-md-3">
-                <select name="status" class="form-select bg-darker border-secondary text-light" onchange="this.form.submit()">
+                <select aria-label="Trạng thái dự án" name="status" class="form-select bg-darker border-secondary text-light">
                     <option value="All" selected="@(ViewBag.CurrentStatus == "All")">-- Tất cả trạng thái --</option>
                     <option value="Đã hoàn thành" selected="@(ViewBag.CurrentStatus == "Đã hoàn thành")">Đã hoàn thành</option>
                     <option value="Đang nghiên cứu" selected="@(ViewBag.CurrentStatus == "Đang nghiên cứu")">Đang nghiên cứu</option>
@@ -51,64 +43,16 @@
             <div class="col-md-2">
                 <button type="submit" class="btn btn-cyan w-100 rounded-pill">Lọc kết quả</button>
             </div>
+            <partial name="_TimeFilter" model="@((TimeFilter)ViewBag.Time)" />
         </form>
+        <p class="text-warning mt-2 mb-0" role="status" data-search-error hidden>Không thể tải kết quả. Vui lòng thử lại.</p>
     </div>
-
-    <!-- Projects Grid -->
-    @if (!Model.Any())
-    {
-        <div class="alert alert-dark border-secondary text-center py-5 my-4">
-            <i class="bi bi-info-circle fs-2 text-cyan d-block mb-2"></i>
-            <h5>Không tìm thấy dự án phù hợp với bộ lọc hiện tại</h5>
-            <p class="text-secondary mb-3">Hãy thử tìm với từ khóa khác hoặc xóa bộ lọc.</p>
-            <a asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill">Xóa bộ lọc</a>
-        </div>
-    }
-    else
-    {
-        <div class="row g-4">
-            @foreach (var proj in Model)
-            {
-                <div class="col-lg-4 col-md-6">
-                    <div class="card h-100 bg-dark-card border-secondary rounded-4 shadow-sm overflow-hidden card-hover-effect d-flex flex-column">
-                        <div class="position-relative">
-                            <img project-cover="@proj.CoverImageUrl" class="card-img-top object-fit-cover" style="height: 220px;" alt="@proj.Title">
-                            <span class="position-absolute top-0 end-0 m-3 status-pill @(proj.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
-                                <span class="status-dot"></span>@proj.Status
-                            </span>
-                            <span class="position-absolute bottom-0 start-0 m-3 badge bg-darker text-cyan border border-secondary">
-                                @proj.Category
-                            </span>
-                        </div>
-                        <div class="card-body p-4 d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <small class="text-secondary">Năm: @proj.Year</small>
-                                @if (proj.IsCompletedProduct)
-                                {
-                                    <small class="text-success"><i class="bi bi-shield-check me-1"></i>Chuẩn công nghiệp</small>
-                                }
-                                else
-                                {
-                                    <small class="text-warning"><i class="bi bi-gear-wide me-1"></i>Nguyên mẫu R&D</small>
-                                }
-                            </div>
-                            <h5 class="fw-bold text-light mb-2">
-                                <a asp-action="Detail" asp-route-id="@proj.Slug" class="stretched-link text-reset text-decoration-none">@proj.Title</a>
-                            </h5>
-                            <p class="text-secondary fs-sm flex-grow-1">@proj.ShortDescription</p>
-                            
-                            <div class="pt-2 border-top border-secondary-subtle fs-xs text-muted">
-                                <div><i class="bi bi-cpu me-1 text-cyan"></i><strong>Công nghệ:</strong> @proj.TechStack</div>
-                            </div>
-
-                            @if (!string.IsNullOrWhiteSpace(proj.LeadResearcher))
-                            {
-                                <div class="fs-xs text-secondary mt-3 pt-2 border-top border-secondary"><i class="bi bi-person me-1"></i>@proj.LeadResearcher.Split(',')[0]</div>
-                            }
-                        </div>
-                    </div>
-                </div>
-            }
-        </div>
-    }
+    <p class="loading-status" role="status" data-search-loading hidden>Đang tìm kiếm dự án…</p>
+    <div id="project-results" aria-live="polite">
+        <partial name="_ProjectResults" model="Model" />
+    </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/catalog-search.js" asp-append-version="true" defer></script>
+}

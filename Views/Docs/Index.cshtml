@@ -5,11 +5,10 @@
     var categories = (List<string>)ViewBag.Categories;
 }
 
-<div class="container py-5">
-    <div class="mb-4 pb-3 border-bottom border-secondary">
-        <h1 class="display-6 fw-bold text-light mb-1">Tài liệu phòng Lab</h1>
-        <p class="text-secondary fs-sm mb-0">Báo cáo và slide nghiên cứu của Lab Robotics và Tự động hóa.</p>
-    </div>
+<div class="container page-section">
+    <header class="page-heading">
+        <partial name="_PageHeading" model='@(ValueTuple.Create("Tài liệu phòng Lab", "Báo cáo và slide nghiên cứu của Lab Robotics và Tự động hóa.", ""))' />
+    </header>
 
     @if (categories.Count > 1)
     {
@@ -24,14 +23,20 @@
 
     @if (Model.Count == 0)
     {
-        <p class="alert alert-secondary">Chưa có tài liệu trong mục này.</p>
+        <div class="empty-state" role="status">
+            <p>Chưa có tài liệu trong mục này.</p>
+            @if (categories.Count > 1)
+            {
+                <a class="btn btn-outline-cyan" asp-action="Index">Tất cả tài liệu</a>
+            }
+        </div>
     }
 
-    <div class="row g-4 mb-4">
+    <div class="row catalog-grid mb-4">
         @foreach (var doc in Model)
         {
             <div class="col-lg-6">
-                <article class="card h-100 bg-dark-card border-secondary rounded-4 p-4 shadow-sm">
+                <article class="card h-100 bg-dark-card p-4">
                     <div class="d-flex flex-wrap gap-2 mb-2">
                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@doc.Category</span>
                         @if (!string.IsNullOrWhiteSpace(doc.FileSize))

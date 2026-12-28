@@ -1,27 +1,11 @@
-const dialog = document.querySelector('#delete-dialog');
-const deleteItem = document.querySelector('#delete-item');
-let deleteForm;
-
-document.querySelectorAll('[data-delete-title] button').forEach(button => { button.disabled = false; });
-
-document.addEventListener('submit', event => {
-    const form = event.target;
-    if (form.matches('[data-delete-title]')) {
-        event.preventDefault();
-        deleteForm = form;
-        deleteItem.textContent = form.dataset.deleteTitle;
-        dialog.showModal();
-    }
-});
-
-document.querySelector('#delete-confirm')?.addEventListener('click', () => {
-    if (!deleteForm) return;
-    const form = deleteForm;
-    dialog.close();
-    HTMLFormElement.prototype.submit.call(form);
-});
-
-dialog?.addEventListener('close', () => { deleteForm = null; });
+const menuTrigger = document.querySelector('.menu-trigger');
+if (menuTrigger) {
+    menuTrigger.hidden = false;
+    menuTrigger.addEventListener('click', () => {
+        const expanded = menuTrigger.getAttribute('aria-expanded') === 'true';
+        menuTrigger.setAttribute('aria-expanded', String(!expanded));
+    });
+}
 
 const editor = document.querySelector('[data-editor]');
 let chooseReviewCover;
@@ -52,12 +36,15 @@ if (editor) {
     document.querySelectorAll('[data-preview-field]').forEach(output => {
         const field = editor.elements.namedItem(output.dataset.previewField);
         if (!field) return;
+        const other = editor.elements.namedItem(output.dataset.previewField + 'Other');
         const refresh = () => {
-            const hasValue = field.value.trim().length > 0;
-            output.textContent = hasValue ? field.value : output.dataset.previewPlaceholder ?? '';
+            const value = field.value === '__other__' && other ? other.value.trim() : field.value.trim();
+            const hasValue = value.length > 0;
+            output.textContent = hasValue ? value : output.dataset.previewPlaceholder ?? '';
             output.hidden = !hasValue && !output.dataset.previewPlaceholder;
         };
         field.addEventListener('input', refresh);
+        other?.addEventListener('input', refresh);
         refresh();
     });
 
@@ -88,6 +75,38 @@ if (editor) {
         const loading = status.querySelector('[data-paper-loading]');
         const error = status.querySelector('[data-paper-error]');
         const retry = status.querySelector('[data-paper-retry]');
+        const documentSection = paper.querySelector('[data-preview-documents]');
+        const documentLink = documentSection.querySelector('[data-preview-document]');
+        const documentField = editor.elements.namedItem('RelatedDocumentUrl');
+        const articleCover = paper.querySelector('[data-article-cover]');
+        const articleCoverImage = articleCover?.querySelector('img');
+        const articleCoverField = editor.elements.namedItem('CoverImageUrl');
+
+        function safeContentUrl(value) {
+            const url = value?.trim() ?? '';
+            return /^(?:https?:\/\/[^/\s]|\/(?!\/))[^\s\\\u0000-\u001f\u007f]*$/i.test(url) ? url : '';
+        }
+
+        function refreshDocuments() {
+            const url = safeContentUrl(documentField?.value);
+            if (url) documentLink.href = url;
+            else documentLink.removeAttribute('href');
+            documentLink.hidden = !url;
+            documentSection.hidden = !documentSection.querySelector('a[href]:not([hidden])');
+        }
+
+        function refreshArticleCover() {
+            if (!articleCoverImage) return;
+            const url = safeContentUrl(articleCoverField?.value);
+            articleCover.hidden = !url;
+            if (url) articleCoverImage.src = url;
+            else articleCoverImage.removeAttribute('src');
+        }
+
+        articleCoverImage?.addEventListener('error', () => { articleCover.hidden = true; });
+        articleCoverField?.addEventListener('input', refreshArticleCover);
+        documentField?.addEventListener('input', refreshDocuments);
+
         let renderedBody = bodyField.value;
         let pendingRender;
 
@@ -122,11 +141,14 @@ if (editor) {
         }
 
         paper.querySelectorAll('[data-preview-list]').forEach(section => {
-            const field = editor.elements.namedItem(section.dataset.previewList);
+            const name = section.dataset.previewList;
             const list = section.querySelector('ul');
-            const separator = section.dataset.previewList === 'tagsText' ? ',' : '\n';
             function refresh() {
-                const items = field.value.split(separator).map(value => value.trim()).filter(Boolean);
+                const form = new FormData(editor);
+                const values = name === 'selectedFeatures'
+                    ? [...form.getAll(name), ...(form.get('featureOther') || '').split(/\r?\n/)]
+                    : (form.get(name) || '').split(',');
+                const items = [...new Set(values.map(value => value.trim()).filter(Boolean))];
                 list.replaceChildren(...items.map(value => {
                     const item = document.createElement('li');
                     item.textContent = value;
@@ -134,7 +156,9 @@ if (editor) {
                 }));
                 section.hidden = items.length === 0;
             }
-            field.addEventListener('input', refresh);
+            editor.addEventListener('input', event => {
+                if (event.target.name === name || event.target.name === 'featureOther') refresh();
+            });
             refresh();
         });
 
@@ -146,7 +170,11 @@ if (editor) {
             editToggle.hidden = mode !== 'preview';
             openLabel.hidden = !reading;
             closeLabel.hidden = reading;
-            if (reading) refreshPaper();
+            if (reading) {
+                refreshPaper();
+                refreshDocuments();
+                refreshArticleCover();
+            }
             for (const button of buttons) {
                 button.setAttribute('aria-pressed', String(button.dataset.reviewMode === mode));
             }
@@ -238,6 +266,11 @@ if (editor) {
 
     if (bodyField) {
         removeEditorImage = url => {
+            const articleCover = editor.elements.namedItem('CoverImageUrl');
+            if (articleCover?.value.trim() === url) {
+                articleCover.value = '';
+                articleCover.dispatchEvent(new Event('input', { bubbles: true }));
+            }
             if (coverWrap && coverField.value.trim() === url) {
                 editor.elements.namedItem('imageFile').value = '';
                 coverField.value = '';
@@ -546,7 +579,7 @@ if (editor) {
         const feedback = multiBox.querySelector('[data-multi-image-feedback]');
         const token = editor.querySelector('[name="__RequestVerificationToken"]')?.value ?? '';
         const uploadUrl = multiBox.dataset.uploadUrl;
-        const coverInput = editor.elements.namedItem('ImageUrl');
+        const coverInput = editor.elements.namedItem('CoverImageUrl');
 
         const insertImageAtCursor = (url) => {
             const snippet = `\n![Mô tả ảnh](${url})\n`;
@@ -584,7 +617,10 @@ if (editor) {
                 coverBtn.className = 'button';
                 coverBtn.textContent = 'Ảnh bìa';
                 coverBtn.addEventListener('click', () => {
-                    chooseReviewCover?.(url);
+                    coverInput.value = url;
+                    coverInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    feedback.textContent = reviewLabel('Đã chọn ảnh bìa bài viết.');
+                    feedback.hidden = false;
                 });
                 actions.appendChild(coverBtn);
             }

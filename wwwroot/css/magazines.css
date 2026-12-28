@@ -1,51 +1,51 @@
 .magazine-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-    gap: 2rem;
+    gap: var(--space-6);
 }
+.magazine-card { overflow-wrap: anywhere; margin-bottom: 0; }
 .magazine-card h2 { font-size: 1.4rem; }
 .magazine-card img {
     display: block;
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 1rem;
+    border-radius: var(--radius-panel);
     margin-bottom: 1rem;
 }
 .magazine-reader {
-    width: min(100% - 2rem, 66rem);
-    margin: 2rem auto 5rem;
+    width: min(100% - 2 * var(--page-gutter), 66rem);
+    overflow-wrap: anywhere;
+    margin: var(--page-space) auto var(--section-space);
 }
 .magazine-cover {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: 2rem;
+    gap: var(--space-6);
     align-items: start;
     margin-block: 2rem;
 }
-.magazine-cover img { width: 100%; max-height: 32rem; object-fit: contain; border-radius: 1rem; }
-.magazine-cover h1 { font-size: clamp(2.4rem, 6vw, 4.5rem); line-height: 1.1; }
+.magazine-cover img { width: 100%; max-height: 32rem; object-fit: contain; border-radius: var(--radius-panel); }
+.magazine-cover h1 { font-size: var(--font-title); line-height: 1.22; }
 .magazine-topic { font-size: 1.3rem; font-weight: 600; }
 .magazine-intro { white-space: pre-wrap; }
-.magazine-toc, .magazine-article { border-top: 1px solid currentColor; padding-block: 2rem; scroll-margin-top: 7rem; }
+.magazine-toc, .magazine-article { border-top: 1px solid var(--border-color); padding-block: 2rem; scroll-margin-top: 7rem; }
 .magazine-toc li { margin-bottom: .6rem; }
 .magazine-article-content { line-height: 1.7; overflow-wrap: anywhere; }
 .magazine-article img { max-width: 100%; }
 .magazine-actions, .magazine-article-nav { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .magazine-article-nav { margin-top: 1.5rem; }
-.magazine-form { display: grid; gap: 1.25rem; max-width: 64rem; }
+.magazine-form { padding: var(--panel-space); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; max-width: 64rem; }
 .magazine-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
 .magazine-form label { display: block; }
 .magazine-form input:not([type="checkbox"]), .magazine-form select, .magazine-form textarea {
     display: block;
     width: 100%;
     margin-top: .35rem;
-    font: inherit;
-    padding: .65rem;
-    border-radius: .5rem;
+    font-weight: 400;
 }
 .magazine-form select { margin-bottom: .8rem; }
-.magazine-form fieldset { padding: 1rem; min-width: 0; }
+.magazine-form fieldset { padding: var(--space-4); min-width: 0; border: 1px solid var(--border-color); border-radius: var(--radius-control); }
 .magazine-form legend { padding-inline: .4rem; }
 .magazine-form .validation-summary-valid { display: none; }
 .magazine-order { padding-inline-start: 1.5rem; }
@@ -53,8 +53,8 @@
     cursor: grab;
     padding: .65rem;
     margin-block: .45rem;
-    border: 1px solid currentColor;
-    border-radius: .5rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-control);
 }
 .magazine-order span { margin-inline-end: .8rem; }
 .magazine-order button { margin: .2rem; }
@@ -67,3 +67,6 @@
     clip-path: inset(50%);
     white-space: nowrap;
 }
+
+.magazine-reader .magazine-actions { justify-content: space-between; }
+.magazine-reader a:not(.button, .btn) { color: var(--cyan-accent); text-decoration: underline; }

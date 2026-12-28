@@ -18,10 +18,13 @@
             <h1>@ViewData["Title"]</h1>
             <p>@(Model.IsPublished ? "Đã xuất bản" : "Bản nháp")</p>
         </div>
-        @if (Model.Id != 0)
-        {
-            <a class="button" asp-action="Preview" asp-route-id="@Model.Id">Xem bản đã lưu</a>
-        }
+        <div class="admin-header-actions">
+            @if (Model.Id != 0)
+            {
+                <a class="button" asp-action="Preview" asp-route-id="@Model.Id">Xem bản đã lưu</a>
+            }
+            <partial name="_Preferences" />
+        </div>
     </header>
     @if (Model.IsPublished && !canPublish)
     {
@@ -29,7 +32,7 @@
     }
     else
     {
-        <form class="magazine-form" asp-action="Edit" asp-route-id="@(Model.Id == 0 ? (int?)null : Model.Id)" method="post" enctype="multipart/form-data">
+        <form class="magazine-form admin-panel" asp-action="Edit" asp-route-id="@(Model.Id == 0 ? (int?)null : Model.Id)" method="post" enctype="multipart/form-data">
             <input asp-for="Id" type="hidden" />
             <input asp-for="Version" type="hidden" />
             <div asp-validation-summary="All" role="alert"></div>
@@ -64,9 +67,9 @@
                         <li draggable="true" data-article="@articleId">
                             <input type="hidden" name="ArticleIds" value="@articleId" />
                             <span>@choices[articleId].Title · @choices[articleId].Category</span>
-                            <button type="button" data-move="up">Lên</button>
-                            <button type="button" data-move="down">Xuống</button>
-                            <button type="button" data-remove>Xóa</button>
+                            <button type="button" class="button" data-move="up">Lên</button>
+                            <button type="button" class="button" data-move="down">Xuống</button>
+                            <button type="button" class="button action-delete" data-remove>Xóa</button>
                         </li>
                     }
                 </ol>
@@ -75,13 +78,13 @@
                     <li draggable="true">
                         <input type="hidden" name="ArticleIds" />
                         <span></span>
-                        <button type="button" data-move="up">Lên</button>
-                        <button type="button" data-move="down">Xuống</button>
-                        <button type="button" data-remove>Xóa</button>
+                        <button type="button" class="button" data-move="up">Lên</button>
+                        <button type="button" class="button" data-move="down">Xuống</button>
+                        <button type="button" class="button action-delete" data-remove>Xóa</button>
                     </li>
                 </template>
             </fieldset>
-            <div class="magazine-actions">
+            <div class="editor-actions">
                 <button class="button primary" name="intent" value="save">@(Model.IsPublished ? "Lưu cập nhật" : "Lưu bản nháp")</button>
                 @if (!Model.IsPublished)
                 {

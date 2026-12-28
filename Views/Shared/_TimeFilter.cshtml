@@ -1,0 +1,40 @@
+@model TimeFilter
+<div class="col-12">
+    <fieldset class="row g-2 align-items-end time-filter">
+        <legend class="fs-6">Thời gian</legend>
+        <div class="col-sm-6 col-lg-3">
+            <label for="period">Khoảng thời gian</label>
+            <select id="period" name="period" class="form-select">
+                <option value="">Mọi thời điểm</option>
+                <option value="today" selected="@(Model.Period == "today")">Hôm nay</option>
+                <option value="7" selected="@(Model.Period == "7")">7 ngày gần nhất</option>
+                <option value="30" selected="@(Model.Period == "30")">30 ngày gần nhất</option>
+                <option value="month" selected="@(Model.Period == "month")">Tháng này</option>
+                <option value="year" selected="@(Model.Period == "year")">Năm nay</option>
+                <option value="custom" selected="@(Model.Period == "custom")">Khoảng thời gian tùy chỉnh</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label for="from">Từ ngày (tùy chỉnh)</label>
+            <input id="from" name="from" type="date" value="@Model.From" class="form-control" />
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label for="to">Đến ngày (tùy chỉnh)</label>
+            <input id="to" name="to" type="date" value="@Model.To" class="form-control" />
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label for="sort">Sắp xếp</label>
+            <select id="sort" name="sort" class="form-select">
+                @if (ViewData["OffersRelevanceSort"] is true)
+                {
+                    <option value="">Liên quan nhất (khi có từ khóa)</option>
+                }
+                <option value="newest" selected="@(Model.Sort == "newest")">Mới nhất</option>
+                <option value="oldest" selected="@(Model.Sort == "oldest")">Cũ nhất</option>
+            </select>
+        </div>
+    </fieldset>
+</div>
+<div class="col-12">
+    <a class="btn btn-outline-secondary" asp-action="Index">Đặt lại bộ lọc</a>
+</div>

@@ -1,0 +1,11 @@
+@model SearchField
+<div class="search-suggest-wrapper">
+    <div class="input-group">
+        <span class="input-group-text bg-darker border-secondary text-secondary" aria-hidden="true"><i class="bi bi-search"></i></span>
+        <input type="search" class="form-control bg-darker border-secondary text-light"
+               name="@Model.Name" maxlength="200" value="@Model.Value" placeholder="@Model.Placeholder" aria-label="@Model.Label"
+               autocomplete="off"
+               data-search-suggest="@(Model.SuggestUrl == null ? "false" : "true")"
+               data-search-suggest-url="@Model.SuggestUrl" data-search-suggest-label="@Model.SuggestLabel" />
+    </div>
+</div>

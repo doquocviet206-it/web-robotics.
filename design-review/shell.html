@@ -1,0 +1,40 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RoboLab · Duyệt giao diện</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui;background:#20384c;color:#edf4fa;display:flex;flex-direction:column;height:100dvh}
+header{background:#071625;padding:12px 2%;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #42627b}
+b{color:#65d8ff;margin-right:auto}select,button{font:inherit;color:inherit;background:#102b43;border:1px solid #6588a3;border-radius:9px;padding:9px 12px;cursor:pointer}
+button[aria-pressed=true]{color:#04243d;background:#65d8ff;font-weight:650}iframe{margin:auto;display:block;border:0;max-width:100%;width:100%;flex:1;background:#081d33}
+footer{text-align:center;font-size:13px;padding:6px;background:#071625}
+</style>
+<header><b>RoboLab · Duyệt giao diện</b><select id="screen" aria-label="Trang"></select>
+<button id="old">Hiện tại</button><button id="next">Đề xuất</button>
+<select id="size" aria-label="Khung nhìn"><option value="100%">Toàn chiều rộng</option><option value="820px">Máy tính bảng · 820</option><option value="390px">Điện thoại · 390</option></select>
+<button id="mode">Nền tối</button></header>
+<iframe sandbox="allow-same-origin" title="Bản xem trước"></iframe>
+<footer>Bản tĩnh · Chỉ dùng thanh công cụ phía trên để so sánh · Dữ liệu quản trị minh họa</footer>
+<script>
+const pages=/*PAGES*/, css=/*CSS*/, frame=document.querySelector('iframe'), pick=document.querySelector('#screen');
+let proposed=true,dark=true;
+for(const name of Object.keys(pages))pick.add(new Option(name,name));
+function draw(reset=false){
+ const y=reset?0:frame.contentWindow.scrollY;
+ let doc=pages[pick.value].replace('data-bs-theme="dark"',dark?'data-bs-theme="dark"':'data-bs-theme="light"').replace('data-admin>',dark?'data-admin data-admin-theme="dark">':'data-admin>');
+ frame.onload=()=>{
+   const inner=frame.contentDocument;
+   if(proposed)for(const img of inner.querySelectorAll('.card-img-top,.project-slide img')){
+     function fallback(){
+       img.src='http://localhost:5191/images/robolab-favicon.png';
+       img.style.cssText='width:100%;object-fit:contain!important;padding:48px;background:var(--lab-navy-deep)';
+     }
+     if(img.complete&&!img.naturalWidth)fallback();else img.addEventListener('error',fallback,{once:true})
+   }
+   if(reset&&pick.value==='Giới thiệu')inner.getElementById('about-lab')?.scrollIntoView();
+   else frame.contentWindow.scrollTo(0,y)
+ };
+ frame.srcdoc=doc.replace('</head>','<style>'+(proposed?css:'')+'</style></head>');
+ old.setAttribute('aria-pressed',!proposed);next.setAttribute('aria-pressed',proposed);
+ mode.textContent=dark?'Nền tối':'Nền sáng';
+}
+pick.onchange=()=>draw(true);old.onclick=()=>{proposed=false;draw()};next.onclick=()=>{proposed=true;draw()};
+mode.onclick=()=>{dark=!dark;draw()};size.onchange=()=>frame.style.width=size.value;draw(true)
+</script></html>

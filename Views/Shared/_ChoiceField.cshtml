@@ -1,0 +1,23 @@
+@model ChoiceField
+@{
+    var options = Model.Options.Where(value => ContentChoices.SearchKey(value) != "khac");
+    var selected = options.FirstOrDefault(value => ContentChoices.SearchKey(value) == ContentChoices.SearchKey(Model.Value))
+        ?? (string.IsNullOrWhiteSpace(Model.Value) ? "" : ContentChoices.Other);
+    var useOther = selected == ContentChoices.Other;
+}
+<div class="choice-field" data-choice-field>
+    <label for="@Model.Id">@Model.Label @if (Model.Required) { <span aria-hidden="true">*</span> }</label>
+    <select id="@Model.Id" name="@Model.Name" class="form-select" required="@Model.Required" data-choice-select>
+        <option value="">@(Model.Required ? "Chọn một mục" : "Chưa xác định")</option>
+        @foreach (var option in options)
+        {
+            <option value="@option" selected="@(selected == option)">@option</option>
+        }
+        <option value="@ContentChoices.Other" selected="@useOther">Khác</option>
+    </select>
+    <div data-choice-custom>
+        <label for="@(Model.Id + "-other")">@(Model.Label) khác</label>
+        <input id="@(Model.Id + "-other")" name="@(Model.Name + "Other")" value="@(useOther ? Model.Value : "")"
+               maxlength="@Model.MaxLength" class="form-control" data-choice-other />
+    </div>
+</div>

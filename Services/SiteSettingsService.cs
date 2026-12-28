@@ -1,4 +1,5 @@
 using System.Text.Json;
+using web_robotics.Data;
 
 namespace web_robotics.Services;
 
@@ -50,17 +51,37 @@ public sealed class SiteSettingsService
         }
     }
 
-    public void SaveSettings(SiteThemeSettings settings)
+    public void SaveSettings(SiteThemeSettings settings, RoboticsDbContext db, string actor, bool reset = false)
     {
         lock (_sync)
         {
+            var before = JsonSerializer.Serialize(_cached);
+            var after = JsonSerializer.Serialize(settings);
+            if (before == after) return;
+            using var transaction = db.Database.BeginTransaction();
+            db.Changes.Add(new ContentChange
+            {
+                Actor = actor, Kind = "Giao diện", Target = "Cấu hình website",
+                Operation = reset ? "Đặt lại" : "Chỉnh sửa", BeforeJson = before, AfterJson = after
+            });
+            db.SaveChanges();
+            WriteSettings(after);
+            try { transaction.Commit(); }
+            catch
+            {
+                WriteSettings(before);
+                throw;
+            }
             _cached = settings;
-            var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(_filePath, json);
         }
     }
 
-    public void Reset() => SaveSettings(new SiteThemeSettings());
+    private void WriteSettings(string json)
+    {
+        var temp = _filePath + ".tmp";
+        File.WriteAllText(temp, json);
+        File.Move(temp, _filePath, overwrite: true);
+    }
 
     private SiteThemeSettings LoadFromDisk()
     {

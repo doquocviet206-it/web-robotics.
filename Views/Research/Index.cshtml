@@ -3,18 +3,16 @@
     ViewData["Title"] = "Kết quả nghiên cứu và công bố khoa học";
 }
 
-<div class="container py-5">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-2 border-bottom border-secondary">
-        <div>
-            <h1 class="display-6 fw-bold text-light mb-1">Kết Quả Nghiên Cứu & Công Bố Khoa Học</h1>
-        </div>
-    </div>
+<div class="container page-section">
+    <header class="page-heading">
+        <partial name="_PageHeading" model='@(ValueTuple.Create("Kết Quả Nghiên Cứu & Công Bố Khoa Học", "", ""))' />
+    </header>
 
     <!-- Filter Bar -->
-    <div class="card bg-dark-card border-secondary rounded-4 p-3 mb-4 shadow-sm">
-        <form method="get" class="row g-2 align-items-center">
+    <div class="filter-panel">
+        <form role="search" method="get" class="row g-2 align-items-center">
             <div class="col-md-5">
-                <select name="category" class="form-select bg-darker border-secondary text-light" onchange="this.form.submit()">
+                <select aria-label="Lĩnh vực" name="category" class="form-select bg-darker border-secondary text-light" onchange="this.form.submit()">
                     <option value="All" selected="@(ViewBag.CurrentCategory == "All")">-- Tất cả lĩnh vực nghiên cứu --</option>
                     <option value="Control" selected="@(ViewBag.CurrentCategory == "Control")">Điều khiển tự động & Dynamics</option>
                     <option value="Vision" selected="@(ViewBag.CurrentCategory == "Vision")">AI & Computer Vision</option>
@@ -24,7 +22,7 @@
                 </select>
             </div>
             <div class="col-md-4">
-                <select name="year" class="form-select bg-darker border-secondary text-light" onchange="this.form.submit()">
+                <select aria-label="Năm xuất bản" name="year" class="form-select bg-darker border-secondary text-light" onchange="this.form.submit()">
                     <option value="0" selected="@(ViewBag.CurrentYear == 0)">-- Tất cả năm xuất bản --</option>
                     <option value="2025" selected="@(ViewBag.CurrentYear == 2025)">Năm 2025</option>
                     <option value="2024" selected="@(ViewBag.CurrentYear == 2024)">Năm 2024</option>
@@ -40,11 +38,14 @@
     <div class="space-y-4">
         @if (Model.Count == 0)
         {
-            <p class="text-secondary">Chưa có công bố khoa học phù hợp.</p>
+            <div class="empty-state" role="status">
+                <p>Chưa có công bố khoa học phù hợp.</p>
+                <a class="btn btn-outline-cyan" asp-action="Index">Xóa bộ lọc</a>
+            </div>
         }
         @foreach (var pub in Model)
         {
-            <div class="card bg-dark-card border-secondary rounded-4 p-4 shadow-sm card-hover-effect mb-3">
+            <div class="card bg-dark-card p-4 card-hover-effect mb-3">
                 <div class="row g-4 align-items-center">
                     <div class="col-lg-9">
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -67,7 +68,7 @@
                             <i class="bi bi-journal-text me-1 text-warning"></i>Nơi xuất bản: <strong class="text-light">@pub.JournalOrConference</strong>
                         </p>
 
-                        <div class="card bg-darker border-secondary-subtle p-3 rounded-3 mb-2">
+                        <div class="card bg-darker-subtle p-3 rounded-3 mb-2">
                             <div class="fs-xs text-muted mb-1 fw-bold">ABSTRACT (TÓM TẮT KHOA HỌC):</div>
                             <p class="text-secondary fs-sm mb-0 leading-relaxed">@pub.Abstract</p>
                         </div>
@@ -82,8 +83,8 @@
                                 <i class="bi bi-box-arrow-up-right me-1"></i> Đọc bài báo đầy đủ
                             </a>
 
-                            <button class="btn btn-xs btn-outline-secondary rounded-pill w-100" onclick="navigator.clipboard.writeText('@pub.Doi'); alert('Đã sao chép mã DOI!');">
-                                <i class="bi bi-clipboard me-1"></i> Copy BibTeX / DOI
+                            <button class="btn btn-xs btn-outline-secondary rounded-pill w-100" data-copy-doi="@pub.Doi">
+                                <i class="bi bi-clipboard me-1"></i> Sao chép DOI
                             </button>
                         </div>
                     </div>

@@ -3,7 +3,7 @@
     ViewData["Title"] = "Sản Phẩm Đã Hoàn Thành & Chuyển Giao Công Nghệ";
 }
 
-<div class="container py-5">
+<div class="container page-section">
     <nav aria-label="breadcrumb" class="mb-4">
         <ol class="breadcrumb fs-sm">
             <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-cyan text-decoration-none">Trang chủ</a></li>
@@ -12,28 +12,30 @@
         </ol>
     </nav>
 
-    <div class="text-center max-w-2xl mx-auto mb-5">
-        <h1 class="display-6 fw-bold text-light mb-2">Sản Phẩm Robot Đã Hoàn Thành</h1>
-        @if (Model.Count == 0)
-        {
+    <header class="page-heading">
+        <partial name="_PageHeading" model='@(ValueTuple.Create("Sản Phẩm Robot Đã Hoàn Thành", "", ""))' />
+    </header>
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state" role="status">
             <p class="text-secondary">Chưa có dự án nào được ghi nhận là đã hoàn thành.</p>
             <a asp-action="Index" class="btn btn-outline-cyan rounded-pill">Xem các dự án đang nghiên cứu</a>
-        }
-    </div>
+        </div>
+    }
 
-    <div class="row g-4">
+    <div class="row catalog-grid">
         @foreach (var proj in Model)
         {
             <div class="col-12">
-                <div class="card bg-dark-card border-secondary rounded-4 overflow-hidden shadow-lg card-hover-effect">
+                <div class="card bg-dark-card overflow-hidden card-hover-effect">
                     <div class="row g-0">
                         <div class="col-lg-5">
-                            <img project-cover="@proj.CoverImageUrl" class="img-fluid h-100 w-100 object-fit-cover" style="min-height: 280px;" alt="@proj.Title">
+                            <img project-cover="@proj.CoverImageUrl" class="completed-cover w-100 object-fit-cover" alt="@proj.Title">
                         </div>
                         <div class="col-lg-7 p-4 p-md-5 d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
                                 <span class="status-pill status-pill-done"><span class="status-dot"></span>Sản phẩm hoàn thiện</span>
-                                <span class="badge bg-darker text-cyan border border-secondary">@proj.Category</span>
+                                <span class="badge bg-darker text-cyan border border-secondary">@ContentChoices.Domain(proj.Category)</span>
                             </div>
 
                             <h3 class="fw-bold text-light mb-2">
@@ -41,7 +43,7 @@
                             </h3>
                             <p class="text-secondary fs-sm leading-relaxed mb-3">@proj.ShortDescription</p>
 
-                            <div class="card bg-darker border-secondary-subtle p-3 rounded-3 mb-3">
+                            <div class="card bg-darker-subtle p-3 rounded-3 mb-3">
                                 <div class="fs-xs text-muted mb-1 fw-bold text-uppercase"><i class="bi bi-sliders me-1 text-cyan"></i>Thông số kỹ thuật then chốt:</div>
                                 <div class="fs-sm text-light font-mono">@proj.Specifications</div>
                             </div>

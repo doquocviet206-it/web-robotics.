@@ -4,7 +4,7 @@
     var related = ViewBag.RelatedArticles as List<web_robotics.Models.KnowledgeArticle> ?? new();
 }
 
-<div class="container py-5">
+<div class="container page-section">
     <nav aria-label="breadcrumb" class="mb-4">
         <ol class="breadcrumb fs-sm">
             <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-cyan text-decoration-none">Trang chủ</a></li>
@@ -22,15 +22,15 @@
         <!-- Main Article Content -->
         <div class="col-lg-8">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@Model.Category</span>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@ContentChoices.Domain(Model.Category)</span>
                 <span class="badge bg-warning-subtle text-warning">@Model.Level</span>
                 <span class="badge bg-secondary-subtle text-light"><i class="bi bi-clock me-1"></i>@Model.ReadTimeMinutes phút đọc</span>
             </div>
 
-            <h1 class="display-6 fw-bold text-light mb-3">@Model.Title</h1>
+            <h1 class="page-title mb-3">@Model.Title</h1>
 
-            <div class="d-flex align-items-center gap-3 pb-3 mb-4 border-bottom border-secondary fs-sm text-secondary">
-                <div><i class="bi bi-person-fill text-cyan me-1"></i>Biên soạn: <strong class="text-light">@Model.Author</strong></div>
+            <div class="d-flex flex-wrap align-items-center gap-3 pb-3 mb-4 border-bottom border-secondary fs-sm text-secondary">
+                <partial name="_ContentCredit" model="@(new ContentCredit(Model.Author, Model.AuthorJobTitle, Model.AuthorOrganization))" />
                 @if (!string.IsNullOrWhiteSpace(Model.PublishedDate))
                 {
                     <div>&bull;</div>
@@ -38,16 +38,20 @@
                 }
             </div>
 
+            <partial name="_ArticleCover" model="Model" />
+
             <!-- Lead Summary Box -->
-            <div class="card bg-darker border-secondary-subtle p-4 rounded-4 mb-4">
+            <div class="card bg-darker-subtle p-4 mb-4">
                 <div class="fs-xs text-cyan fw-bold mb-1"><i class="bi bi-bookmark-star me-1"></i>Tóm lược kiến thức cốt lõi:</div>
                 <p class="text-secondary-emphasis fs-sm mb-0 leading-relaxed">@Model.Summary</p>
             </div>
 
             <!-- Content with MathJax/KaTeX & Code Blocks -->
-            <div class="markdown-body fs-6 mb-5">
+            <div class="markdown-body reading-copy fs-6 mb-5">
                 @Html.Raw(web_robotics.Services.MarkdownContentHelper.RenderWithImages(Model.ContentMarkdown))
             </div>
+
+            <partial name="_RelatedDocumentLink" model="@(new RelatedDocumentLink(Model.RelatedDocumentUrl))" />
 
             <!-- Article Tags -->
             <div class="pt-3 border-top border-secondary mb-4">
@@ -63,7 +67,7 @@
             @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
             {
                 <!-- Feedback / AI Assistant Box -->
-                <div class="card bg-dark-card border-secondary rounded-4 p-4 shadow-sm mb-5">
+                <div class="card bg-dark-card p-4 mb-5">
                     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                         <div>
                             <h5 class="fw-bold text-light mb-1"><i class="bi bi-robot text-cyan me-2"></i>Chưa hiểu rõ một phương trình hoặc thuật toán?</h5>
@@ -80,7 +84,7 @@
 
         <!-- Sidebar Related -->
         <div class="col-lg-4">
-            <div class="card bg-dark-card border-secondary rounded-4 p-4 mb-4 shadow">
+            <div class="card bg-dark-card p-4 mb-4 shadow">
                 <h5 class="fw-bold text-light mb-3 border-bottom border-secondary pb-2">
                     <i class="bi bi-journal-bookmark me-2 text-cyan"></i>Bài Viết Liên Quan
                 </h5>
@@ -89,7 +93,7 @@
                     @foreach (var item in related)
                     {
                         <div class="position-relative p-3 bg-darker rounded-3 border border-secondary-subtle">
-                            <span class="badge bg-primary-subtle text-primary fs-xs mb-1">@item.Category</span>
+                            <span class="badge bg-primary-subtle text-primary fs-xs mb-1">@ContentChoices.Domain(item.Category)</span>
                             <h6 class="fs-sm fw-bold mb-1">
                                 <a asp-action="Detail" asp-route-id="@item.Slug" class="stretched-link text-light text-decoration-none hover-cyan">
                                     @item.Title
@@ -102,7 +106,7 @@
                 </div>
             </div>
 
-            <div class="card bg-dark-card border-secondary rounded-4 p-4 shadow">
+            <div class="card bg-dark-card p-4 shadow">
                 <a asp-controller="Docs" asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill w-100">Xem tài liệu dự án</a>
             </div>
         </div>

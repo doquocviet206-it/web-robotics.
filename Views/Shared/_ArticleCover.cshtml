@@ -1,0 +1,9 @@
+@using web_robotics.Services
+@model KnowledgeArticle
+@{
+    var cover = Model.CoverImageUrl;
+    var showCover = !string.IsNullOrWhiteSpace(cover) && MarkdownContentHelper.IsSafeUrl(cover);
+}
+<figure class="content-cover" data-article-cover hidden="@(!showCover)">
+    <img src="@(showCover ? cover : null)" alt="Ảnh bìa bài viết" />
+</figure>

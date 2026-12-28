@@ -25,6 +25,9 @@ namespace web_robotics.Models
         public string TechStack { get; set; } = string.Empty;
         public string Specifications { get; set; } = string.Empty;
         public string LeadResearcher { get; set; } = string.Empty;
+        public string? AuthorJobTitle { get; set; }
+        public string? AuthorOrganization { get; set; }
+        public string? RelatedDocumentUrl { get; set; }
         public int Year { get; set; }
         public string ImageUrl { get; set; } = string.Empty;
         public string ImageCaption { get; set; } = string.Empty;
@@ -77,6 +80,10 @@ namespace web_robotics.Models
         public string Category { get; set; } = string.Empty; // ROS/ROS2, Điều khiển & Động lực học, Thị giác máy tính (CV), SLAM & Navigation, AI & Reinforcement Learning, Phần cứng & Cảm biến
         public string Level { get; set; } = "Cơ bản"; // Cơ bản, Nâng cao, Chuyên sâu
         public string Author { get; set; } = string.Empty;
+        public string? AuthorJobTitle { get; set; }
+        public string? AuthorOrganization { get; set; }
+        public string? CoverImageUrl { get; set; }
+        public string? RelatedDocumentUrl { get; set; }
         public string PublishedDate { get; set; } = string.Empty;
         public int ReadTimeMinutes { get; set; }
         public string Summary { get; set; } = string.Empty;

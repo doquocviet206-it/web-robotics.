@@ -9,8 +9,9 @@
 
 <main class="auth-page">
     <section class="admin-panel auth-panel" aria-labelledby="login-title">
-        <div class="auth-brand"><img src="~/images/robolab-favicon.png" asp-append-version="true" width="40" height="40" alt="" /> RoboLab</div>
+        <partial name="_AuthBrand" />
         <h1 id="login-title">Đăng nhập RoboLab</h1>
+        <partial name="_FlashMessages" />
         @if (ViewBag.Error is string error)
         {
             <p class="notice error" role="alert">@error</p>
@@ -39,6 +40,10 @@
             {
                 <a class="button" asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl">Đăng ký tài khoản</a>
                 <a class="button quiet" asp-action="ForgotPassword">Quên mật khẩu?</a>
+            }
+            else
+            {
+                <a class="button quiet" href="@(publicSite.TrimEnd('/') + "/tai-khoan/quen-mat-khau")">Quên mật khẩu?</a>
             }
             <a class="button quiet" href="@publicSite">← Về trang chủ</a>
         </div>

@@ -19,6 +19,7 @@ public sealed class ProjectCoverTagHelper(IWebHostEnvironment environment) : Tag
                 source = Placeholder;
         }
 
+        output.Attributes.SetAttribute("data-project-cover", Placeholder);
         output.Attributes.SetAttribute("src", source);
     }
 }

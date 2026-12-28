@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -17,13 +18,33 @@ namespace web_robotics
 
             var adminPort = builder.Configuration.GetValue<int?>("AdminPortal:Port") ?? 5192;
             builder.Services.AddControllersWithViews();
+            builder.Services.AddHttpContextAccessor();
             builder.Services.AddSingleton<web_robotics.Services.MagazinePdf>();
             builder.Services.AddSingleton<Services.ReviewListUpdates>();
             var connection = builder.Configuration.GetConnectionString("MySqlDatabase");
             if (string.IsNullOrWhiteSpace(connection))
                 throw new InvalidOperationException("Configure ConnectionStrings:MySqlDatabase in User Secrets or environment variables.");
             builder.Services.AddDbContext<AdminAccountDbContext>(options => options.UseMySQL(connection));
+            builder.Services.Configure<PasswordHasherOptions>(options =>
+            {
+                options.CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV3;
+                options.IterationCount = 220_000;
+            });
             builder.Services.AddScoped<IPasswordHasher<AdminAccount>, PasswordHasher<AdminAccount>>();
+            builder.Services.AddMemoryCache();
+            builder.Services.AddSingleton<Services.PasswordResetLinks>();
+            builder.Services.AddSingleton<Services.AccountMail>();
+            builder.Services.AddHostedService(sp => sp.GetRequiredService<Services.AccountMail>());
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.AddPolicy("password-recovery", context =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        (context.Request.RouteValues["action"], context.Connection.RemoteIpAddress), _ =>
+                            new FixedWindowRateLimiterOptions { PermitLimit = 8, Window = TimeSpan.FromMinutes(10) }));
+                options.OnRejected = async (rejection, ct) =>
+                    await rejection.HttpContext.Response.WriteAsync("Bạn đã thử quá nhiều lần. Vui lòng thử lại sau ít phút.", ct);
+            });
             builder.Services.AddDbContext<MySqlRoboticsDbContext>(options => options.UseMySQL(connection));
             builder.Services.AddScoped<RoboticsDbContext>(services => services.GetRequiredService<MySqlRoboticsDbContext>());
             builder.Services.AddSingleton<Services.SiteSettingsService>();
@@ -119,6 +140,7 @@ namespace web_robotics
                 app.UseWhen(ctx => ctx.Connection.LocalPort != adminPort, branch => branch.UseHttpsRedirection());
             app.UseStaticFiles();
             app.UseRouting();
+            app.UseRateLimiter();
 
             app.Use(async (context, next) =>
             {
@@ -167,7 +189,7 @@ namespace web_robotics
                 }
                 else if (controller is "Admin" or "AdminAccounts" or "AdminSite" or "AdminMagazines")
                 {
-                    var communityAction = action is "Index" or "SaveArticle" or "UploadImages" or "ImportWord";
+                    var communityAction = action is "Index" or "SaveArticle" or "UploadImages" or "ImportWord" or "RenderPreviewBody";
                     var editorAction = controller is "Admin" or "AdminMagazines" && context.User.IsInRole(AdminAccount.Editor);
                     if (!editorAction && !(controller == "Admin" && context.User.IsInRole(AdminAccount.User) && communityAction))
                     {

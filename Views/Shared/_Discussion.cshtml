@@ -118,7 +118,7 @@
                         {
                             <form asp-controller="@Model.Controller" asp-action="WithdrawComment" method="post"
                                   class="project-comment-withdraw"
-                                  onsubmit="return confirm('@withdrawConfirmation')">
+                                  data-confirm="@withdrawConfirmation" data-confirm-label="Thu hồi">
                                 <input type="hidden" name="id" value="@Model.Slug" />
                                 <input type="hidden" name="commentId" value="@comment.Id" />
                                 <button type="submit" class="project-comment-withdraw-button">Thu hồi</button>
@@ -127,7 +127,7 @@
                         @if (canDeleteComments)
                         {
                             <div class="project-comment-admin-actions">
-                                <form asp-controller="@Model.Controller" asp-action="DeleteComment" method="post">
+                                <form asp-controller="@Model.Controller" asp-action="DeleteComment" method="post" data-confirm="Xóa bình luận này và các câu trả lời?" data-confirm-label="Xóa">
                                     <input type="hidden" name="id" value="@Model.Slug" />
                                     <input type="hidden" name="commentId" value="@comment.Id" />
                                     <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill">Xóa</button>
@@ -168,7 +168,7 @@
                                                 {
                                                     <form asp-controller="@Model.Controller" asp-action="WithdrawComment" method="post"
                                                           class="project-comment-withdraw"
-                                                          onsubmit="return confirm('Thu hồi câu trả lời này?')">
+                                                          data-confirm="Thu hồi câu trả lời này?" data-confirm-label="Thu hồi">
                                                         <input type="hidden" name="id" value="@Model.Slug" />
                                                         <input type="hidden" name="commentId" value="@reply.Id" />
                                                         <button type="submit" class="project-comment-withdraw-button">Thu hồi</button>
@@ -177,7 +177,7 @@
                                                 @if (canDeleteComments)
                                                 {
                                                     <div class="project-comment-admin-actions">
-                                                        <form asp-controller="@Model.Controller" asp-action="DeleteComment" method="post">
+                                                        <form asp-controller="@Model.Controller" asp-action="DeleteComment" method="post" data-confirm="Xóa câu trả lời này?" data-confirm-label="Xóa">
                                                             <input type="hidden" name="id" value="@Model.Slug" />
                                                             <input type="hidden" name="commentId" value="@reply.Id" />
                                                             <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill">Xóa</button>

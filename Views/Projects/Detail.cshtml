@@ -5,13 +5,14 @@
     var sections = LabProjectDetails.GetSections(Model.Slug);
     var resources = LabProjectContent.GetResources(Model.Slug);
     var blogTag = LabProjectDetails.GetBlogTag(Model.Slug);
+    var hasDocument = !string.IsNullOrWhiteSpace(Model.RelatedDocumentUrl) && MarkdownContentHelper.IsSafeUrl(Model.RelatedDocumentUrl);
     var related = ViewBag.RelatedProjects as List<ProjectItem> ?? new();
     var articles = ViewBag.ProjectArticles as List<KnowledgeArticle> ?? new();
     var showDescription = !string.IsNullOrWhiteSpace(Model.DetailedDescription) &&
         (sections.Count == 0 || !LabProjectContent.HasOriginalDescription(Model));
 }
 
-<div class="container py-5 project-dossier">
+<div class="container page-section project-dossier">
     <nav aria-label="breadcrumb" class="mb-4">
         <ol class="breadcrumb fs-sm">
             <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-cyan text-decoration-none">Trang chủ</a></li>
@@ -31,15 +32,16 @@
                 <span class="status-pill @(Model.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
                     <span class="status-dot"></span>@Model.Status
                 </span>
-                <span class="badge bg-darker text-cyan border border-secondary">@Model.Category</span>
+                <span class="badge bg-darker text-cyan border border-secondary">@ContentChoices.Domain(Model.Category)</span>
                 @if (Model.Year > 0)
                 {
                     <span class="badge bg-secondary-subtle text-light">@Model.Year</span>
                 }
             </div>
-            <h1 class="display-5 fw-bold text-light mb-3">@Model.Title</h1>
+            <h1 class="page-title mb-3">@Model.Title</h1>
+            <partial name="_ContentCredit" model="@(new ContentCredit(Model.LeadResearcher, Model.AuthorJobTitle, Model.AuthorOrganization))" />
             <p class="project-dossier-lead mb-0">@Model.ShortDescription</p>
-            @if (resources.Count > 0 || Model.AttachmentUrl != null)
+            @if (hasDocument || resources.Count > 0 || Model.AttachmentUrl != null)
             {
                 <a href="#tai-lieu-du-an" class="btn btn-outline-cyan rounded-pill mt-4">
                     <i class="bi bi-file-earmark-arrow-down me-1" aria-hidden="true"></i>Tài liệu dự án
@@ -184,11 +186,15 @@
         </div>
 
         <aside class="project-dossier-sidebar">
-            @if (resources.Count > 0 || Model.AttachmentUrl is not null)
+            @if (hasDocument || resources.Count > 0 || Model.AttachmentUrl is not null)
             {
                 <section id="tai-lieu-du-an" class="project-dossier-panel">
                     <h2 class="h5 fw-bold text-light mb-3">Tài liệu dự án</h2>
                     <ul class="list-unstyled project-dossier-downloads mb-0">
+                        @if (hasDocument)
+                        {
+                            <li><partial name="_RelatedDocumentLink" model="@(new RelatedDocumentLink(Model.RelatedDocumentUrl))" /></li>
+                        }
                         @foreach (var resource in resources)
                         {
                             <li>

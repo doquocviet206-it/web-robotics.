@@ -8,7 +8,7 @@ namespace web_robotics.Controllers;
 
 [Authorize(Roles = AdminAccount.Administrator)]
 [Route("quan-tri-noi-bo/giao-dien")]
-public sealed partial class AdminSiteController(SiteSettingsService settingsService, IWebHostEnvironment environment) : Controller
+public sealed partial class AdminSiteController(SiteSettingsService settingsService, RoboticsDbContext db, IWebHostEnvironment environment) : Controller
 {
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
     private static partial Regex HexColorRegex();
@@ -53,7 +53,7 @@ public sealed partial class AdminSiteController(SiteSettingsService settingsServ
             next.BackgroundImageUrl = current.BackgroundImageUrl;
         }
 
-        settingsService.SaveSettings(next);
+        settingsService.SaveSettings(next, db, ContentChange.Author(User));
         TempData["Success"] = "Đã lưu cấu hình giao diện toàn trang.";
         return RedirectToAction(nameof(Index));
     }
@@ -62,7 +62,7 @@ public sealed partial class AdminSiteController(SiteSettingsService settingsServ
     [ValidateAntiForgeryToken]
     public IActionResult Reset()
     {
-        settingsService.Reset();
+        settingsService.SaveSettings(new(), db, ContentChange.Author(User), reset: true);
         TempData["Success"] = "Đã khôi phục giao diện mặc định.";
         return RedirectToAction(nameof(Index));
     }

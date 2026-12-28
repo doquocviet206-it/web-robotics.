@@ -1,4 +1,5 @@
 @using web_robotics.Data
+@inject web_robotics.Services.RoboticsDataService Catalog
 @model AdminIndexModel
 @{
     var communitySubmission = Model.Editor is KnowledgeArticle && User.IsInRole(AdminAccount.User);
@@ -6,26 +7,31 @@
     {
         ProjectItem p => (p.Id, "dự án", "SaveProject", new AdminField[] {
             new("Title", "Tên dự án", p.Title, "required"),
-            new("Category", "Lĩnh vực", p.Category, Required: true),
+            new("Category", "Lĩnh vực", p.Category, "domain", Required: true),
             new("Status", "Trạng thái", p.Status, Options: ["Đang nghiên cứu", "Đã hoàn thành"]),
             new("Year", "Năm", p.Year, "number"),
             new("Slug", "Slug (để trống để tự tạo)", p.Slug),
             new("LeadResearcher", "Chủ nhiệm đề tài", p.LeadResearcher, Required: true),
+            new("AuthorJobTitle", "Chức vụ", p.AuthorJobTitle, "job-title"),
+            new("AuthorOrganization", "Đơn vị", p.AuthorOrganization),
+            new("RelatedDocumentUrl", "Liên kết tài liệu", p.RelatedDocumentUrl, "link"),
             new("TechStack", "Công nghệ sử dụng", p.TechStack, Required: true),
             new("ImageUrl", "Đường dẫn ảnh hoặc tệp", p.ImageUrl, "image"),
             new("ShortDescription", "Nhập nội dung", p.ShortDescription, "textarea"),
             new("DetailedDescription", "Mô tả chi tiết", p.DetailedDescription, "long"),
             new("Specifications", "Thông số kỹ thuật", p.Specifications, "textarea"),
-            new("keyFeaturesText", "Tính năng nổi bật (mỗi dòng một ý)", string.Join("\n", p.KeyFeatures), "textarea")
+            new("keyFeatures", "Tính năng cần thực hiện", p.KeyFeatures, "features")
         }),
         KnowledgeArticle a => (a.Id, "bài viết", "SaveArticle", new AdminField[] {
             new("Title", "Tiêu đề", a.Title, "required"),
-            new("Category", "Chủ đề", a.Category),
+            new("Category", "Lĩnh vực", a.Category, "domain", Required: true),
             new("Level", "Cấp độ", a.Level, Options: ["Cơ bản", "Trung cấp", "Nâng cao", "Chuyên sâu"]),
-            new("Slug", "Slug (để trống để tự tạo)", a.Slug),
             new("Author", "Tác giả", a.Author),
+            new("AuthorJobTitle", "Chức vụ", a.AuthorJobTitle, "job-title"),
+            new("AuthorOrganization", "Đơn vị", a.AuthorOrganization),
+            new("CoverImageUrl", "Đường dẫn ảnh bìa", a.CoverImageUrl, "link"),
+            new("RelatedDocumentUrl", "Liên kết tài liệu", a.RelatedDocumentUrl, "link"),
             new("PublishedDate", "Ngày đăng (dd/mm/yyyy)", a.PublishedDate),
-            new("ReadTimeMinutes", "Thời gian đọc (phút)", a.ReadTimeMinutes, "number"),
             new("tagsText", "Từ khóa (phân cách bằng dấu phẩy)", string.Join(", ", a.Tags)),
             new("Summary", "Tóm tắt", a.Summary, "textarea"),
             new("ContentMarkdown", "Nội dung bài viết", a.ContentMarkdown, "long")
@@ -53,6 +59,7 @@
         _ => throw new InvalidOperationException()
     };
     var hasPreview = Model.Editor is KnowledgeArticle or ProjectItem;
+    var domains = hasPreview ? Catalog.GetContentDomains() : [];
     var bodyFieldName = Model.Editor is ProjectItem ? "DetailedDescription" : "ContentMarkdown";
 }
 <section class="admin-panel editor @(hasPreview ? "article-editor" : null)" aria-labelledby="editor-title">
@@ -96,59 +103,75 @@
             @foreach (var field in fields)
             {
                 var multiline = field.Kind is "textarea" or "long";
-                var full = multiline || field.Kind is "required" or "image";
+                var full = multiline || field.Kind is "required" or "image" or "features";
                 var required = field.Required || field.Kind == "required";
                 <div class="@(full ? "field-wide" : null)">
-                    <label for="field-@field.Name">@field.Label @if (required) { <span class="required-mark" aria-hidden="true">*</span> }</label>
-                    @if (field.Options != null)
+                    @if (field.Kind == "domain")
                     {
-                        var selected = field.Value?.ToString() ?? "";
-                        var options = field.Options.Contains(selected) ? field.Options : field.Options.Prepend(selected);
-                        <select id="field-@field.Name" name="@field.Name">
-                            @foreach (var option in options)
-                            {
-                                <option value="@option" selected="@(option == selected)">@(option == "" ? "Chưa xác định" : option)</option>
-                            }
-                        </select>
+                        <partial name="_ChoiceField" model='@(new ChoiceField("field-Category", "Category", "Lĩnh vực", ContentChoices.Domain(field.Value?.ToString()), domains, 191, true))' />
                     }
-                    else if (field.Kind == "image")
+                    else if (field.Kind == "job-title")
                     {
-                        var url = field.Value?.ToString() ?? "";
-                        var attachment = (Model.Editor as ProjectItem)?.AttachmentUrl;
-                        var inlinePdf = attachment?.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) == true;
-                        var canPreview = attachment == null && (url.StartsWith('/') && !url.StartsWith("//") && !url.Contains('\\')
-                            || Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https");
-                        <div class="image-editor" data-image-editor data-upload-url="@Url.Action("UploadImages", "Admin")" data-target-field="@bodyFieldName" tabindex="0" aria-label="Đính kèm nhiều ảnh hoặc tài liệu">
-                            <div class="attachment-tray">
-                                <div class="image-preview" data-attachment-tile hidden="@(!canPreview && attachment == null)">
-                                    <img data-image-preview src="@(canPreview ? url : null)" alt="Ảnh bìa dự án" hidden="@(!canPreview)" />
-                                    <a class="file-card" data-file-card href="@attachment" download="@(!inlinePdf)" target="@(inlinePdf ? "_blank" : null)" rel="noopener" hidden="@(attachment == null)">
-                                        <strong data-file-type>@(attachment == null ? "" : System.IO.Path.GetExtension(attachment).TrimStart('.').ToUpperInvariant())</strong>
-                                        <span data-file-name>@(inlinePdf ? "Mở PDF" : "Tải tệp đã lưu")</span>
-                                    </a>
-                                </div>
-                                <button class="attachment-remove" type="button" aria-label="Bỏ tệp đã chọn" data-image-clear hidden>×</button>
-                                <span data-image-placeholder hidden="@(canPreview || attachment != null)">Thả nhiều ảnh hoặc dán bằng Ctrl + V</span>
-                            </div>
-                            <div class="attachment-toolbar">
-                                <input class="attachment-picker" id="project-image-file" name="imageFile" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.docx" aria-describedby="project-image-hint" />
-                                <label class="button attachment-add" for="project-image-file">Chọn nhiều ảnh / tệp</label>
-                                <p id="project-image-hint">Hỗ trợ chọn nhiều ảnh JPG, PNG, WebP, GIF (hoặc 1 PDF/DOCX) · Tối đa 5 MB/tệp</p>
-                            </div>
-                            <div class="multi-image-tray" data-multi-image-tray style="flex-basis: 100%;"></div>
-                            <p class="image-feedback" data-image-feedback role="status" hidden></p>
-                        </div>
-                        <input class="attachment-url" id="field-@field.Name" name="@field.Name" type="text" value="@url" placeholder="Hoặc nhập đường dẫn ảnh bìa https://…" />
+                        <partial name="_ChoiceField" model='@(new ChoiceField("field-AuthorJobTitle", "AuthorJobTitle", "Chức vụ", field.Value?.ToString() ?? "", ContentChoices.JobTitles, 100))' />
                     }
-                    else if (multiline)
+                    else if (field.Kind == "features")
                     {
-                        <textarea id="field-@field.Name" name="@field.Name" rows="@(field.Kind == "long" ? 8 : 3)">@field.Value</textarea>
+                        <partial name="_ProjectFeatures" model="@((List<string>)field.Value!)" />
                     }
                     else
                     {
-                        <input id="field-@field.Name" name="@field.Name" type="@(field.Kind == "number" ? "number" : "text")"
-                               value="@field.Value"
-                               required="@required" />
+                        <label for="field-@field.Name">@field.Label @if (required) { <span class="required-mark" aria-hidden="true">*</span> }</label>
+                        @if (field.Options != null)
+                        {
+                            var selected = field.Value?.ToString() ?? "";
+                            var options = field.Options.Contains(selected) ? field.Options : field.Options.Prepend(selected);
+                            <select id="field-@field.Name" name="@field.Name">
+                                @foreach (var option in options)
+                                {
+                                    <option value="@option" selected="@(option == selected)">@(option == "" ? "Chưa xác định" : option)</option>
+                                }
+                            </select>
+                        }
+                        else if (field.Kind == "image")
+                        {
+                            var url = field.Value?.ToString() ?? "";
+                            var attachment = (Model.Editor as ProjectItem)?.AttachmentUrl;
+                            var inlinePdf = attachment?.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) == true;
+                            var canPreview = attachment == null && (url.StartsWith('/') && !url.StartsWith("//") && !url.Contains('\\')
+                                || Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https");
+                            <div class="image-editor" data-image-editor data-upload-url="@Url.Action("UploadImages", "Admin")" data-target-field="@bodyFieldName" tabindex="0" aria-label="Đính kèm nhiều ảnh hoặc tài liệu">
+                                <div class="attachment-tray">
+                                    <div class="image-preview" data-attachment-tile hidden="@(!canPreview && attachment == null)">
+                                        <img data-image-preview src="@(canPreview ? url : null)" alt="Ảnh bìa dự án" hidden="@(!canPreview)" />
+                                        <a class="file-card" data-file-card href="@attachment" download="@(!inlinePdf)" target="@(inlinePdf ? "_blank" : null)" rel="noopener" hidden="@(attachment == null)">
+                                            <strong data-file-type>@(attachment == null ? "" : System.IO.Path.GetExtension(attachment).TrimStart('.').ToUpperInvariant())</strong>
+                                            <span data-file-name>@(inlinePdf ? "Mở PDF" : "Tải tệp đã lưu")</span>
+                                        </a>
+                                    </div>
+                                    <button class="attachment-remove" type="button" aria-label="Bỏ tệp đã chọn" data-image-clear hidden>×</button>
+                                    <span data-image-placeholder hidden="@(canPreview || attachment != null)">Thả nhiều ảnh hoặc dán bằng Ctrl + V</span>
+                                </div>
+                                <div class="attachment-toolbar">
+                                    <input class="attachment-picker" id="project-image-file" name="imageFile" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.docx" aria-describedby="project-image-hint" />
+                                    <label class="button attachment-add" for="project-image-file">Chọn nhiều ảnh / tệp</label>
+                                    <p id="project-image-hint">Hỗ trợ chọn nhiều ảnh JPG, PNG, WebP, GIF (hoặc 1 PDF/DOCX) · Tối đa 5 MB/tệp</p>
+                                </div>
+                                <div class="multi-image-tray" data-multi-image-tray style="flex-basis: 100%;"></div>
+                                <p class="image-feedback" data-image-feedback role="status" hidden></p>
+                            </div>
+                            <input class="attachment-url" id="field-@field.Name" name="@field.Name" type="text" value="@url" placeholder="Hoặc nhập đường dẫn ảnh bìa https://…" />
+                        }
+                        else if (multiline)
+                        {
+                            <textarea id="field-@field.Name" name="@field.Name" rows="@(field.Kind == "long" ? 8 : 3)">@field.Value</textarea>
+                        }
+                        else
+                        {
+                            <input id="field-@field.Name" name="@field.Name" type="@(field.Kind == "number" ? "number" : "text")"
+                                   value="@field.Value"
+                                   maxlength="@(field.Kind == "link" ? 2048 : field.Name == "AuthorOrganization" ? 200 : (int?)null)"
+                                   required="@required" />
+                        }
                     }
                 </div>
             }
@@ -177,9 +200,11 @@
         var article = Model.Editor as KnowledgeArticle;
         var title = project?.Title ?? article?.Title;
         var summary = project?.ShortDescription ?? article?.Summary;
-        var category = project?.Category ?? article?.Category;
+        var category = ContentChoices.Domain(project?.Category ?? article?.Category);
         var status = project?.Status ?? article?.Level;
         var body = project?.DetailedDescription ?? article?.ContentMarkdown;
+        var documentUrl = project?.RelatedDocumentUrl ?? article?.RelatedDocumentUrl;
+        var resources = project == null ? [] : web_robotics.Services.LabProjectContent.GetResources(project.Slug);
         <aside class="article-preview" id="content-preview" aria-labelledby="article-preview-title" data-review-panel data-body-field="@bodyFieldName">
             <header class="article-preview-header">
                 <div>
@@ -192,6 +217,10 @@
                 </button>
             </header>
             <article class="review-paper" id="review-paper" data-review-paper hidden>
+                @if (article != null)
+                {
+                    <partial name="_ArticleCover" model="article" />
+                }
                 @if (project != null)
                 {
                     <figure class="review-paper-cover" data-paper-cover hidden="@(string.IsNullOrWhiteSpace(project.CoverImageUrl))">
@@ -199,7 +228,6 @@
                         <figcaption data-preview-field="ImageCaption">@project.ImageCaption</figcaption>
                     </figure>
                     <p class="review-paper-prose" data-preview-field="ImageContent">@project.ImageContent</p>
-                    <a class="review-paper-attachment" data-paper-attachment href="@project.AttachmentUrl" hidden="@(project.AttachmentUrl == null)">@(project.AttachmentUrl?.EndsWith(".pdf") == true ? "Mở PDF" : "Tải Word (.docx)")</a>
                 }
                 <div class="review-paper-meta">
                     <span data-preview-field="Category">@category</span>
@@ -214,13 +242,13 @@
                     }
                 </div>
                 <h1 class="review-paper-title" data-preview-field="Title" data-preview-placeholder="Chưa có tiêu đề">@title</h1>
-                @if (article != null)
-                {
-                    <div class="review-paper-byline">
-                        <span data-preview-field="Author">@article.Author</span>
+                <div class="review-paper-byline">
+                    <partial name="_ContentCredit" model='@(new ContentCredit(project?.LeadResearcher ?? article?.Author, project?.AuthorJobTitle ?? article?.AuthorJobTitle, project?.AuthorOrganization ?? article?.AuthorOrganization, project != null ? "LeadResearcher" : "Author"))' />
+                    @if (article != null)
+                    {
                         <span data-preview-field="PublishedDate">@article.PublishedDate</span>
-                    </div>
-                }
+                    }
+                </div>
                 <p class="review-paper-summary" data-preview-field="@(project != null ? "ShortDescription" : "Summary")">@summary</p>
                 @if (project != null)
                 {
@@ -229,6 +257,18 @@
                 <div data-paper-content data-render-url="@Url.Action("RenderPreviewBody", "Admin", new { project = project != null })">
                     @Html.Raw(web_robotics.Services.MarkdownContentHelper.RenderWithImages(body, includeImageContent: project != null))
                 </div>
+                <section class="review-paper-details" data-preview-documents hidden>
+                    <h2>Tài liệu liên quan</h2>
+                    <partial name="_RelatedDocumentLink" model='@(new RelatedDocumentLink(documentUrl, Live: true))' />
+                    @if (project != null)
+                    {
+                        <a class="review-paper-attachment" data-paper-attachment href="@project.AttachmentUrl" hidden="@(project.AttachmentUrl == null)">@(project.AttachmentUrl?.EndsWith(".pdf") == true ? "Mở PDF" : "Tải Word (.docx)")</a>
+                    }
+                    @foreach (var resource in resources)
+                    {
+                        <p><a href="@resource.Url" download>@resource.Title</a></p>
+                    }
+                </section>
                 <p class="review-paper-status" data-paper-status role="status" hidden>
                     <span data-paper-loading>Đang cập nhật bản xem trước…</span>
                     <span data-paper-error hidden>Không tải được nội dung xem trước.</span>
@@ -236,7 +276,7 @@
                 </p>
                 @if (project != null)
                 {
-                    <section data-preview-list="keyFeaturesText">
+                    <section data-preview-list="selectedFeatures">
                         <h2>Tính Năng &amp; Đột Phá Kỹ Thuật</h2>
                         <ul></ul>
                     </section>

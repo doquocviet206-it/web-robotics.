@@ -11,13 +11,14 @@ namespace web_robotics.Controllers
 {
     public class KnowledgeController(RoboticsDataService data, RoboticsDbContext db) : Controller
     {
-        public IActionResult Index(string? category, string? level, string? search, bool resultsOnly = false)
+        public IActionResult Index(string? category, string? level, string? search, TimeFilter time, bool resultsOnly = false)
         {
-            var articles = data.GetKnowledgeArticles().AsQueryable();
+            var catalog = data.GetKnowledgeArticles();
+            IEnumerable<KnowledgeArticle> articles = catalog;
 
             if (!string.IsNullOrWhiteSpace(category) && category != "All")
             {
-                articles = articles.Where(a => a.Category.Contains(category, System.StringComparison.OrdinalIgnoreCase));
+                articles = articles.Where(a => ContentChoices.DomainMatches(a.Category, category));
             }
 
             if (!string.IsNullOrWhiteSpace(level) && level != "All")
@@ -33,11 +34,13 @@ namespace web_robotics.Controllers
                                                a.Tags.Any(t => t.ToLower().Contains(s)));
             }
 
-            ViewBag.CurrentCategory = category ?? "All";
+            ViewBag.CurrentCategory = ContentChoices.Domain(category ?? "All");
+            ViewBag.Categories = ContentChoices.DomainOptions(catalog.Select(a => a.Category));
             ViewBag.CurrentLevel = level ?? "All";
             ViewBag.CurrentSearch = search ?? "";
 
-            var results = articles.ToList();
+            ViewBag.Time = time;
+            var results = time.Apply(articles, TimeFilter.ArticleDate);
             return resultsOnly ? PartialView("_ArticleResults", results) : View(results);
         }
 
@@ -138,7 +141,13 @@ namespace web_robotics.Controllers
                 comments = comments.Where(comment => comment.AuthorAccountId == accountId);
             }
 
-            if (await comments.ExecuteDeleteAsync(cancellationToken) == 0) return NotFound();
+            var item = await comments.SingleOrDefaultAsync(cancellationToken);
+            if (item == null) return NotFound();
+            if (item.ParentCommentId == null)
+                await db.ArticleComments.Where(x => x.ParentCommentId == commentId).LoadAsync(cancellationToken);
+            db.ArticleComments.Remove(item);
+            try { await db.SaveChangesAsync(cancellationToken); }
+            catch (DbUpdateConcurrencyException) { return NotFound(); }
             TempData["CommentSuccess"] = withdraw ? "Đã thu hồi bình luận của bạn." : "Đã xóa bình luận.";
             return RedirectToComments(article.Slug);
         }

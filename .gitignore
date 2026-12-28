@@ -4,3 +4,4 @@ obj/
 App_Data/
 *.csproj.user
 /wwwroot/uploads/
+/design-review/preview.html

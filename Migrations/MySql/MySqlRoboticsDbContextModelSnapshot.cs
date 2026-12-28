@@ -76,6 +76,44 @@ namespace web_robotics.Migrations.MySql
                     b.ToTable("tai_khoan", (string)null);
                 });
 
+            modelBuilder.Entity("web_robotics.Data.ContentChange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("AfterJson")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("BeforeJson")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedUtc");
+
+                    b.ToTable("lich_su_noi_dung", (string)null);
+                });
+
             modelBuilder.Entity("web_robotics.Data.DatabaseSeedState", b =>
                 {
                     b.Property<int>("Id")
@@ -136,6 +174,12 @@ namespace web_robotics.Migrations.MySql
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("AuthorJobTitle")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("AuthorOrganization")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(191)
@@ -143,6 +187,9 @@ namespace web_robotics.Migrations.MySql
 
                     b.Property<string>("ContentMarkdown")
                         .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("CoverImageUrl")
                         .HasColumnType("longtext");
 
                     b.Property<string>("Level")
@@ -156,7 +203,11 @@ namespace web_robotics.Migrations.MySql
                     b.Property<int>("ReadTimeMinutes")
                         .HasColumnType("int");
 
+                    b.Property<string>("RelatedDocumentUrl")
+                        .HasColumnType("longtext");
+
                     b.Property<int>("ReviewStatus")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<string>("Slug")
@@ -342,7 +393,7 @@ namespace web_robotics.Migrations.MySql
                     b.Property<int>("Number")
                         .HasColumnType("int");
 
-                    b.Property<DateOnly>("ReleaseDate")
+                    b.Property<DateTime>("ReleaseDate")
                         .HasColumnType("date");
 
                     b.Property<string>("Topic")
@@ -438,6 +489,12 @@ namespace web_robotics.Migrations.MySql
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
+                    b.Property<string>("AuthorJobTitle")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("AuthorOrganization")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(191)
@@ -467,6 +524,9 @@ namespace web_robotics.Migrations.MySql
 
                     b.Property<string>("LeadResearcher")
                         .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("RelatedDocumentUrl")
                         .HasColumnType("longtext");
 
                     b.Property<string>("ShortDescription")

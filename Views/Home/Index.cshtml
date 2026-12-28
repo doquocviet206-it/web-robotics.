@@ -63,7 +63,7 @@
         </div>
         <div class="robot-tools">
             <dl><div><dt>Dự án R&amp;D</dt><dd>@Model.TotalProjects</dd></div><div><dt>Sản phẩm</dt><dd>@Model.CompletedProducts</dd></div><div><dt>Bài báo</dt><dd>@Model.ActivePublications</dd></div></dl>
-            <form class="input-group shadow-lg position-relative search-suggest-wrapper" asp-controller="Search" asp-action="Index" method="get" style="max-width: 580px;">
+            <form class="home-search input-group shadow-lg position-relative search-suggest-wrapper" asp-controller="Search" asp-action="Index" method="get">
                         <span class="input-group-text bg-darker border-secondary text-cyan"><i class="bi bi-search"></i></span>
                         <input type="text" name="q" class="form-control bg-darker border-secondary text-light py-2" aria-label="Tìm kiếm kiến thức và dự án" placeholder="Tìm AGV, SLAM, Platform OIA..." autocomplete="off" data-search-suggest="true">
                         <button class="btn btn-primary px-4 fw-medium" type="submit">Tìm kiếm</button>
@@ -72,8 +72,8 @@
     </div>
 </section>
 <!-- Về Phòng Thí Nghiệm (Merged from About) -->
-<section id="about-lab" class="py-5 bg-darker border-top border-secondary-subtle">
-    <div class="container py-3">
+<section id="about-lab" class="home-section bg-darker border-top border-secondary-subtle">
+    <div class="container">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
             <div>
                 <span class="text-cyan fw-bold text-uppercase fs-xs tracking-wider">Về Phòng Thí Nghiệm</span>
@@ -87,10 +87,10 @@
             </div>
         </div>
 
-        <div class="row g-4 mb-4">
+        <div class="row catalog-grid mb-4">
             <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
+                <div class="card h-100 bg-dark-card p-4 card-hover-effect">
+                    <div class="brand-icon-box mb-3" aria-hidden="true">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="7" cy="17" r="2"></circle>
                             <circle cx="17" cy="17" r="2"></circle>
@@ -103,8 +103,8 @@
                 </div>
             </div>
             <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
+                <div class="card h-100 bg-dark-card p-4 card-hover-effect">
+                    <div class="brand-icon-box mb-3" aria-hidden="true">
                         <i class="bi bi-diagram-3 fs-5"></i>
                     </div>
                     <h6 class="fw-bold text-light mb-2">Platform OIA</h6>
@@ -112,8 +112,8 @@
                 </div>
             </div>
             <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
+                <div class="card h-100 bg-dark-card p-4 card-hover-effect">
+                    <div class="brand-icon-box mb-3" aria-hidden="true">
                         <i class="bi bi-headset-vr fs-5"></i>
                     </div>
                     <h6 class="fw-bold text-light mb-2">Tái tạo 3D trên kính VR</h6>
@@ -121,8 +121,8 @@
                 </div>
             </div>
             <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
+                <div class="card h-100 bg-dark-card p-4 card-hover-effect">
+                    <div class="brand-icon-box mb-3" aria-hidden="true">
                         <i class="bi bi-camera-video fs-5"></i>
                     </div>
                     <h6 class="fw-bold text-light mb-2">Xe tự hành quay phim</h6>
@@ -131,8 +131,8 @@
             </div>
         </div>
 
-        <div class="card bg-dark-card border-secondary rounded-4 p-4">
-            <div class="row g-4">
+        <div class="card bg-dark-card p-4">
+            <div class="row catalog-grid">
                 <div class="col-md-4">
                     <h6 class="fw-bold text-light mb-1">Thử nghiệm cùng Lab AI</h6>
                     <p class="text-secondary fs-xs mb-0">Hai nhóm đã thử kết nối camera nhận diện người với AGV. Trong bản trình diễn, xe dừng khi có người đến gần.</p>
@@ -151,8 +151,8 @@
 </section>
 
 <!-- Featured Projects Section -->
-<section class="py-5">
-    <div class="container py-3">
+<section class="home-section">
+    <div class="container">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
             <div>
                 <span class="text-cyan fw-bold text-uppercase fs-xs tracking-wider">Hệ Thống Nghiên Cứu</span>
@@ -166,21 +166,21 @@
             </div>
         </div>
 
-        <div class="row g-4">
+        <div class="row catalog-grid">
             @foreach (var proj in Model.Projects.Take(3))
             {
                 <div class="col-lg-4 col-md-6">
-                    <div class="card h-100 bg-dark-card border-secondary rounded-4 shadow-sm overflow-hidden card-hover-effect">
+                    <div class="card h-100 bg-dark-card overflow-hidden card-hover-effect">
                         <div class="position-relative">
-                            <img project-cover="@proj.CoverImageUrl" class="card-img-top object-fit-cover" style="height: 200px;" alt="@proj.Title">
+                            <img project-cover="@proj.CoverImageUrl" class="card-img-top object-fit-cover" alt="@proj.Title">
                             <span class="position-absolute top-0 end-0 m-3 status-pill @(proj.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
                                 <span class="status-dot"></span>@proj.Status
                             </span>
                             <span class="position-absolute bottom-0 start-0 m-3 badge bg-darker text-cyan border border-secondary">
-                                @proj.Category
+                                @ContentChoices.Domain(proj.Category)
                             </span>
                         </div>
-                        <div class="card-body p-4 d-flex flex-column">
+                        <div class="card-body d-flex flex-column">
                             <h5 class="fw-bold text-light mb-2">
                                 <a asp-controller="Projects" asp-action="Detail" asp-route-id="@proj.Slug" class="stretched-link text-reset text-decoration-none">@proj.Title</a>
                             </h5>
@@ -204,8 +204,8 @@
 
 <!-- Về Phòng Thí Nghiệm (Merged from About) -->
 <!-- Robotics Knowledge Base Section -->
-<section class="py-5 bg-darker border-top border-bottom border-secondary-subtle">
-    <div class="container py-3">
+<section class="home-section bg-darker border-top border-bottom border-secondary-subtle">
+    <div class="container">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
             <div>
                 <h2 class="fw-bold text-light mb-1">Blog tuần của Lab</h2>
@@ -218,13 +218,13 @@
             </div>
         </div>
 
-        <div class="row g-4">
+        <div class="row catalog-grid">
             @foreach (var article in Model.LatestArticles)
             {
                 <div class="col-lg-4 col-md-6">
-                    <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 shadow-sm card-hover-effect d-flex flex-column">
+                    <div class="card h-100 bg-dark-card p-4 card-hover-effect d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">@article.Category</span>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">@ContentChoices.Domain(article.Category)</span>
                             <span class="badge bg-secondary-subtle text-warning">@article.Level</span>
                         </div>
                         <h6 class="fw-bold text-light mb-2 lh-base">
@@ -253,8 +253,8 @@
 
 @if (Model.RecentPublications.Count > 0)
 {
-    <section class="py-5">
-        <div class="container py-3">
+    <section class="home-section">
+        <div class="container">
             <div class="row align-items-center mb-4">
                 <div class="col-md-8">
                     <h2 class="fw-bold text-light mb-1">Công bố khoa học</h2>
@@ -266,11 +266,11 @@
                 </div>
             </div>
 
-            <div class="row g-3">
+            <div class="row catalog-grid">
                 @foreach (var pub in Model.RecentPublications)
                 {
                     <div class="col-12">
-                        <div class="card bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
+                        <div class="card bg-dark-card p-4 card-hover-effect">
                             <div class="row align-items-center">
                                 <div class="col-lg-9">
                                     <div class="d-flex align-items-center gap-2 mb-2">

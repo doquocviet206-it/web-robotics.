@@ -1,0 +1,92 @@
+@using System.Security.Claims
+@using web_robotics.Data
+@model web_robotics.Controllers.AdminAccountsController.AccountRow
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Tra cứu tài khoản";
+    var currentId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
+<main class="admin-main">
+    <partial name="_ManagementHeader" />
+    <section class="admin-panel editor">
+        <form asp-action="Lookup" method="get" role="search">
+            <label for="username">Tên đăng nhập đầy đủ</label>
+            <input id="username" name="username" type="search" value="@ViewBag.Query" maxlength="80" required />
+            <button type="submit" class="button primary">Tra cứu</button>
+        </form>
+        @if (Model is { } account)
+        {
+            @if (account.Role == AdminAccount.User)
+            {
+                <div class="staff-account-row">
+                    <strong translate="no">@account.Username</strong>
+                    <div class="staff-account-actions">
+                        @if (!account.UsesGoogle)
+                        {
+                            <a class="button" asp-action="EditUser" asp-route-id="@account.Id">Chỉnh sửa</a>
+                        }
+                        <form asp-action="SetUserStatus" method="post">
+                            <input type="hidden" name="id" value="@account.Id" />
+                            <input type="hidden" name="enabled" value="@(account.Enabled ? "false" : "true")" />
+                            <button type="submit" class="button">@(account.Enabled ? "Khóa tài khoản" : "Mở khóa tài khoản")</button>
+                        </form>
+                    <form asp-action="DeleteUser" method="post"
+                              data-confirm="Xóa vĩnh viễn tài khoản “@account.Username”?" data-confirm-label="Xóa tài khoản">
+                            <input type="hidden" name="id" value="@account.Id" />
+                            <button class="button action-delete" type="submit" disabled>Xóa</button>
+                        </form>
+                    </div>
+                </div>
+            }
+            else if (account.Id.ToString() == currentId)
+            {
+                <p><strong>@account.Username</strong> · Admin@(string.IsNullOrWhiteSpace(account.JobTitle) ? "" : $" · {account.JobTitle}") · <span>Tài khoản đang đăng nhập</span></p>
+            }
+            else if (account.Role == AdminAccount.Administrator && account.ManagingAdminId?.ToString() != currentId)
+            {
+                <p><strong>@account.Username</strong> · Admin</p>
+            }
+            else
+            {
+                <div class="staff-account-row">
+                    <span><strong translate="no">@account.Username</strong> · @(account.Role == AdminAccount.Administrator ? "Admin" : "Nhân viên")</span>
+                    <div class="staff-account-actions">
+                        <button type="button" class="button" aria-expanded="false" aria-controls="edit-@account.Id">Sửa quyền</button>
+                        <form asp-action="Delete" method="post"
+                              data-confirm="Xóa vĩnh viễn tài khoản “@account.Username”?" data-confirm-label="Xóa tài khoản">
+                            <input type="hidden" name="id" value="@account.Id" />
+                            <button class="button action-delete" type="submit" disabled>Xóa</button>
+                        </form>
+                    </div>
+                </div>
+                <div id="edit-@account.Id" hidden>
+                <form asp-action="Update" method="post" class="filters" aria-label="Cập nhật @account.Username">
+                    <input type="hidden" name="id" value="@account.Id" />
+                    <div><partial name="_ChoiceField" model='@(new ChoiceField($"job-{account.Id}", "jobTitle", "Chức vụ", account.JobTitle, ContentChoices.JobTitles, 100))' /></div>
+                    <div><label for="role-@account.Id">Vai trò</label>
+                        <select id="role-@account.Id" name="role">
+                            <option value="@AdminAccount.Editor" selected="@(account.Role == AdminAccount.Editor)">Biên tập viên (Nhân viên)</option>
+                            <option value="@AdminAccount.Administrator" selected="@(account.Role == AdminAccount.Administrator)">Admin</option>
+                        </select>
+                    </div>
+                    <div><label for="enabled-@account.Id">Trạng thái</label>
+                        <select id="enabled-@account.Id" name="enabled">
+                            <option value="true" selected="@account.Enabled">Hoạt động</option>
+                            <option value="false" selected="@(!account.Enabled)">Đã khóa</option>
+                        </select>
+                    </div>
+                    <partial name="_ContentPermissions" model="@(ValueTuple.Create($"account-{account.Id}", account.Permissions))" />
+                    <button class="button" type="submit">Lưu quyền</button>
+                </form>
+                </div>
+            }
+        }
+        else if (ViewBag.Query is string { Length: > 0 })
+        {
+            <p role="status">Không tìm thấy tài khoản phù hợp.</p>
+        }
+    </section>
+</main>
+@section Scripts {
+    <script src="~/js/account-permissions.js" asp-append-version="true" defer></script>
+}

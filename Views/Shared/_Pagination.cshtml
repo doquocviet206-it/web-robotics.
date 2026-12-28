@@ -1,0 +1,17 @@
+@model (int Page, int Pages, string? Previous, string? Next)
+@if (Model.Pages > 1)
+{
+    <nav class="pagination" aria-label="Phân trang">
+        <span>Trang @Model.Page / @Model.Pages</span>
+        <div>
+            @if (Model.Page > 1)
+            {
+                <a class="button" rel="prev" href="@Model.Previous">← Trước</a>
+            }
+            @if (Model.Page < Model.Pages)
+            {
+                <a class="button" rel="next" href="@Model.Next">Sau →</a>
+            }
+        </div>
+    </nav>
+}

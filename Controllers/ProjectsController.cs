@@ -19,61 +19,38 @@ namespace web_robotics.Controllers
             _db = db;
         }
 
-        public IActionResult Index(string? category, string? status, string? search)
+        public IActionResult Index(string? category, string? status, string? search, TimeFilter time, bool resultsOnly = false)
         {
             var catalog = _data.GetProjects();
-            var projects = FilterProjects(catalog, category, status, search);
+            var projects = ProjectSearch.Find(catalog, search, category, status);
 
-            ViewBag.CurrentCategory = category ?? "All";
+            ViewBag.CurrentCategory = ContentChoices.Domain(category ?? "All");
             ViewBag.CurrentStatus = status ?? "All";
             ViewBag.CurrentSearch = search ?? "";
-            ViewBag.Categories = catalog.Select(p => p.Category).Where(value => !string.IsNullOrWhiteSpace(value)).Distinct().ToList();
+            ViewBag.Categories = ContentChoices.DomainOptions(catalog.Select(p => p.Category));
             ViewBag.CompletedCount = catalog.Count(p => p.IsCompletedProduct);
 
-            return View(projects.ToList());
+            ViewBag.Time = time;
+            var results = time.Apply(projects, _ => null, p => p.Year, preserveOrder: !string.IsNullOrWhiteSpace(search));
+            return resultsOnly ? PartialView("_ProjectResults", results) : View(results);
         }
 
         [HttpGet]
         public IActionResult Suggest(string? q, string? category, string? status)
         {
             var query = q?.Trim() ?? string.Empty;
-            var suggestions = FilterProjects(_data.GetProjects(), category, status, query)
-                .OrderByDescending(p => p.Title.StartsWith(query, StringComparison.OrdinalIgnoreCase))
+            var suggestions = ProjectSearch.Find(_data.GetProjects(), query, category, status)
                 .Take(6)
                 .Select(p => new SearchSuggestion
                 {
                     Title = p.Title,
-                    Category = p.Category,
+                    Category = ContentChoices.Domain(p.Category),
                     Url = Url.Action(nameof(Detail), new { id = p.Slug })!,
                     Icon = "bi-cpu"
                 })
                 .ToList();
 
             return Json(suggestions);
-        }
-
-        private static IEnumerable<ProjectItem> FilterProjects(IEnumerable<ProjectItem> projects, string? category, string? status, string? search)
-        {
-
-            if (!string.IsNullOrWhiteSpace(category) && category != "All")
-            {
-                projects = projects.Where(p => p.Category.Contains(category, System.StringComparison.OrdinalIgnoreCase));
-            }
-
-            if (!string.IsNullOrWhiteSpace(status) && status != "All")
-            {
-                projects = projects.Where(p => p.Status.Equals(status, System.StringComparison.OrdinalIgnoreCase));
-            }
-
-            var query = search?.Trim();
-            if (!string.IsNullOrEmpty(query))
-            {
-                projects = projects.Where(p => p.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                                               p.ShortDescription.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                                               p.TechStack.Contains(query, StringComparison.OrdinalIgnoreCase));
-            }
-
-            return projects;
         }
 
         public IActionResult Completed()
@@ -173,6 +150,8 @@ namespace web_robotics.Controllers
             if (comment == null)
                 return NotFound();
 
+            if (comment.ParentCommentId == null)
+                await _db.ProjectComments.Where(x => x.ParentCommentId == commentId).LoadAsync(HttpContext.RequestAborted);
             _db.ProjectComments.Remove(comment);
             await _db.SaveChangesAsync(HttpContext.RequestAborted);
             TempData["CommentSuccess"] = "Đã xóa bình luận.";
@@ -198,6 +177,8 @@ namespace web_robotics.Controllers
             if (comment.AuthorAccountId != accountId)
                 return Forbid();
 
+            if (comment.ParentCommentId == null)
+                await _db.ProjectComments.Where(x => x.ParentCommentId == commentId).LoadAsync(HttpContext.RequestAborted);
             _db.ProjectComments.Remove(comment);
             await _db.SaveChangesAsync(HttpContext.RequestAborted);
             TempData["CommentSuccess"] = "Đã thu hồi bình luận của bạn.";

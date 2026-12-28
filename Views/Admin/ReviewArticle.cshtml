@@ -9,10 +9,13 @@
             <a asp-action="ArticleReviews">← Bài viết chờ duyệt</a>
             <h1>Duyệt bài viết</h1>
         </div>
+        <partial name="_Preferences" />
     </header>
     <article class="admin-panel editor">
         <h2>@Model.Title</h2>
-        <p>@Model.Author · @Model.Category · @Model.Level</p>
+        <p>@ContentChoices.Domain(Model.Category) · @Model.Level</p>
+        <partial name="_ContentCredit" model="@(new ContentCredit(Model.Author, Model.AuthorJobTitle, Model.AuthorOrganization))" />
+        <partial name="_ArticleCover" model="Model" />
         @if (!string.IsNullOrWhiteSpace(Model.Summary))
         {
             <p>@Model.Summary</p>
@@ -20,9 +23,10 @@
         <div class="article-review-content">
             @Html.Raw(web_robotics.Services.MarkdownContentHelper.RenderWithImages(Model.ContentMarkdown))
         </div>
+        <partial name="_RelatedDocumentLink" model="@(new RelatedDocumentLink(Model.RelatedDocumentUrl))" />
         <form class="editor-actions" asp-action="DecideArticleReview" asp-route-id="@Model.Id" method="post">
             <button class="button primary" type="submit" name="approve" value="true">Duyệt và xuất bản</button>
-            <button class="button" type="submit" name="approve" value="false">Từ chối bài</button>
+            <button class="button action-delete" type="submit" name="approve" value="false" data-confirm="Từ chối bài viết “@Model.Title”?" data-confirm-label="Từ chối bài">Từ chối bài</button>
         </form>
     </article>
 </main>

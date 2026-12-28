@@ -6,7 +6,7 @@
 
 <main class="auth-page">
     <section class="admin-panel auth-panel" aria-labelledby="register-title">
-        <div class="auth-brand"><img src="~/images/robolab-favicon.png" asp-append-version="true" width="40" height="40" alt="" /> RoboLab</div>
+        <partial name="_AuthBrand" />
         <h1 id="register-title">Đăng ký tài khoản</h1>
         @if (ViewBag.Error is string error)
         {
@@ -21,9 +21,9 @@
                 <small id="register-username-help">Chữ cái không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.</small>
             </div>
             <div>
-                <label for="register-contact">Email hoặc số điện thoại <span class="required-mark" aria-hidden="true">* (bắt buộc)</span></label>
-                <input id="register-contact" name="contact" value="@ViewBag.Contact" maxlength="254" required aria-describedby="contact-help" />
-                <small id="contact-help">Với số ngoài Việt Nam, hãy nhập cả mã quốc gia.</small>
+                <label for="register-contact">Email <span class="required-mark" aria-hidden="true">* (bắt buộc)</span></label>
+                <input type="email" autocomplete="email" id="register-contact" name="contact" value="@ViewBag.Contact" maxlength="254" required aria-describedby="contact-help" />
+                <small id="contact-help">Dùng email bạn có thể truy cập để khôi phục mật khẩu.</small>
             </div>
             <div>
                 <label for="register-password">Mật khẩu (6–128 ký tự) <span class="required-mark" aria-hidden="true">* (bắt buộc)</span></label>

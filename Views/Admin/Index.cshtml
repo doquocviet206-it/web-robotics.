@@ -1,4 +1,7 @@
 @using web_robotics.Data
+@{
+    string? PageUrl(int page) => Url.Action("Index", new { tab = Model.Tab, q = Model.Query, category = Model.Category, page });
+}
 @inject IConfiguration Configuration
 @model AdminIndexModel
 @{
@@ -23,6 +26,11 @@
     var hasFilter = Model.Query.Length > 0 || Model.Category.Length > 0;
 }
 @section Scripts {
+    @if (canDelete && Model.Editor == null)
+    {
+        <script src="~/js/admin-selection.js" asp-append-version="true" defer></script>
+    }
+    <script src="~/js/project-features.js" asp-append-version="true" defer></script>
     <script src="~/js/admin.js" asp-append-version="true" defer></script>
 }
 <a class="skip-link" href="#admin-main">Đến nội dung</a>
@@ -32,7 +40,10 @@
             <img src="~/images/robolab-rl-admin.png" asp-append-version="true" width="150" height="34" alt="RoboLab" />
             <small>@(communityUser ? "Cộng đồng Robotics và AI" : "Quản trị nội dung")</small>
         </a>
-        <nav aria-label="Quản lý nội dung">
+        <button hidden type="button" class="menu-trigger" aria-controls="admin-nav" aria-expanded="false">
+            <span aria-hidden="true">☰</span> Menu
+        </button>
+        <nav id="admin-nav" aria-label="Quản lý nội dung">
             @if (communityUser)
             {
                 <a asp-controller="Account" asp-action="UserHome">Tài khoản của tôi</a>
@@ -52,15 +63,16 @@
                 <a asp-action="ArticleReviews">Bài viết chờ duyệt</a>
                 <details open>
                     <summary>Quản lý tài khoản</summary>
-                    <a asp-controller="AdminAccounts" asp-action="Index"><span class="nav-icon" aria-hidden="true">◎</span>Tài khoản Admin và nhân viên</a>
-                    <a asp-controller="AdminAccounts" asp-action="Users"><span class="nav-icon" aria-hidden="true">◎</span>Tài khoản người dùng</a>
+                    <a asp-controller="AdminAccounts" asp-action="Invite"><span class="nav-icon" aria-hidden="true">◎</span>Mời nhân sự</a>
+                    <a asp-controller="AdminAccounts" asp-action="Lookup"><span class="nav-icon" aria-hidden="true">◎</span>Tra cứu tài khoản</a>
                 </details>
+                <a asp-controller="Admin" asp-action="History"><span class="nav-icon" aria-hidden="true">◷</span>Lịch sử thay đổi</a>
                 <a asp-controller="AdminSite" asp-action="Index"><span class="nav-icon" aria-hidden="true">◐</span>Giao diện web</a>
             }
             <a asp-controller="Account" asp-action="EditProfile">Hồ sơ cá nhân</a>
             @if (!User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
             {
-                <a asp-controller="Account" asp-action="ChangePassword"><span class="nav-icon" aria-hidden="true">🔑</span>Đổi mật khẩu</a>
+                <a asp-controller="Account" asp-action="ChangePassword">Đổi mật khẩu</a>
             }
         </nav>
         <div class="admin-signout">
@@ -96,28 +108,11 @@
                 {
                     <a class="button" href="@listUrl">← Về danh sách</a>
                 }
-                <button type="button" data-lang-toggle class="header-pill-btn" title="Chuyển ngôn ngữ Việt / Anh" aria-label="Chuyển ngôn ngữ Việt / Anh">
-                    <span data-lang-label>VI</span>
-                </button>
-                <button type="button" id="admin-theme-toggle" class="header-pill-btn header-icon-btn" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
-                    <span class="admin-theme-sun" aria-hidden="true">
-                        <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor"><path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/></svg>
-                    </span>
-                    <span class="admin-theme-moon" aria-hidden="true">
-                        <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278M4.858 1.311A7.27 7.27 0 0 0 1.025 7.71c0 4.02 3.279 7.276 7.319 7.276a7.32 7.32 0 0 0 5.205-2.162q-.506.063-1.029.063c-4.61 0-8.343-3.714-8.343-8.29 0-1.167.242-2.278.681-3.286"/><path d="M10.794 3.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387a1.73 1.73 0 0 0-1.097 1.097l-.387 1.162a.217.217 0 0 1-.412 0l-.387-1.162A1.73 1.73 0 0 0 9.31 6.593l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387a1.73 1.73 0 0 0 1.097-1.097zM13.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.16 1.16 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732l-.774-.258a.145.145 0 0 1 0-.274l.774-.258c.346-.115.617-.386.732-.732z"/></svg>
-                    </span>
-                </button>
+                <partial name="_Preferences" />
             </div>
         </header>
 
-        @if (TempData["Success"] is string success)
-        {
-            <p class="notice success" role="status">@success</p>
-        }
-        @if (TempData["Error"] is string error)
-        {
-            <p class="notice error" role="alert">@error</p>
-        }
+        <partial name="_FlashMessages" />
 
         @if (Model.Editor != null)
         {
@@ -140,7 +135,7 @@
                                 }
                             </select>
                         </div>
-                        <button type="submit" class="button">Áp dụng</button>
+                        <button type="submit" class="button primary">Áp dụng</button>
                         @if (hasFilter)
                         {
                             <a class="button quiet" asp-action="Index" asp-route-tab="@Model.Tab">Bỏ lọc</a>
@@ -159,16 +154,46 @@
                     @if (canDelete)
                     {
                         <noscript><p class="notice">Bật JavaScript để dùng chức năng xóa.</p></noscript>
+                        <form id="bulk-delete" asp-action="DeleteSelected" method="post" class="editor-actions bulk-actions"
+                              data-confirm="Xóa vĩnh viễn các mục đã chọn?" data-confirm-label="Xóa các mục đã chọn" hidden>
+                            <input type="hidden" name="tab" value="@Model.Tab" />
+                            <partial name="_ListState" model="Model" />
+                            <label class="selection-label"><input type="checkbox" id="select-page" /> Chọn tất cả trên trang</label>
+                            <span role="status"><span id="selection-count">0</span> mục đã chọn</span>
+                            <button type="submit" class="button danger-solid" disabled>Xóa các mục đã chọn</button>
+                        </form>
                     }
                     <table class="content-table @(Model.Tab == "articles" ? "article-table" : null)" role="table">
-                        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Tiêu đề</th><th role="columnheader" scope="col">@current.Detail</th>@if (canEdit) { <th class="actions-column" role="columnheader" scope="col">Thao tác</th> }</tr></thead>
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                @if (canDelete)
+                                {
+                                    <th class="selection-cell" role="columnheader" scope="col">Chọn</th>
+                                }
+                                <th role="columnheader" scope="col">Tiêu đề</th>
+                                <th role="columnheader" scope="col">@current.Detail</th>
+                                @if (canEdit)
+                                {
+                                    <th class="actions-column" role="columnheader" scope="col">Thao tác</th>
+                                }
+                            </tr>
+                        </thead>
                         <tbody role="rowgroup">
                             @foreach (var item in Model.Rows)
                             {
                                 <tr role="row">
-                                    <td role="cell">
+                                    @if (canDelete)
+                                    {
+                                        <td role="cell" class="selection-cell">
+                                            <label class="selection-label">
+                                                <input type="checkbox" name="ids" value="@item.Id" form="bulk-delete"
+                                                       aria-label="Chọn @item.Title" disabled />
+                                            </label>
+                                        </td>
+                                    }
+                                    <td role="cell" class="item-title">
                                         <strong>@item.Title</strong>
-                                        <small>@item.Category @(item.Year.HasValue ? $"· {item.Year}" : "")</small>
+                                        <small>@(Model.Tab is "projects" or "articles" ? ContentChoices.Domain(item.Category) : item.Category) @(item.Year.HasValue ? $"· {item.Year}" : "")</small>
                                         @if (Model.Tab == "articles" && !string.IsNullOrWhiteSpace(item.Slug))
                                         {
                                             <a class="article-public-link" href="@(publicSite.TrimEnd('/') + Url.Action("Detail", "Knowledge", new { id = item.Slug }))"
@@ -185,10 +210,10 @@
                                                    aria-label="@(Model.Tab == "articles" ? $"Xem trước và sửa {item.Title}" : $"Sửa {item.Title}")">@(Model.Tab == "articles" ? "Xem trước và sửa" : "Sửa")</a>
                                                 @if (canDelete)
                                                 {
-                                                    <form asp-action="@("Delete" + current.Action)" method="post" data-delete-title="@item.Title">
+                                                    <form asp-action="@("Delete" + current.Action)" method="post" data-confirm="Xóa vĩnh viễn nội dung “@item.Title”?" data-confirm-label="Xóa nội dung">
                                                         <input type="hidden" name="id" value="@item.Id" />
                                                         <partial name="_ListState" model="Model" />
-                                                        <button type="submit" disabled class="button action-delete" aria-label="Xóa @item.Title">Xóa</button>
+                                                        <button type="submit" class="button action-delete" disabled aria-label="Xóa @item.Title">Xóa</button>
                                                     </form>
                                                 }
                                             </div>
@@ -199,33 +224,8 @@
                         </tbody>
                     </table>
                 }
-                @if (Model.Pages > 1)
-                {
-                    <nav class="pagination" aria-label="Phân trang">
-                        <span>Trang @Model.Page / @Model.Pages</span>
-                        <div>
-                            @if (Model.Page > 1)
-                            {
-                                <a class="button" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-page="@(Model.Page - 1)">← Trước</a>
-                            }
-                            @if (Model.Page < Model.Pages)
-                            {
-                                <a class="button" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-page="@(Model.Page + 1)">Sau →</a>
-                            }
-                        </div>
-                    </nav>
-                }
+                <partial name="_Pagination" model="@(ValueTuple.Create(Model.Page, Model.Pages, PageUrl(Model.Page - 1), PageUrl(Model.Page + 1)))" />
             </section>
         }
     </main>
 </div>
-<dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
-    <form method="dialog">
-        <h2 id="delete-title">Xóa nội dung?</h2>
-        <p id="delete-description"><strong id="delete-item"></strong> sẽ bị xóa vĩnh viễn.</p>
-        <div class="dialog-actions">
-            <button class="button" value="cancel" autofocus>Hủy</button>
-            <button class="button danger-solid" value="delete" type="button" id="delete-confirm">Xóa nội dung</button>
-        </div>
-    </form>
-</dialog>

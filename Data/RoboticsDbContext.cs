@@ -5,6 +5,7 @@ namespace web_robotics.Data;
 
 public class RoboticsDbContext(DbContextOptions options) : DbContext(options)
 {
+    public DbSet<ContentChange> Changes => Set<ContentChange>();
     public DbSet<LabMember> Members => Set<LabMember>();
     public DbSet<ProjectItem> Projects => Set<ProjectItem>();
     public DbSet<ProjectComment> ProjectComments => Set<ProjectComment>();

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using web_robotics.Services;
+using web_robotics.Models;
 
 namespace web_robotics.Controllers
 {
@@ -21,6 +22,7 @@ namespace web_robotics.Controllers
         public List<Models.KnowledgeArticle> Articles { get; set; } = new();
         public List<Models.ResearchPublication> Publications { get; set; } = new();
         public List<Models.LabDocGuide> Docs { get; set; } = new();
+        public int[] GroupCounts { get; set; } = new int[4];
         public int TotalMatches => Projects.Count + Articles.Count + Publications.Count + Docs.Count;
     }
 
@@ -41,7 +43,7 @@ namespace web_robotics.Controllers
             _data = data;
         }
 
-        public IActionResult Index(string? q, string? filter)
+        public IActionResult Index(string? q, string? filter, string? category, TimeFilter time)
         {
             var query = q?.Trim() ?? string.Empty;
             filter = string.IsNullOrWhiteSpace(filter) ? "all" : filter.ToLower();
@@ -52,50 +54,54 @@ namespace web_robotics.Controllers
                 Filter = filter
             };
 
-            if (!string.IsNullOrWhiteSpace(query))
+            var projects = _data.GetProjects();
+            var articles = _data.GetKnowledgeArticles();
+            var publications = _data.GetPublications();
+            var docs = _data.GetLabDocs();
+            var categories = ContentChoices.DomainOptions(projects.Select(p => p.Category)
+                .Concat(articles.Select(a => a.Category))).Concat(publications.Select(p => p.Category))
+                .Concat(docs.Select(d => d.Category));
+            ViewBag.Categories = categories.Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().Order().ToList();
+            ViewBag.Category = category;
+            ViewBag.Time = time;
+            ViewBag.HasSearch = query.Length > 0 || time.Active || !string.IsNullOrWhiteSpace(category) || !string.IsNullOrEmpty(time.Sort);
+            if (ViewBag.HasSearch == true)
             {
                 var lower = query.ToLower();
 
-                if (filter == "all" || filter == "projects")
-                {
-                    vm.Projects = _data.GetProjects()
-                        .Where(p => p.Title.ToLower().Contains(lower) || 
-                                    p.ShortDescription.ToLower().Contains(lower) || 
-                                    p.TechStack.ToLower().Contains(lower) ||
-                                    p.Category.ToLower().Contains(lower))
-                        .ToList();
-                }
+                vm.Projects = ProjectSearch.Find(projects, query, category).ToList();
 
-                if (filter == "all" || filter == "knowledge")
-                {
-                    vm.Articles = _data.GetKnowledgeArticles()
-                        .Where(a => a.Title.ToLower().Contains(lower) || 
-                                    a.Summary.ToLower().Contains(lower) || 
-                                    a.Tags.Any(t => t.ToLower().Contains(lower)) ||
-                                    a.Category.ToLower().Contains(lower))
-                        .ToList();
-                }
+                vm.Articles = articles
+                    .Where(a => a.Title.ToLower().Contains(lower) ||
+                                a.Summary.ToLower().Contains(lower) ||
+                                a.Tags.Any(t => t.ToLower().Contains(lower)) ||
+                                a.Category.ToLower().Contains(lower))
+                    .ToList();
 
-                if (filter == "all" || filter == "research")
-                {
-                    vm.Publications = _data.GetPublications()
-                        .Where(p => p.Title.ToLower().Contains(lower) || 
-                                    p.Authors.ToLower().Contains(lower) || 
-                                    p.Abstract.ToLower().Contains(lower) ||
-                                    p.JournalOrConference.ToLower().Contains(lower))
-                        .ToList();
-                }
+                vm.Publications = publications
+                    .Where(p => p.Title.ToLower().Contains(lower) ||
+                                p.Authors.ToLower().Contains(lower) ||
+                                p.Abstract.ToLower().Contains(lower) ||
+                                p.JournalOrConference.ToLower().Contains(lower))
+                    .ToList();
 
-                if (filter == "all" || filter == "docs")
-                {
-                    vm.Docs = _data.GetLabDocs()
-                        .Where(d => d.Title.ToLower().Contains(lower) || 
-                                    d.Description.ToLower().Contains(lower) || 
-                                    d.Category.ToLower().Contains(lower))
-                        .ToList();
-                }
+                vm.Docs = docs
+                    .Where(d => d.Title.ToLower().Contains(lower) ||
+                                d.Description.ToLower().Contains(lower) ||
+                                d.Category.ToLower().Contains(lower))
+                    .ToList();
             }
 
+            bool InCategory(string value) => string.IsNullOrWhiteSpace(category) || string.Equals(value, category, StringComparison.OrdinalIgnoreCase);
+            vm.Projects = time.Apply(vm.Projects, _ => null, p => p.Year, preserveOrder: !string.IsNullOrWhiteSpace(query));
+            vm.Articles = time.Apply(vm.Articles.Where(a => ContentChoices.DomainMatches(a.Category, category)), TimeFilter.ArticleDate);
+            vm.Publications = time.Apply(vm.Publications.Where(p => InCategory(p.Category)), _ => null, p => p.Year);
+            vm.Docs = time.Apply(vm.Docs.Where(d => InCategory(d.Category)), _ => null);
+            vm.GroupCounts = [vm.Projects.Count, vm.Articles.Count, vm.Publications.Count, vm.Docs.Count];
+            if (filter != "all" && filter != "projects") vm.Projects.Clear();
+            if (filter != "all" && filter != "knowledge") vm.Articles.Clear();
+            if (filter != "all" && filter != "research") vm.Publications.Clear();
+            if (filter != "all" && filter != "docs") vm.Docs.Clear();
             return View(vm);
         }
 
@@ -142,10 +148,7 @@ namespace web_robotics.Controllers
 
             var lower = query.ToLower();
 
-            suggestions.AddRange(_data.GetProjects()
-                .Where(p => p.Title.ToLower().Contains(lower) ||
-                            p.TechStack.ToLower().Contains(lower) ||
-                            p.Category.ToLower().Contains(lower))
+            suggestions.AddRange(ProjectSearch.Find(_data.GetProjects(), query)
                 .Take(3)
                 .Select(p => new SearchSuggestion
                 {

@@ -1,0 +1,12 @@
+@model (string Title, string Description, string Label)
+<div>
+    @if (!string.IsNullOrEmpty(Model.Label))
+    {
+        <span class="page-label">@Model.Label</span>
+    }
+    <h1>@Model.Title</h1>
+    @if (!string.IsNullOrEmpty(Model.Description))
+    {
+        <p>@Model.Description</p>
+    }
+</div>

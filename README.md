@@ -1,5 +1,49 @@
 # web-robotics
 
+## Email và mật khẩu tài khoản
+
+Người dùng đổi mật khẩu của chính mình tại `/tai-khoan/doi-mat-khau` bằng mật khẩu hiện tại. Các phiên khác sẽ hết hiệu lực. Khi quên mật khẩu, mở `/tai-khoan/quen-mat-khau` trên website công khai và nhập tên đăng nhập kèm email. Hệ thống chỉ gửi đến địa chỉ đã lưu trong hồ sơ. Tài khoản cũ chỉ có số điện thoại cần đăng nhập và bổ sung email trước khi có thể tự khôi phục. Tài khoản Google dùng trang khôi phục của Google.
+
+Quản trị viên tạo nhân sự bằng lời mời qua email. Người nhận tự đặt mật khẩu. Nếu thư mời hết hạn, dùng chức năng Quên mật khẩu để yêu cầu liên kết khác. Trước khi triển khai, các tài khoản quản trị cũ cũng nên bổ sung email ở hồ sơ cá nhân. Cấu hình khởi tạo Admin đầu tiên được mô tả trong [DATABASE.md](DATABASE.md).
+
+### Kết nối SMTP
+
+Khi phát triển, mở **Manage User Secrets** của dự án và thêm các khóa bên dưới vào tệp bí mật hiện có. Giữ nguyên chuỗi kết nối cơ sở dữ liệu. Thay giá trị ví dụ bằng thông tin của nhà cung cấp SMTP. Trên máy chủ, dùng kho bí mật hoặc biến môi trường trong cột cuối.
+
+| Khóa User Secrets | Giá trị ví dụ | Biến môi trường |
+|---|---|---|
+| `Smtp:Host` | `smtp.example.org` | `Smtp__Host` |
+| `Smtp:Port` | `587` cho STARTTLS hoặc `465` cho TLS ngay khi kết nối | `Smtp__Port` |
+| `Smtp:From` | `no-reply@example.org` đã được phép gửi | `Smtp__From` |
+| `Smtp:Username` | Tên đăng nhập SMTP | `Smtp__Username` |
+| `Smtp:Password` | Mật khẩu ứng dụng hoặc thông tin xác thực SMTP do nhà cung cấp cấp | `Smtp__Password` |
+| `AdminPortal:PublicUrl` | `https://robotics.example.org` cho website công khai | `AdminPortal__PublicUrl` |
+| `PasswordReset:LifetimeMinutes` | Mặc định 30 phút, cho phép 1–60 phút | `PasswordReset__LifetimeMinutes` |
+
+Không ghi mật khẩu SMTP vào mã nguồn, lịch sử lệnh hay tệp cấu hình có trong Git. Nếu dùng máy chuyển tiếp không yêu cầu xác thực, bỏ cả tên đăng nhập và mật khẩu. Chỉ môi trường Development với địa chỉ IP loopback và không dùng thông tin đăng nhập mới hỗ trợ máy nhận thư thử không có TLS.
+
+Khởi động lại ứng dụng sau khi cấu hình. Trong Development, URL mặc định là `http://localhost:5191` và chỉ dùng được khi mở thư trên máy chạy website. Ngoài Development phải đặt URL công khai HTTPS. Không cấu hình dịch vụ viết lại liên kết làm mất phần `#code=`. Trang đặt lại cần JavaScript để chuyển mã vào biểu mẫu POST. Mở thư hoặc bấm xem trước không làm mất hiệu lực của liên kết.
+
+Ứng dụng gửi thư trong hàng đợi bộ nhớ. Nếu khởi động lại trước khi gửi xong hoặc nhà cung cấp từ chối thư, người dùng có thể yêu cầu lại. Kiểm tra log `AccountMail` khi không nhận được email. Khi chạy nhiều máy chủ, dùng chung kho khóa ASP.NET Core Data Protection được bảo vệ và cùng tên ứng dụng. Mỗi lần đổi hoặc đặt lại mật khẩu sẽ tăng `PasswordVersion` trong cùng câu lệnh cập nhật, thu hồi cả các liên kết chưa dùng. Người dùng được gửi thông báo sau khi thay đổi thành công.
+
+### Kiểm thử phục hồi tài khoản
+
+Chạy [tests/password_recovery.py](tests/password_recovery.py) bằng Python 3.10 trở lên với hai đối số là thư mục đầu ra của `dotnet publish -c Release` và đường dẫn tệp JSON tạm ngoài Git. Dùng riêng cơ sở dữ liệu MySQL thử nghiệm tên `robolab_password_test` trên máy cục bộ. Bài thử tạo dữ liệu và dùng các cổng 5321, 5322, 10289. Hộp thư thử chỉ nhận trên loopback. Bài thử mất hơn một phút để kiểm tra hết hạn.
+
+Tệp JSON thử nghiệm cần có dạng sau, với tên đăng nhập và mật khẩu riêng cho môi trường thử.
+
+```json
+{
+  "ConnectionStrings": {
+    "MySqlDatabase": "Server=127.0.0.1;Port=33839;Database=robolab_password_test;User=mailtest;Password=REPLACE_WITH_RANDOM_TEST_SECRET"
+  },
+  "AdminAuth": {
+    "Username": "testadmin",
+    "Password": "REPLACE_WITH_ANOTHER_TEST_SECRET"
+  }
+}
+```
+
 ## Tạp chí RoboLab
 
 Mở **Tạp chí** từ trang quản trị bài viết để tạo số, chọn bài đã phê duyệt và sắp xếp mục lục. Người có quyền sửa bài viết có thể lưu và xem trước bản nháp. Người có thêm quyền xuất bản có thể công bố số tại `/tap-chi`.

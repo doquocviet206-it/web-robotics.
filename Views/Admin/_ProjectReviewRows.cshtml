@@ -1,4 +1,7 @@
 @model ProjectReviewList
+@{
+    string? PageUrl(int page) => Url.Action("ProjectReviews", new { q = Model.Query, category = Model.Category, page });
+}
 
 @if (Model.Rows.Count == 0)
 {
@@ -31,14 +34,5 @@ else
             }
         </tbody>
     </table>
-    @if (Model.Pages > 1)
-    {
-        <nav class="pagination" aria-label="Phân trang">
-            <span>Trang @Model.Page / @Model.Pages</span>
-            <div>
-                @if (Model.Page > 1) { <a class="button" asp-action="ProjectReviews" asp-route-page="@(Model.Page - 1)" asp-route-q="@Model.Query" asp-route-category="@Model.Category">← Trước</a> }
-                @if (Model.Page < Model.Pages) { <a class="button" asp-action="ProjectReviews" asp-route-page="@(Model.Page + 1)" asp-route-q="@Model.Query" asp-route-category="@Model.Category">Sau →</a> }
-            </div>
-        </nav>
-    }
+    <partial name="_Pagination" model="@(ValueTuple.Create(Model.Page, Model.Pages, PageUrl(Model.Page - 1), PageUrl(Model.Page + 1)))" />
 }

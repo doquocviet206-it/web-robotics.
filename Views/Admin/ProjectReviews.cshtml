@@ -8,13 +8,10 @@
         <div><a asp-action="Index" asp-route-tab="projects">← Quản lý dự án</a><h1>Dự án chờ duyệt</h1></div>
         <div class="admin-header-actions">
             <a class="button primary" asp-action="Index" asp-route-tab="projects" asp-route-edit="0">Thêm dự án</a>
-            <button type="button" data-lang-toggle class="header-pill-btn" title="Chuyển ngôn ngữ Việt / Anh" aria-label="Chuyển ngôn ngữ Việt / Anh"><span data-lang-label>VI</span></button>
+            <partial name="_Preferences" />
         </div>
     </header>
-    @if (TempData["Error"] is string error)
-    {
-        <p class="notice error" role="alert">@error</p>
-    }
+    <partial name="_FlashMessages" />
     <section class="admin-panel" aria-label="Danh sách bản nháp">
         <form class="review-filters" method="get" asp-action="ProjectReviews" role="search" aria-label="Tìm bản nháp">
             <label for="review-query">Tên dự án
@@ -33,6 +30,8 @@
                 <a class="button" asp-action="ProjectReviews">Xóa bộ lọc</a>
             }
         </form>
+        <p class="loading-status" role="status" data-review-loading hidden>Đang cập nhật danh sách…</p>
+        <p class="notice error" role="alert" data-review-error hidden>Không thể cập nhật danh sách. Hãy tải lại trang.</p>
         <div data-review-list data-review-updates="@Url.Action("ProjectReviewUpdates")">
             <partial name="_ProjectReviewRows" model="Model" />
         </div>

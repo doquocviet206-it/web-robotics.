@@ -9,24 +9,24 @@ using MySql.Data.MySqlClient;
 using Microsoft.EntityFrameworkCore;
 using web_robotics.Data;
 using web_robotics.Models;
-using System.Net.Mail;
+using web_robotics.Services;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Text.RegularExpressions;
 
 namespace web_robotics.Controllers;
 
 [Route("tai-khoan")]
-public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAccount> hasher, IConfiguration configuration) : Controller
+public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAccount> hasher, IConfiguration configuration,
+    AccountMail mail, PasswordResetLinks links) : Controller
 {
     internal static bool IsValidUserName(string? username) =>
         username is { Length: >= 3 and <= 80 } &&
         username.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
 
-    private static string? NormalizeContact(string? value)
+    private static string? NormalizePhone(string? value)
     {
         var raw = value?.Trim();
         if (raw is not { Length: > 0 and <= 254 }) return null;
-        if (MailAddress.TryCreate(raw, out var mail) && mail.Address == raw && mail.Host.Contains('.'))
-            return raw;
         var phone = Regex.Replace(raw, @"[ ()-]", "");
         if (Regex.IsMatch(phone, "^0[1-9][0-9]{8}$")) phone = "+84" + phone[1..];
         return Regex.IsMatch(phone, @"^\+[1-9][0-9]{7,14}$") ? phone : null;
@@ -94,13 +94,13 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
 
     [HttpPost("dang-nhap")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(string username, string password, string? returnUrl = null)
+    public async Task<IActionResult> Login([FromForm] string username, [FromForm] string password, string? returnUrl = null)
     {
         var normalizedUsername = AdminAccount.Normalize(username ?? "");
         var account = await db.Accounts.SingleOrDefaultAsync(
             candidate => candidate.NormalizedUsername == normalizedUsername, HttpContext.RequestAborted);
         var adminPortal = HttpContext.Connection.LocalPort == configuration.GetValue("AdminPortal:Port", 5192);
-        if (account is { Enabled: true, GoogleSubject: null } &&
+        if (account is { Enabled: true, GoogleSubject: null, PasswordHash.Length: > 0 } &&
             (!adminPortal || account.Role == AdminAccount.Administrator) && password is { Length: <= 128 })
         {
             var result = hasher.VerifyHashedPassword(account, account.PasswordHash, password);
@@ -154,31 +154,91 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
 
     [HttpPost("quen-mat-khau")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ForgotPassword(string? username, string? contact)
+    [EnableRateLimiting("password-recovery")]
+    public IActionResult ForgotPassword([FromForm] string? username, [FromForm] string? contact)
     {
         username = username?.Trim();
-        contact = NormalizeContact(contact);
-        if (!IsValidUserName(username) || contact == null)
+        var email = AccountMail.ValidEmail(contact);
+        if (username is not { Length: > 0 and <= 80 } || email == null)
         {
-            ViewBag.Error = "Hãy nhập tên đăng nhập và email hoặc số điện thoại hợp lệ.";
+            ViewBag.Error = "Hãy nhập tên đăng nhập và email hợp lệ.";
+            return View();
+        }
+        if (!mail.RequestLink(username, email))
+        {
+            ViewBag.Error = "Dịch vụ email tạm thời chưa khả dụng. Vui lòng thử lại sau.";
+            return View();
+        }
+        TempData["PasswordRequest"] = "Nếu thông tin khớp với tài khoản, bạn sẽ nhận được liên kết đặt lại mật khẩu qua email.";
+        return RedirectToAction(nameof(ForgotPassword));
+    }
+
+    [HttpGet("dat-lai-mat-khau")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult ResetPassword()
+    {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        return View();
+    }
+
+    // Opening a link only checks it. The update below must recheck it immediately before saving.
+    [HttpPost("kiem-tra-lien-ket")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("password-recovery")]
+    public async Task<IActionResult> CheckResetLink([FromForm] string? code)
+    {
+        var ticket = links.Read(code, out _);
+        var valid = ticket != null && await ResetAccount(ticket).AnyAsync(HttpContext.RequestAborted);
+        return Json(new { valid, otherAccount = valid && SignedInAsAnotherAccount(ticket!) });
+    }
+
+    private IQueryable<AdminAccount> ResetAccount(PasswordResetLinks.Ticket ticket) =>
+        db.Accounts.AsNoTracking().Where(a => a.Id == ticket.AccountId && a.PasswordVersion == ticket.Version &&
+            a.Enabled && a.GoogleSubject == null &&
+            db.Profiles.Any(p => p.AccountId == a.Id && p.ContactEmail == ticket.Email));
+
+    private bool SignedInAsAnotherAccount(PasswordResetLinks.Ticket ticket) =>
+        User.Identity?.IsAuthenticated == true &&
+        User.FindFirstValue(ClaimTypes.NameIdentifier) != ticket.AccountId.ToString();
+
+    [HttpPost("dat-lai-mat-khau")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("password-recovery")]
+    public async Task<IActionResult> ResetPassword([FromForm] string? code, [FromForm] string? newPassword,
+        [FromForm] string? confirmPassword)
+    {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        IActionResult InvalidLink()
+        {
+            ViewBag.InvalidLink = true;
             return View();
         }
 
-        var normalizedUsername = AdminAccount.Normalize(username!);
-        var cancellation = HttpContext.RequestAborted;
-        var eligible = db.Accounts.Where(a => a.NormalizedUsername == normalizedUsername && a.Role == AdminAccount.User &&
-            a.GoogleSubject == null && a.Enabled && !a.PasswordResetRequested);
-        var profile = await db.Profiles.AsNoTracking()
-            .SingleOrDefaultAsync(p => eligible.Any(a => a.Id == p.AccountId), cancellation);
-        if (profile != null && (string.Equals(NormalizeContact(profile.ContactEmail), contact, StringComparison.OrdinalIgnoreCase)
-            || NormalizeContact(profile.Phone) == contact))
+        var ticket = links.Read(code, out var expiry);
+        if (ticket == null) return InvalidLink();
+        if (SignedInAsAnotherAccount(ticket))
         {
-            await eligible.Where(a => a.Id == profile.AccountId &&
-                    db.Profiles.Any(p => p.AccountId == a.Id && p.ContactEmail == profile.ContactEmail && p.Phone == profile.Phone))
-                .ExecuteUpdateAsync(s => s.SetProperty(a => a.PasswordResetRequested, true), cancellation);
+            ViewBag.OtherAccount = true;
+            return View();
         }
-        TempData["PasswordRequest"] = "Nếu thông tin khớp với tài khoản, yêu cầu đã được chuyển đến quản trị viên để xác minh.";
-        return RedirectToAction(nameof(ForgotPassword));
+
+        var ct = HttpContext.RequestAborted;
+        var account = await ResetAccount(ticket).SingleOrDefaultAsync(ct);
+        if (account == null) return InvalidLink();
+
+        if (newPassword is not { Length: >= 6 and <= 128 } || newPassword != confirmPassword)
+        {
+            ViewBag.Error = "Mật khẩu phải có 6–128 ký tự và khớp với ô xác nhận.";
+            ViewBag.Code = code;
+            return View();
+        }
+        if (!await ReplacePasswordAsync(account, newPassword, expiry, ct)) return InvalidLink();
+        if (User.Identity?.IsAuthenticated == true)
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        TempData["Success"] = "Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.";
+        return RedirectToAction(nameof(Login));
     }
 
     [HttpGet("dang-ky")]
@@ -193,7 +253,8 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
 
     [HttpPost("dang-ky")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(string? username, string? contact, string? password, string? confirmPassword, string? returnUrl)
+    public async Task<IActionResult> Register([FromForm] string? username, [FromForm] string? contact,
+        [FromForm] string? password, [FromForm] string? confirmPassword, string? returnUrl)
     {
         if (User.Identity?.IsAuthenticated == true)
             return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : Redirect(PublicHome);
@@ -213,10 +274,10 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
             return View();
         }
 
-        contact = NormalizeContact(contact);
+        contact = AccountMail.ValidEmail(contact);
         if (contact == null)
         {
-            ViewBag.Error = "Hãy nhập email hoặc số điện thoại hợp lệ.";
+            ViewBag.Error = "Hãy nhập email hợp lệ.";
             return View();
         }
         var account = new AdminAccount
@@ -235,8 +296,7 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
             db.Profiles.Add(new UserProfile
             {
                 AccountId = account.Id,
-                ContactEmail = contact.Contains('@') ? contact : null,
-                Phone = contact.Contains('@') ? null : contact
+                ContactEmail = contact
             });
             await db.SaveChangesAsync(HttpContext.RequestAborted);
             await transaction.CommitAsync(HttpContext.RequestAborted);
@@ -316,7 +376,7 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(4 * 1024 * 1024)]
     public async Task<IActionResult> EditProfile([Bind("DisplayName,ContactEmail,Phone,JobTitle,Organization,Biography")] UserProfile input,
-        IFormFile? avatarFile, string? currentPassword, bool removeAvatar)
+        IFormFile? avatarFile, [FromForm] string? currentPassword, bool removeAvatar, [FromForm] string? jobTitleOther)
     {
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return Forbid();
         var ct = HttpContext.RequestAborted;
@@ -324,11 +384,14 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
         var profile = await db.Profiles.FindAsync(id);
         input.Avatar = profile?.Avatar;
         input.AvatarType = profile?.AvatarType;
+        if (!ContentChoices.TryChoice(input.JobTitle, jobTitleOther, 100, false, out var jobTitle))
+            ModelState.AddModelError(nameof(input.JobTitle), "Chọn chức vụ hoặc nhập chức vụ khác tối đa 100 ký tự.");
+        input.JobTitle = jobTitle;
         var email = input.ContactEmail?.Trim();
         var phone = input.Phone?.Trim();
-        if (phone != null && NormalizeContact(phone) is null)
+        if (phone != null && NormalizePhone(phone) is null)
             ModelState.AddModelError(nameof(input.Phone), "Nhập số điện thoại Việt Nam hoặc số có mã quốc gia.");
-        if (email != null && NormalizeContact(email) != email)
+        if ((email != null || profile?.ContactEmail != null) && AccountMail.ValidEmail(email) == null)
             ModelState.AddModelError(nameof(input.ContactEmail), "Địa chỉ email chưa hợp lệ.");
         if (account.GoogleSubject == null)
         {
@@ -363,16 +426,19 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
         {
             if (profile == null) { profile = new UserProfile { AccountId = id }; db.Profiles.Add(profile); }
             profile.DisplayName = input.DisplayName?.Trim();
+            var changedEmail = account.GoogleSubject == null && email != profile.ContactEmail;
+            if (changedEmail) account.PasswordVersion++;
             profile.ContactEmail = email;
             profile.Phone = phone;
             profile.Organization = input.Organization?.Trim();
             profile.Biography = input.Biography?.Trim();
             profile.Avatar = input.Avatar;
             profile.AvatarType = input.AvatarType;
-            account.JobTitle = input.JobTitle?.Trim() ?? "";
+            account.JobTitle = jobTitle;
             try
             {
                 await db.SaveChangesAsync(ct);
+                if (changedEmail) await RefreshSessionAsync(account);
                 TempData["Success"] = "Đã lưu thông tin hồ sơ.";
                 return RedirectToAction(nameof(EditProfile));
             }
@@ -416,8 +482,9 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
     [Authorize(Roles = AdminAccount.ContentRoles)]
     [HttpPost("doi-mat-khau")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ChangePassword(string? currentPassword, string? newPassword, string? confirmPassword)
+    public async Task<IActionResult> ChangePassword([FromForm] string? currentPassword, [FromForm] string? newPassword, [FromForm] string? confirmPassword)
     {
+        if (User.HasClaim(AdminAccess.LoginProviderClaim, "google")) return Forbid();
         if (string.IsNullOrEmpty(currentPassword) || newPassword is not { Length: >= 6 and <= 128 })
         {
             ViewBag.Error = "Mật khẩu mới phải dài từ 6 đến 128 ký tự.";
@@ -449,13 +516,34 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
             return View();
         }
 
-        var hash = hasher.HashPassword(account, newPassword);
-        var updated = await db.Accounts.Where(a => a.Id == account.Id && a.Enabled && a.PasswordHash == account.PasswordHash)
-            .ExecuteUpdateAsync(s => s.SetProperty(a => a.PasswordHash, hash)
-                .SetProperty(a => a.PasswordResetRequested, false), cancellation);
-        if (updated == 0)
+        if (!await ReplacePasswordAsync(account, newPassword, null, cancellation))
             return RedirectToAction(nameof(Login));
+        await RefreshSessionAsync(account);
         ViewBag.Success = "Đã đổi mật khẩu thành công.";
         return View();
+    }
+
+    private async Task<bool> ReplacePasswordAsync(AdminAccount account, string password, DateTimeOffset? expiry, CancellationToken ct)
+    {
+        var hash = hasher.HashPassword(account, password);
+        if (expiry <= DateTimeOffset.UtcNow) return false;
+
+        // Optimistic concurrency makes both recovery and self-service changes single-use.
+        var updated = await db.Accounts.Where(a => a.Id == account.Id && a.Enabled &&
+                a.GoogleSubject == null && a.PasswordVersion == account.PasswordVersion)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.PasswordHash, hash)
+                .SetProperty(a => a.PasswordVersion, a => a.PasswordVersion + 1), ct);
+        if (updated != 1) return false;
+
+        account.PasswordVersion++;
+        mail.NotifyPasswordChange(account.Id);
+        return true;
+    }
+
+    private async Task RefreshSessionAsync(AdminAccount account)
+    {
+        var session = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+            AdminAccess.CreatePrincipal(account), session.Properties);
     }
 }

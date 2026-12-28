@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using web_robotics.Data;
@@ -13,6 +12,12 @@ public class RoboticsDataService(RoboticsDbContext db)
     private static readonly Dictionary<int, string> ExamplePublications = Snapshots(RoboticsMockData.GetPublications(), x => x.Id);
     private static readonly Dictionary<int, string> ExampleDocuments = Snapshots(RoboticsMockData.GetLabDocs(), x => x.Id);
 
+    public List<string> GetContentDomains() => ContentChoices.DomainOptions(GetStoredContentDomains());
+
+    public IEnumerable<string> GetStoredContentDomains() =>
+        db.Projects.Select(item => item.Category).Distinct().AsEnumerable()
+            .Concat(db.Articles.Select(item => item.Category).Distinct().AsEnumerable());
+
     public List<ProjectItem> GetProjects() => db.Projects.AsNoTracking().OrderBy(x => x.Id).AsEnumerable()
         .Where(x => !IsExample(x)).ToList();
 
@@ -20,7 +25,7 @@ public class RoboticsDataService(RoboticsDbContext db)
         .AsEnumerable().Where(x => !MatchesExample(ExamplePublications, x.Id, x)).ToList();
 
     public List<KnowledgeArticle> GetKnowledgeArticles() => db.Articles.AsNoTracking().AsEnumerable()
-        .OrderByDescending(ArticleDate).ThenByDescending(x => x.Id).ToList();
+        .OrderByDescending(TimeFilter.ArticleDate).ThenByDescending(x => x.Id).ToList();
 
     public List<LabDocGuide> GetLabDocs() => db.Documents.AsNoTracking().OrderBy(x => x.Id).AsEnumerable()
         .Where(x => !MatchesExample(ExampleDocuments, x.Id, x)).ToList();
@@ -42,10 +47,6 @@ public class RoboticsDataService(RoboticsDbContext db)
             LatestArticles = GetKnowledgeArticles().Take(3).ToList()
         };
     }
-
-    private static DateOnly? ArticleDate(KnowledgeArticle article) =>
-        DateOnly.TryParseExact(article.PublishedDate, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-            ? date : null;
 
     // Keep records edited in the CMS visible, even if they started as example content.
     private static Dictionary<int, string> Snapshots<T>(IEnumerable<T> items, Func<T, int> id) =>

@@ -1,0 +1,80 @@
+@model HistoryPage
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Lịch sử thay đổi";
+    string? Link(int page, long? detail = null) => Url.Action("History", new {
+        page, detail, q = Model.Q, kind = Model.Kind, operation = Model.Operation
+    });
+}
+<main class="admin-main history">
+    <header class="admin-header">
+        <div>
+            <a asp-action="Index">← Quản trị nội dung</a>
+            <h1>Lịch sử thay đổi</h1>
+        </div>
+        <partial name="_Preferences" />
+    </header>
+    <form class="filter-panel" method="get" role="search">
+        <label>Tìm kiếm
+            <input type="search" name="q" value="@Model.Q" placeholder="Người sửa, tên hoặc mã" />
+        </label>
+        <label>Loại nội dung
+            <select name="kind">
+                <option value="">Tất cả nội dung</option>
+                @foreach (var kind in Model.Kinds)
+                {
+                    <option value="@kind" selected="@(Model.Kind == kind)">@kind</option>
+                }
+            </select>
+        </label>
+        <label>Thao tác
+            <select name="operation">
+                <option value="">Tất cả thao tác</option>
+                @foreach (var op in Model.Operations)
+                {
+                    <option value="@op" selected="@(Model.Operation == op)">@op</option>
+                }
+            </select>
+        </label>
+        <button class="button primary" type="submit">Lọc</button>
+        <a class="button quiet" asp-action="History">Xóa bộ lọc</a>
+    </form>
+    <p>@Model.Total thay đổi · Mới nhất trước · Giờ Việt Nam (UTC+7)</p>
+    @if (Model.Total == 0)
+    {
+        <p class="empty-state" role="status">Không có thay đổi nào để hiển thị.</p>
+    }
+    @foreach (var row in Model.Rows)
+    {
+        var open = row.Id == Model.Selected?.Id;
+        <article class="admin-panel" id="row-@row.Id">
+            <a class="event" href="@(Link(Model.Page, open ? null : row.Id))#row-@row.Id" aria-expanded="@(open ? "true" : "false")">
+                <time>@row.CreatedUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</time>
+                <strong data-op="@row.Operation">@row.Operation</strong>
+                <span><small>@row.Kind</small><b translate="no">@row.Target</b></span>
+                <span><small>Người thực hiện</small><span translate="no">@row.Actor</span></span>
+                <span>@(open ? "Thu gọn ↑" : "Chi tiết ↓")</span>
+            </a>
+            @if (open)
+            {
+                var fields = Model.Fields().OrderByDescending(x => x.Changed).ToList();
+                @foreach (var field in fields)
+                {
+                    <section class="compare">
+                        <b>@field.Label</b>
+                        @if (field.Changed)
+                        {
+                            <div><small>Trước</small><span translate="no">@field.Before</span></div>
+                            <div><small>Sau</small><span translate="no">@field.After</span></div>
+                        }
+                        else
+                        {
+                            <details><summary>Không đổi</summary><div translate="no">@field.Before</div></details>
+                        }
+                    </section>
+                }
+            }
+        </article>
+    }
+    <partial name="_Pagination" model="@(ValueTuple.Create(Model.Page, Model.Pages, Link(Model.Page - 1), Link(Model.Page + 1)))" />
+</main>

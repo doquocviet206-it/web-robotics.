@@ -1,7 +1,9 @@
 (() => {
-    const form = document.getElementById('knowledge-search');
-    const results = document.getElementById('knowledge-search-results');
-    const error = document.getElementById('knowledge-search-error');
+    const form = document.querySelector('[data-catalog-search]');
+    if (!form) return;
+    const results = document.getElementById(form.dataset.searchResults);
+    const error = document.querySelector('[data-search-error]');
+    const loading = document.querySelector('[data-search-loading]');
     let timer;
     let activeRequest;
 
@@ -13,11 +15,12 @@
 
         const request = new AbortController();
         activeRequest = request;
+        loading.hidden = false;
         results.setAttribute('aria-busy', 'true');
 
         try {
             const response = await fetch(resultsUrl, { signal: request.signal });
-            if (!response.ok) throw new Error('Search request failed');
+            if (!response.ok || response.redirected) throw new Error('Search request failed');
             const html = await response.text();
             if (request.signal.aborted) return;
 
@@ -28,6 +31,7 @@
         } finally {
             if (activeRequest === request) {
                 activeRequest = undefined;
+                loading.hidden = true;
                 results.removeAttribute('aria-busy');
             }
         }
@@ -35,17 +39,23 @@
 
     function scheduleRefresh(delay) {
         clearTimeout(timer);
-        activeRequest?.abort();
+        const previousRequest = activeRequest;
+        activeRequest = undefined;
+        previousRequest?.abort();
+        loading.hidden = false;
+        results.setAttribute('aria-busy', 'true');
         error.hidden = true;
         if (delay) timer = setTimeout(refresh, delay);
         else refresh();
     }
 
     form.elements.search.addEventListener('input', event => {
-        if (!event.isComposing) scheduleRefresh(250);
+        if (!event.isComposing) scheduleRefresh(300);
     });
-    form.elements.search.addEventListener('compositionend', () => scheduleRefresh(250));
-    form.elements.level.addEventListener('change', () => scheduleRefresh(0));
+    form.elements.search.addEventListener('compositionend', () => scheduleRefresh(300));
+    form.addEventListener('change', event => {
+        if (event.target.matches('select, input[type="date"]')) scheduleRefresh(0);
+    });
     form.addEventListener('submit', event => {
         event.preventDefault();
         scheduleRefresh(0);

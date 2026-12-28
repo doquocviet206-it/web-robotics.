@@ -3,6 +3,8 @@
     const url = new URL(window.location.href);
     url.searchParams.set('fragment', 'true');
 
+    const loading = document.querySelector('[data-review-loading]');
+    const error = document.querySelector('[data-review-error]');
     let lastHtml;
     let refreshing = false;
     let pending = false;
@@ -12,11 +14,17 @@
         if (refreshing) return;
 
         refreshing = true;
+        list.setAttribute('aria-busy', 'true');
+        const timer = setTimeout(() => { loading.hidden = false; }, 350);
         try {
             while (pending) {
                 pending = false;
                 const response = await fetch(url, { redirect: 'manual' });
-                if (!response.ok) continue;
+                if (!response.ok) {
+                    error.hidden = false;
+                    continue;
+                }
+                error.hidden = true;
 
                 const html = await response.text();
                 if (html === lastHtml) continue;
@@ -31,8 +39,11 @@
                 }
             }
         } catch {
-            // The next stream event retries a failed request.
+            error.hidden = false;
         } finally {
+            clearTimeout(timer);
+            loading.hidden = true;
+            list.removeAttribute('aria-busy');
             refreshing = false;
         }
     }

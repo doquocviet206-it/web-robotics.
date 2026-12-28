@@ -1,0 +1,36 @@
+/* Prototype only — colors resolve from RoboLab's current light/dark palettes. */
+:root{--ui-accent:var(--cyan-accent,var(--accent));--ui-border:var(--border-color,var(--line));--ui-panel:var(--bg-card,var(--surface));--ui-radius:16px;--ui-control:10px;--ui-gap:16px;--ui-motion:160ms ease;--ui-shadow:0 6px 18px #07162512}
+body{font:400 16px/1.6 Inter,"Segoe UI",sans-serif}
+main h1:not(.robot-stage *){font-size:clamp(1.65rem,3vw,2.25rem);line-height:1.22;letter-spacing:-.025em;font-weight:750;text-wrap:balance}
+main>.container.py-5{padding-block:clamp(24px,4vw,48px)!important}
+main>.container>div.border-bottom:has(h1){gap:16px;padding-bottom:20px!important;align-items:start!important}
+main>.container>div:has(h1)>div>.badge:first-child{padding:0!important;border:0!important;background:transparent!important;color:var(--ui-accent)!important;font:600 12px/1.5 "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase}
+main :is(.card,.admin-panel,.alert,.notice),.history article{border:1px solid var(--ui-border)!important;border-radius:var(--ui-radius)!important;box-shadow:var(--ui-shadow)!important}
+main :is(.card,.admin-panel):has(>form.row){padding:var(--ui-gap)!important;background:var(--ui-panel)}
+main :is(.btn,.button,.form-select,.form-control,.input-group-text),[data-admin] main :is(input,select,textarea){min-height:44px;border-radius:var(--ui-control);font-size:1rem}
+main .input-group>:first-child{border-radius:10px 0 0 10px}
+main .input-group>:last-child{border-radius:0 10px 10px 0}
+main :is(.btn,.button){display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:650;line-height:1.35;transition:background-color var(--ui-motion),border-color var(--ui-motion)}
+main :is(.btn-info,.btn-primary,.btn-cyan,.button.primary){background:var(--ui-accent)!important;color:var(--accent-ink,#fff)!important;border-color:transparent!important;border-radius:30px!important}
+[data-admin-theme=dark] main .button.primary{color:var(--lab-on-cyan)!important}
+main :is(.btn,.button):hover{filter:brightness(1.08)}
+main .card-hover-effect{transition:transform var(--ui-motion),border-color var(--ui-motion)}
+main .card-hover-effect:hover{transform:translateY(-3px);border-color:var(--ui-accent)!important}
+main .card-img-top{width:100%;height:auto!important;aspect-ratio:16/9;object-fit:cover}
+main .card-body h5{font-size:1.22rem;line-height:1.38}
+main :is(.card-body,.alert){padding:clamp(16px,2vw,24px)!important}
+main .alert{border-inline-start:4px solid var(--ui-accent)!important}
+main .auth-panel{padding:clamp(20px,4vw,36px);border-top:3px solid var(--ui-accent)!important}
+main .auth-brand{color:var(--ui-accent)}
+main .admin-header{gap:var(--ui-gap);flex-wrap:wrap}
+main :is(td,th){padding:14px 16px}
+main th{font-weight:650;letter-spacing:.01em}
+main tbody tr:hover{background:var(--button-hover)}
+:focus-visible{outline:3px solid var(--ui-accent)!important;outline-offset:3px}
+@media(max-width:767px){main .card form.row>div{width:100%}main>.container>div:has(h1) .btn{width:100%}main .admin-header{align-items:stretch;flex-direction:column}main .admin-panel{overflow:auto}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+main .btn-outline-success{border-color:var(--ui-accent);color:var(--ui-accent);background:transparent}
+main .btn-outline-success:hover{color:var(--accent-ink);background:var(--ui-accent)}
+main .admin-table{border:1px solid var(--ui-border);border-radius:16px;overflow:hidden;border-spacing:0;border-collapse:separate}
+main .admin-table th{color:var(--ui-accent)}

@@ -2,37 +2,19 @@
     Layout = null;
 }
 <!doctype html>
-<html lang="vi" data-admin>
+<html lang="vi" data-admin data-admin-theme="dark">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@ViewData["Title"] · Quản trị RoboLab</title>
+    <title>@ViewData["Title"] · @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" ? "RoboLab" : "Quản trị RoboLab")</title>
     <link rel="icon" href="~/images/robolab-favicon.png" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/palette.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/liquid-controls.css" asp-append-version="true" />
-    <script>
-        try {
-            if (localStorage.getItem('robolab-theme') === 'dark') {
-                document.documentElement.dataset.adminTheme = 'dark';
-            }
-        } catch { }
-    </script>
-    <script src="~/js/i18n.js" asp-append-version="true" defer></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            document.querySelector('#admin-theme-toggle')?.addEventListener('click', () => {
-                const root = document.documentElement;
-                const next = root.dataset.adminTheme === 'dark' ? 'light' : 'dark';
-                root.dataset.adminTheme = next;
-                try { localStorage.setItem('robolab-theme', next); } catch { }
-            });
-        });
-    </script>
+    <partial name="_ThemeAssets" />
     @await RenderSectionAsync("Scripts", required: false)
 </head>
 <body tabindex="-1">
     @RenderBody()
+    <partial name="_ConfirmDialog" />
     <partial name="_BackToTop" />
 </body>
 </html>

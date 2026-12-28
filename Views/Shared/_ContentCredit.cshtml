@@ -1,0 +1,6 @@
+@model ContentCredit
+<div class="content-credit">
+    <strong data-preview-field="@Model.LiveAuthorField" hidden="@string.IsNullOrWhiteSpace(Model.Author)">@Model.Author</strong>
+    <span data-preview-field="@(Model.LiveAuthorField == null ? null : "AuthorJobTitle")" hidden="@string.IsNullOrWhiteSpace(Model.JobTitle)">@Model.JobTitle</span>
+    <span data-preview-field="@(Model.LiveAuthorField == null ? null : "AuthorOrganization")" hidden="@string.IsNullOrWhiteSpace(Model.Organization)">@Model.Organization</span>
+</div>

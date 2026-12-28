@@ -1,0 +1,32 @@
+@model List<string>
+@{
+    var keys = Model.Select(ContentChoices.SearchKey).ToHashSet();
+    var options = ContentChoices.Features.Concat(Model).DistinctBy(ContentChoices.SearchKey).ToList();
+}
+<fieldset class="feature-picker" data-feature-picker>
+    <legend>Tính năng cần thực hiện</legend>
+    <details>
+        <summary class="button">Chọn tính năng</summary>
+        <div class="feature-options">
+            <label for="feature-search" data-feature-search-label hidden>Tìm tính năng</label>
+            <input id="feature-search" type="search" data-feature-search hidden />
+            <div class="feature-option-list">
+                @for (var index = 0; index < options.Count; index++)
+                {
+                    var option = options[index];
+                    <label data-feature-option><input type="checkbox" name="selectedFeatures" value="@option"
+                           checked="@keys.Contains(ContentChoices.SearchKey(option))" /> <span>@option</span></label>
+                }
+            </div>
+            <p data-feature-empty role="status" hidden>Không có tính năng phù hợp.</p>
+            <div>
+                <label for="feature-other">Khác</label>
+                <textarea id="feature-other" name="featureOther" rows="2" placeholder="Nhập tính năng khác, mỗi dòng một tên"></textarea>
+                <button type="button" class="button" data-add-feature hidden>Thêm tính năng</button>
+                <p role="status" data-feature-message hidden></p>
+            </div>
+        </div>
+    </details>
+    <p data-feature-status role="status" hidden>Đã chọn <span data-feature-count>0</span> tính năng</p>
+    <ul class="feature-tags" data-feature-tags aria-label="Tính năng đã chọn" hidden></ul>
+</fieldset>

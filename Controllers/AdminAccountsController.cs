@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
+using web_robotics.Services;
+using web_robotics.Models;
 using Microsoft.AspNetCore.Mvc;
 using MySql.Data.MySqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -10,29 +11,44 @@ namespace web_robotics.Controllers;
 
 [Authorize(Roles = AdminAccount.Administrator)]
 [Route("quan-tri-noi-bo/tai-khoan")]
-public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordHasher<AdminAccount> hasher) : Controller
+public sealed class AdminAccountsController(AdminAccountDbContext db, AccountMail mail) : Controller
 {
     private IQueryable<AdminAccount> StaffAccounts => db.Accounts.Where(a =>
         a.Role == AdminAccount.Administrator || a.Role == AdminAccount.Editor);
 
-    [HttpGet("")]
-    public async Task<IActionResult> Index() =>
-        View(await StaffAccounts.AsNoTracking().OrderBy(x => x.Username)
-            .Select(x => new AccountRow(x.Id, x.Username, x.Role, x.JobTitle, x.Enabled, x.ContentPermissions, x.ManagingAdminId))
-            .ToListAsync(HttpContext.RequestAborted));
+    [HttpGet("moi-nhan-su")]
+    public IActionResult Invite() => View();
+
+    [HttpGet("tra-cuu")]
+    public async Task<IActionResult> Lookup(string? username)
+    {
+        username = username?.Trim();
+        ViewBag.Query = username;
+        if (username is not { Length: > 0 and <= 80 }) return View();
+        var normalized = AdminAccount.Normalize(username);
+        var account = await db.Accounts.AsNoTracking().Where(a => a.NormalizedUsername == normalized ||
+                (a.GoogleSubject != null && a.Username == username))
+            .OrderBy(a => a.Id)
+            .Select(a => new AccountRow(a.Id, a.Username, a.Role, a.JobTitle, a.Enabled,
+                a.ContentPermissions, a.ManagingAdminId, a.GoogleSubject != null))
+            .FirstOrDefaultAsync(HttpContext.RequestAborted);
+        return View(account);
+    }
 
     [HttpPost("them")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(string? username, string? password, string? role, string? jobTitle, [Bind(Prefix = "access")] Dictionary<string, ContentAccess>? access)
+    public async Task<IActionResult> Create(string? username, string? email, string? role, string? jobTitle, string? jobTitleOther, [Bind(Prefix = "access")] Dictionary<string, ContentAccess>? access)
     {
         username = username?.Trim();
-        jobTitle = (jobTitle ?? "").Trim();
-        if (jobTitle.Length > 100) jobTitle = jobTitle[..100];
-        if (username is not { Length: > 0 and <= 80 } || password is not { Length: >= 6 and <= 128 } || !ValidRole(role))
-            return Back("Hãy nhập tên đăng nhập tối đa 80 ký tự, mật khẩu 6–128 ký tự và chọn vai trò.");
-
+        if (!ContentChoices.TryChoice(jobTitle, jobTitleOther, 100, false, out var resolvedJobTitle))
+            return InvitationResult("Chọn chức vụ hoặc nhập chức vụ khác tối đa 100 ký tự.");
+        email = AccountMail.ValidEmail(email);
+        if (username is not { Length: > 0 and <= 80 } || username.Any(char.IsControl) || email == null || !ValidRole(role))
+            return InvitationResult("Hãy nhập tên đăng nhập, email hợp lệ và chọn vai trò.");
+        if (!mail.Configured)
+            return InvitationResult("Chưa cấu hình dịch vụ email để gửi lời mời.");
         if (!ModelState.IsValid || !TryGetPermissions(role, access, out var permissions))
-            return Back("Hãy chọn mức quyền hợp lệ cho từng nhóm nội dung.");
+            return InvitationResult("Hãy chọn mức quyền hợp lệ cho từng nhóm nội dung.");
 
         var account = new AdminAccount
         {
@@ -40,44 +56,39 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
             Username = username,
             NormalizedUsername = AdminAccount.Normalize(username),
             Role = role!,
-            JobTitle = jobTitle,
+            JobTitle = resolvedJobTitle,
             ContentPermissions = AdminAccess.ForRole(role!, permissions)
         };
         var cancellation = HttpContext.RequestAborted;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
         if (await db.Accounts.AnyAsync(x => x.NormalizedUsername == account.NormalizedUsername, cancellation))
-            return Back("Tên đăng nhập đã được sử dụng.");
+            return InvitationResult("Tên đăng nhập đã được sử dụng.");
 
-        account.PasswordHash = hasher.HashPassword(account, password);
+        // No usable password until the recipient accepts the invitation.
         db.Accounts.Add(account);
         await db.SaveChangesAsync(cancellation);
+        db.Profiles.Add(new UserProfile { AccountId = account.Id, ContactEmail = email });
+        await db.SaveChangesAsync(cancellation);
         await transaction.CommitAsync(cancellation);
-        return Back("Đã tạo tài khoản.", success: true);
+        return mail.RequestLink(account.Username, email, invite: true)
+            ? InvitationResult("Đã tạo tài khoản và xếp lịch gửi lời mời qua email.", success: true)
+            : InvitationResult("Đã tạo tài khoản nhưng chưa gửi được thư. Người nhận có thể dùng Quên mật khẩu.");
     }
 
     private IQueryable<AdminAccount> UserAccounts => db.Accounts.Where(a => a.Role == AdminAccount.User);
-
-    [HttpGet("/quan-ly-nguoi-dung")]
-    public async Task<IActionResult> Users() =>
-        View(await UserAccounts.AsNoTracking().OrderByDescending(a => a.PasswordResetRequested).ThenBy(a => a.Username)
-            .Select(a => new UserRow(a.Id, a.Username, a.Enabled, a.PasswordResetRequested, a.GoogleSubject != null))
-            .ToListAsync(HttpContext.RequestAborted));
 
     [HttpGet("/quan-ly-nguoi-dung/{id:int}/chinh-sua")]
     public async Task<IActionResult> EditUser(int id)
     {
         var cancellation = HttpContext.RequestAborted;
-        var account = await UserAccounts.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, cancellation);
-        if (account is not { GoogleSubject: null })
-            return NotFound();
-
-        ViewBag.Profile = await db.Profiles.AsNoTracking().SingleOrDefaultAsync(p => p.AccountId == id, cancellation);
-        return View(new UserRow(account.Id, account.Username, account.Enabled, account.PasswordResetRequested, false));
+        var account = await UserAccounts.AsNoTracking().Where(a => a.Id == id && a.GoogleSubject == null)
+            .Select(a => new UserRow(a.Id, a.Username, a.Enabled, false)).SingleOrDefaultAsync(cancellation);
+        return account == null ? NotFound() : View(account);
     }
 
     [HttpPost("/quan-ly-nguoi-dung/{id:int}/chinh-sua")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EditUser(int id, string? username, string? role, string? newPassword, string? confirmPassword, bool verifiedOwner)
+    public async Task<IActionResult> EditUser(int id, string? username, string? role)
     {
         IActionResult Invalid(string message)
         {
@@ -90,58 +101,49 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
             !AccountController.IsValidUserName(username))
             return Invalid("Tên đăng nhập phải có 3–80 ký tự và chỉ gồm chữ cái không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.");
 
-        if (newPassword != null || confirmPassword != null)
-        {
-            if (newPassword is not { Length: >= 6 and <= 128 } || newPassword != confirmPassword)
-                return Invalid("Mật khẩu mới phải có 6–128 ký tự và khớp với ô xác nhận.");
-            if (!verifiedOwner)
-                return Invalid("Hãy xác minh chủ tài khoản trước khi cấp lại mật khẩu.");
-        }
-
         var cancellation = HttpContext.RequestAborted;
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
-        var account = await UserAccounts.SingleOrDefaultAsync(a => a.Id == id, cancellation);
-        if (account is not { GoogleSubject: null })
-            return NotFound();
-        if (role == AdminAccount.Administrator && (!account.Enabled || account.PasswordResetRequested || newPassword != null))
-            return Invalid("Để cấp quyền Admin, tài khoản phải hoạt động và đã xử lý xong yêu cầu cấp lại mật khẩu. Hãy đổi mật khẩu và cấp quyền trong hai lần lưu riêng.");
-
-        account.Username = username!;
-        account.NormalizedUsername = AdminAccount.Normalize(username!);
-        if (role == AdminAccount.Administrator)
-        {
-            account.Role = AdminAccount.Administrator;
-            account.ManagingAdminId = CurrentAdminId;
-            account.ContentPermissions = AdminAccess.All;
-        }
-        if (newPassword != null)
-        {
-            account.PasswordHash = hasher.HashPassword(account, newPassword);
-            account.PasswordVersion++;
-            account.PasswordResetRequested = false;
-        }
-
+        var target = UserAccounts.Where(a => a.Id == id && a.GoogleSubject == null);
+        var normalized = AdminAccount.Normalize(username!);
         try
         {
-            await db.SaveChangesAsync(cancellation);
-            await transaction.CommitAsync(cancellation);
+            // Restrict the SQL update to the management fields. No credentials or contact information.
+            int changed;
+            if (role == AdminAccount.Administrator)
+            {
+                var manager = CurrentAdminId;
+                changed = await target.Where(a => a.Enabled).ExecuteUpdateAsync(s => s
+                    .SetProperty(a => a.Username, username!)
+                    .SetProperty(a => a.NormalizedUsername, normalized)
+                    .SetProperty(a => a.Role, AdminAccount.Administrator)
+                    .SetProperty(a => a.ManagingAdminId, manager)
+                    .SetProperty(a => a.ContentPermissions, AdminAccess.All)
+                    .SetProperty(a => a.PasswordVersion, a => a.PasswordVersion + 1), cancellation);
+            }
+            else
+            {
+                changed = await target.ExecuteUpdateAsync(s => s
+                    .SetProperty(a => a.Username, username!)
+                    .SetProperty(a => a.NormalizedUsername, normalized), cancellation);
+            }
+            if (changed == 0) return Invalid("Không tìm thấy tài khoản phù hợp để cập nhật.");
         }
-        catch (DbUpdateException exception) when (exception.InnerException is MySqlException { Number: 1062 })
+        catch (MySqlException exception) when (exception.Number == 1062)
         {
             return Invalid("Tên đăng nhập đã được sử dụng.");
         }
 
         return UserResult(1, role == AdminAccount.Administrator
-            ? "Đã cấp quyền Admin. Tài khoản đã được chuyển sang danh sách nhân sự."
-            : newPassword != null ? "Đã cấp mật khẩu mới và thu hồi các phiên đăng nhập cũ." : "Đã cập nhật tài khoản.");
+            ? "Đã cấp quyền Admin cho tài khoản."
+            : "Đã cập nhật tài khoản.");
     }
 
     [HttpPost("/quan-ly-nguoi-dung/trang-thai")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetUserStatus(int id, bool enabled)
     {
-        var changed = await UserAccounts.Where(a => a.Id == id)
-            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Enabled, enabled), HttpContext.RequestAborted);
+        var changed = await UserAccounts.Where(a => a.Id == id && a.Enabled != enabled)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Enabled, enabled)
+                .SetProperty(a => a.PasswordVersion, a => a.PasswordVersion + 1), HttpContext.RequestAborted);
         return UserResult(changed, enabled ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.");
     }
 
@@ -156,20 +158,20 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
     private IActionResult UserResult(int affected, string message)
     {
         TempData[affected == 1 ? "Success" : "Error"] = affected == 1 ? message : "Không tìm thấy tài khoản người dùng.";
-        return RedirectToAction(nameof(Users));
+        return RedirectToAction(nameof(Lookup));
     }
 
     [HttpPost("cap-nhat")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Update(int id, string? role, string? jobTitle, bool enabled, [Bind(Prefix = "access")] Dictionary<string, ContentAccess>? access)
+    public async Task<IActionResult> Update(int id, string? role, string? jobTitle, string? jobTitleOther, bool enabled, [Bind(Prefix = "access")] Dictionary<string, ContentAccess>? access)
     {
         if (!ModelState.IsValid || !ValidRole(role) || !TryGetPermissions(role, access, out var permissions))
             return Back("Vai trò hoặc trạng thái không hợp lệ.");
         if (User.FindFirstValue(ClaimTypes.NameIdentifier) == id.ToString())
             return Back("Hãy dùng một tài khoản Admin khác để thay đổi quyền của tài khoản đang đăng nhập.");
 
-        jobTitle = (jobTitle ?? "").Trim();
-        if (jobTitle.Length > 100) jobTitle = jobTitle[..100];
+        if (!ContentChoices.TryChoice(jobTitle, jobTitleOther, 100, false, out var resolvedJobTitle))
+            return Back("Chọn chức vụ hoặc nhập chức vụ khác tối đa 100 ký tự.");
 
         var cancellation = HttpContext.RequestAborted;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
@@ -191,13 +193,21 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
         }
         else if (account.Role != AdminAccount.Administrator && role == AdminAccount.Administrator)
             account.ManagingAdminId = CurrentAdminId;
+        if (account.Role != role || account.Enabled != enabled) account.PasswordVersion++;
         account.Role = role!;
-        account.JobTitle = jobTitle;
+        account.JobTitle = resolvedJobTitle;
         account.Enabled = enabled;
         account.ContentPermissions = AdminAccess.ForRole(role!, permissions);
-        await db.SaveChangesAsync(cancellation);
-        await transaction.CommitAsync(cancellation);
-        return Back("Đã cập nhật quyền tài khoản.", success: true);
+        try
+        {
+            await db.SaveChangesAsync(cancellation);
+            await transaction.CommitAsync(cancellation);
+            return Back("Đã cập nhật quyền tài khoản.", success: true);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Back("Tài khoản vừa thay đổi. Hãy tải lại và thử lại.");
+        }
     }
 
     [HttpPost("xoa")]
@@ -233,9 +243,15 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
     private IActionResult Back(string message, bool success = false)
     {
         TempData[success ? "Success" : "Error"] = message;
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Lookup));
     }
 
-    public sealed record AccountRow(int Id, string Username, string Role, string JobTitle, bool Enabled, int Permissions, int? ManagingAdminId);
-    public sealed record UserRow(int Id, string Username, bool Enabled, bool PasswordResetRequested, bool UsesGoogle);
+    private IActionResult InvitationResult(string message, bool success = false)
+    {
+        TempData[success ? "Success" : "Error"] = message;
+        return RedirectToAction(nameof(Invite));
+    }
+
+    public sealed record AccountRow(int Id, string Username, string Role, string JobTitle, bool Enabled, int Permissions, int? ManagingAdminId, bool UsesGoogle);
+    public sealed record UserRow(int Id, string Username, bool Enabled, bool UsesGoogle);
 }

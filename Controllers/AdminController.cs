@@ -10,8 +10,36 @@ namespace web_robotics.Controllers;
 [Authorize(Roles = AdminAccount.ContentRoles)]
 [Route("quan-tri-noi-bo")]
 public class AdminController(RoboticsDbContext db, ILogger<AdminController> logger, IWebHostEnvironment environment,
-    ReviewListUpdates reviewUpdates) : Controller
+    ReviewListUpdates reviewUpdates, RoboticsDataService data) : Controller
 {
+    [Authorize(Roles = AdminAccount.Administrator)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [HttpGet("lich-su")]
+    public async Task<IActionResult> History(string? q, string? kind, string? operation, int page = 1, long? detail = null)
+    {
+        var ct = HttpContext.RequestAborted;
+        var all = db.Changes.AsNoTracking();
+        var query = all;
+        q = q?.Trim();
+        if (!string.IsNullOrEmpty(q)) query = query.Where(x => x.Actor.Contains(q) || x.Target.Contains(q));
+        if (!string.IsNullOrEmpty(kind)) query = query.Where(x => x.Kind == kind);
+        if (!string.IsNullOrEmpty(operation)) query = query.Where(x => x.Operation == operation);
+
+        const int size = 20;
+        var total = await query.CountAsync(ct);
+        var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+        page = Math.Clamp(page, 1, pages);
+        var rows = await query.OrderByDescending(x => x.CreatedUtc).ThenByDescending(x => x.Id)
+            .Skip((page - 1) * size).Take(size)
+            .Select(x => new HistoryRow(x.Id, x.CreatedUtc, x.Kind, x.Target, x.Actor, x.Operation))
+            .ToListAsync(ct);
+        var selected = detail.HasValue && rows.Any(x => x.Id == detail)
+            ? await all.SingleOrDefaultAsync(x => x.Id == detail.Value, ct) : null;
+        return View(new HistoryPage(rows, selected, total, page, pages, q, kind, operation,
+            await all.Select(x => x.Kind).Distinct().OrderBy(x => x).ToListAsync(ct),
+            await all.Select(x => x.Operation).Distinct().OrderBy(x => x).ToListAsync(ct)));
+    }
+
     [HttpGet("")]
     public async Task<IActionResult> Index(string? tab = null, string? q = null,
         string? category = null, int page = 1, int? edit = null)
@@ -34,7 +62,7 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         {
             editor = tab switch
             {
-                "articles" => new KnowledgeArticle { ReadTimeMinutes = 5, PublishedDate = DateTime.Today.ToString("dd/MM/yyyy") },
+                "articles" => await NewArticleAsync(cancellation),
                 "publications" => new ResearchPublication { Year = DateTime.Today.Year },
                 "documents" => new LabDocGuide { Version = "v1.0" },
                 _ => new ProjectItem { Year = DateTime.Today.Year, Status = "Đang nghiên cứu" }
@@ -76,10 +104,20 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             _ => db.Projects.AsNoTracking().Select(x => new AdminRow { Id = x.Id, Title = x.Title, Category = x.Category, Detail = x.Status, Year = x.Year })
         };
 
-        var categories = await source.Select(x => x.Category).Where(x => x != "").Distinct()
+        var storedCategories = await source.Select(x => x.Category).Where(x => x != "").Distinct()
             .OrderBy(x => x).ToListAsync(cancellation);
+        var contentDomains = tab is "projects" or "articles";
+        var categories = contentDomains ? ContentChoices.DomainOptions(storedCategories) : storedCategories;
         if (category.Length > 0)
-            source = source.Where(x => x.Category == category);
+        {
+            if (contentDomains)
+            {
+                var matches = storedCategories.Where(value => ContentChoices.DomainMatches(value, category)).ToArray();
+                source = source.Where(x => matches.Contains(x.Category));
+                category = ContentChoices.Domain(category);
+            }
+            else source = source.Where(x => x.Category == category);
+        }
         if (query.Length > 0)
         {
             var search = query.ToLowerInvariant();
@@ -143,41 +181,104 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         }
     }
 
-    private IActionResult DeleteItem(string tab, object? item, string? title)
+    [HttpPost("DeleteSelected")]
+    [ValidateAntiForgeryToken]
+    public IActionResult DeleteSelected(string tab, int[] ids)
     {
-        if (item == null)
+        if (!AdminAccess.Modules.Any(module => module.Key == tab) ||
+            !User.Allows(tab, ContentAccess.Manage)) return Forbid();
+
+        if (!ModelState.IsValid || ids.Length == 0 || ids.Length > AdminIndexModel.PageSize || ids.Any(id => id <= 0))
         {
-            TempData["Error"] = "Nội dung này không còn tồn tại.";
+            TempData["Error"] = "Hãy chọn các mục cần xóa trên trang hiện tại.";
             return BackToList(tab);
         }
 
-        var candidateUrls = CollectUploadUrls(item);
-        if (item is ProjectItem deletedProject)
+        var deleted = 0;
+        var skipped = 0;
+        var uploads = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in ids.Distinct())
         {
-            var draft = db.ProjectDrafts.AsNoTracking().FirstOrDefault(d => d.ProjectId == deletedProject.Id);
-            if (draft != null) candidateUrls.UnionWith(CollectUploadUrls(draft));
+            // Resolve each identifier within the authorized module, just like single-item deletion.
+            if (!User.Allows(tab, ContentAccess.Manage)) return Forbid();
+            object? item = tab switch
+            {
+                "projects" => db.Projects.Find(id),
+                "articles" => db.Articles.Find(id),
+                "publications" => db.Publications.Find(id),
+                "documents" => db.Documents.Find(id),
+                _ => null
+            };
+            if (item == null || !TryDeleteContent(tab, item, uploads)) skipped++;
+            else deleted++;
         }
 
+        CompleteDeletion(tab, deleted, uploads);
+        if (deleted > 0) TempData["Success"] = $"Đã xóa {deleted} mục.";
+        if (skipped > 0) TempData["Error"] = $"Không xóa được {skipped} mục. Mục có thể đã bị xóa hoặc đang được sử dụng.";
+        return BackToList(tab);
+    }
+
+    private IActionResult DeleteItem(string tab, object? item, string? title)
+    {
+        if (item == null) TempData["Error"] = "Nội dung này không còn tồn tại.";
+        else
+        {
+            var uploads = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (TryDeleteContent(tab, item, uploads))
+            {
+                CompleteDeletion(tab, 1, uploads);
+                TempData["Success"] = $"Đã xóa \"{title}\".";
+            }
+            else TempData["Error"] = "Không thể xóa nội dung. Hãy thử lại.";
+        }
+        return BackToList(tab);
+    }
+
+    private bool TryDeleteContent(string tab, object item, HashSet<string> uploads)
+    {
         try
         {
+            var candidateUrls = CollectUploadUrls(item);
+            if (item is ProjectItem deletedProject)
+            {
+                // Track dependents so their snapshots survive the cascading delete.
+                db.ProjectComments.Where(x => x.ProjectId == deletedProject.Id).Load();
+                var draft = db.ProjectDrafts.FirstOrDefault(d => d.ProjectId == deletedProject.Id);
+                if (draft != null) candidateUrls.UnionWith(CollectUploadUrls(draft));
+            }
+
+            if (item is KnowledgeArticle article)
+            {
+                db.ArticleComments.Where(x => x.ArticleId == article.Id).Load();
+                db.MagazineEntries.Where(x => x.ArticleId == article.Id).Load();
+            }
             db.Remove(item);
             db.SaveChanges();
-            if (tab == "articles") reviewUpdates.ArticlesChanged();
-            if (tab == "projects") reviewUpdates.ProjectsChanged();
-            DeleteUnusedUploads(candidateUrls);
-            TempData["Success"] = $"Đã xóa \"{title}\".";
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            TempData["Error"] = "Nội dung này đã được xóa.";
+            uploads.UnionWith(candidateUrls);
+            return true;
         }
         catch (DbUpdateException exception)
         {
+            db.ChangeTracker.Clear();
             logger.LogWarning("Could not delete admin content in {Tab}: {ErrorType}", tab, exception.GetType().Name);
-            TempData["Error"] = "Không thể xóa nội dung. Hãy thử lại.";
+            return false;
         }
+    }
 
-        return BackToList(tab);
+    private void CompleteDeletion(string tab, int deleted, HashSet<string> uploads)
+    {
+        if (deleted == 0) return;
+        if (tab == "articles") reviewUpdates.ArticlesChanged();
+        if (tab == "projects") reviewUpdates.ProjectsChanged();
+        try
+        {
+            DeleteUnusedUploads(uploads);
+        }
+        catch (System.Data.Common.DbException exception)
+        {
+            logger.LogWarning("Content was deleted but upload cleanup failed in {Tab}: {ErrorType}", tab, exception.GetType().Name);
+        }
     }
 
     private static HashSet<string> CollectUploadUrls(object item)
@@ -198,12 +299,15 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             case ProjectItem p:
                 AddFromText(p.ImageUrl);
                 AddFromText(p.DetailedDescription);
+                AddFromText(p.RelatedDocumentUrl);
                 break;
             case ProjectDraft d:
                 AddFromText(d.Content);
                 break;
             case KnowledgeArticle a:
                 AddFromText(a.ContentMarkdown);
+                AddFromText(a.CoverImageUrl);
+                AddFromText(a.RelatedDocumentUrl);
                 break;
         }
         return urls;
@@ -214,12 +318,13 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         if (candidateUrls.Count == 0) return;
 
         var stillReferenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in db.Projects.AsNoTracking().Select(x => new { x.ImageUrl, x.DetailedDescription }))
+        foreach (var p in db.Projects.AsNoTracking().Select(x => new { x.ImageUrl, x.DetailedDescription, x.RelatedDocumentUrl }))
         {
             foreach (var u in candidateUrls)
             {
                 if (p.ImageUrl.Contains(u, StringComparison.OrdinalIgnoreCase) ||
-                    p.DetailedDescription.Contains(u, StringComparison.OrdinalIgnoreCase))
+                    p.DetailedDescription.Contains(u, StringComparison.OrdinalIgnoreCase) ||
+                    p.RelatedDocumentUrl?.Contains(u, StringComparison.OrdinalIgnoreCase) == true)
                     stillReferenced.Add(u);
             }
         }
@@ -231,11 +336,13 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
                     stillReferenced.Add(u);
             }
         }
-        foreach (var a in db.Articles.IgnoreQueryFilters().AsNoTracking().Select(x => x.ContentMarkdown))
+        foreach (var a in db.Articles.IgnoreQueryFilters().AsNoTracking().Select(x => new { x.ContentMarkdown, x.CoverImageUrl, x.RelatedDocumentUrl }))
         {
             foreach (var u in candidateUrls)
             {
-                if (a.Contains(u, StringComparison.OrdinalIgnoreCase))
+                if (a.ContentMarkdown.Contains(u, StringComparison.OrdinalIgnoreCase) ||
+                    a.CoverImageUrl?.Contains(u, StringComparison.OrdinalIgnoreCase) == true ||
+                    a.RelatedDocumentUrl?.Contains(u, StringComparison.OrdinalIgnoreCase) == true)
                     stillReferenced.Add(u);
             }
         }
@@ -325,7 +432,8 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> SaveProject(ProjectItem model, string? keyFeaturesText, IFormFile? imageFile,
-        Guid draftId, int draftRevision, bool publish = false)
+        Guid draftId, int draftRevision, bool publish = false, string? categoryOther = null,
+        string[]? selectedFeatures = null, string? featureOther = null, string? authorJobTitleOther = null)
     {
         if (publish && !User.Allows("projects", ContentAccess.Manage)) return Forbid();
         if (draftId == Guid.Empty || draftRevision < 0 || (publish && draftRevision == 0)) return BadRequest();
@@ -334,8 +442,13 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             return DraftConflict();
         if (draft == null && model.Id != 0 && await db.ProjectDrafts.AnyAsync(x => x.ProjectId == model.Id))
             return DraftConflict();
-        model.KeyFeatures = SplitLines(keyFeaturesText);
-        model.Category ??= string.Empty;
+        var features = (selectedFeatures ?? []).Concat(SplitLines(keyFeaturesText)).Concat(SplitLines(featureOther)).ToList();
+        model.KeyFeatures = features.Select(ContentChoices.Clean).Where(value => value.Length > 0)
+            .Select(value => ContentChoices.Features.FirstOrDefault(option =>
+                ContentChoices.SearchKey(option) == ContentChoices.SearchKey(value)) ?? value)
+            .DistinctBy(ContentChoices.SearchKey).ToList();
+        var validCategory = TryContentDomain(model.Category, categoryOther, out var category);
+        model.Category = category;
         model.Status ??= string.Empty;
         model.ShortDescription ??= string.Empty;
         model.DetailedDescription ??= string.Empty;
@@ -352,7 +465,21 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             return EditorError("projects", model, "Tên dự án không được để trống.");
         }
 
-        if (string.IsNullOrWhiteSpace(model.Category) || string.IsNullOrWhiteSpace(model.LeadResearcher) ||
+        var savedDraft = draft?.ReadContent();
+        var validMetadata = TryAuthorMetadata(model.AuthorJobTitle, authorJobTitleOther, model.AuthorOrganization,
+            model.RelatedDocumentUrl, null, out var metadata);
+        model.AuthorJobTitle = metadata.JobTitle;
+        model.AuthorOrganization = metadata.Organization;
+        model.RelatedDocumentUrl = metadata.DocumentUrl;
+        if (!validMetadata)
+            return EditorError("projects", model, "Kiểm tra chức vụ, đơn vị và đường dẫn tài liệu.");
+
+        if (!validCategory)
+            return EditorError("projects", model, "Chọn lĩnh vực hoặc nhập lĩnh vực khác tối đa 191 ký tự.");
+        if (model.KeyFeatures.Count > 50 || features.Any(value => value.Length > 120 || value.Any(char.IsControl)))
+            return EditorError("projects", model, "Chọn tối đa 50 tính năng, mỗi tên tối đa 120 ký tự.");
+
+        if (string.IsNullOrWhiteSpace(model.LeadResearcher) ||
             string.IsNullOrWhiteSpace(model.TechStack))
         {
             return EditorError("projects", model, "Hãy điền lĩnh vực, chủ nhiệm đề tài và công nghệ sử dụng.");
@@ -379,6 +506,10 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             return EditorError("projects", model, "Slug đã được sử dụng. Hãy nhập slug khác.");
 
         var existing = model.Id == 0 ? null : await db.Projects.FindAsync(model.Id);
+        var previous = savedDraft ?? existing;
+        model.AuthorJobTitle ??= Request.Form.ContainsKey(nameof(model.AuthorJobTitle)) ? null : previous?.AuthorJobTitle;
+        model.AuthorOrganization ??= Request.Form.ContainsKey(nameof(model.AuthorOrganization)) ? null : previous?.AuthorOrganization;
+        model.RelatedDocumentUrl ??= Request.Form.ContainsKey(nameof(model.RelatedDocumentUrl)) ? null : previous?.RelatedDocumentUrl;
         if (model.Id != 0 && existing == null)
             return EditorError("projects", model, "Không tìm thấy dự án cần cập nhật.");
 
@@ -531,13 +662,17 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
 
     [HttpPost("SaveArticle")]
     [ValidateAntiForgeryToken]
-    public IActionResult SaveArticle(KnowledgeArticle model, string? tagsText)
+    public IActionResult SaveArticle(KnowledgeArticle model, string? tagsText, string? categoryOther,
+        string? authorJobTitleOther)
     {
         if (!(model.Id == 0 ? User.CanWriteArticle() : User.Allows("articles", ContentAccess.Edit)))
             return Forbid();
 
+        var hasSlug = Request.Form.ContainsKey(nameof(model.Slug));
+        var hasReadTime = Request.Form.ContainsKey(nameof(model.ReadTimeMinutes));
         model.Tags = SplitComma(tagsText);
-        model.Category ??= string.Empty;
+        var validCategory = TryContentDomain(model.Category, categoryOther, out var category);
+        model.Category = category;
         model.Level ??= string.Empty;
         model.Author ??= string.Empty;
         model.PublishedDate ??= string.Empty;
@@ -549,6 +684,18 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         if (submittedByUser && string.IsNullOrWhiteSpace(model.ContentMarkdown))
             return EditorError("articles", model, "Hãy nhập nội dung bài viết trước khi gửi duyệt.");
 
+        var validMetadata = TryAuthorMetadata(model.AuthorJobTitle, authorJobTitleOther, model.AuthorOrganization,
+            model.RelatedDocumentUrl, model.CoverImageUrl, out var metadata);
+        model.AuthorJobTitle = metadata.JobTitle;
+        model.AuthorOrganization = metadata.Organization;
+        model.RelatedDocumentUrl = metadata.DocumentUrl;
+        model.CoverImageUrl = metadata.CoverUrl;
+        if (!validMetadata)
+            return EditorError("articles", model, "Kiểm tra chức vụ, đơn vị, đường dẫn ảnh bìa và tài liệu.");
+
+        if (!validCategory)
+            return EditorError("articles", model, "Chọn lĩnh vực hoặc nhập lĩnh vực khác tối đa 191 ký tự.");
+
         if (string.IsNullOrWhiteSpace(model.Title))
         {
             return EditorError("articles", model, "Tiêu đề bài viết không được để trống.");
@@ -559,6 +706,9 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
 
         model.Title = model.Title.Trim();
 
+        var allArticles = db.Articles.IgnoreQueryFilters();
+        if (!hasSlug && model.Id > 0)
+            model.Slug = allArticles.Where(x => x.Id == model.Id).Select(x => x.Slug).FirstOrDefault() ?? "";
         model.Slug = string.IsNullOrWhiteSpace(model.Slug) ? Slugify(model.Title) : model.Slug.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(model.PublishedDate))
         {
@@ -568,7 +718,6 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
 
         if (model.Slug.Length == 0)
             return EditorError("articles", model, "Hãy nhập slug có ít nhất một chữ cái hoặc chữ số.");
-        var allArticles = db.Articles.IgnoreQueryFilters();
         if (model.Id != 0 && allArticles.Any(x => x.Slug == model.Slug && x.Id != model.Id))
             return EditorError("articles", model, "Slug đã được sử dụng. Hãy nhập slug khác.");
 
@@ -607,8 +756,12 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             existing.Category = model.Category;
             existing.Level = model.Level;
             existing.Author = model.Author;
+            if (Request.Form.ContainsKey(nameof(model.AuthorJobTitle))) existing.AuthorJobTitle = model.AuthorJobTitle;
+            if (Request.Form.ContainsKey(nameof(model.AuthorOrganization))) existing.AuthorOrganization = model.AuthorOrganization;
+            if (Request.Form.ContainsKey(nameof(model.RelatedDocumentUrl))) existing.RelatedDocumentUrl = model.RelatedDocumentUrl;
+            if (Request.Form.ContainsKey(nameof(model.CoverImageUrl))) existing.CoverImageUrl = model.CoverImageUrl;
             existing.PublishedDate = model.PublishedDate;
-            existing.ReadTimeMinutes = model.ReadTimeMinutes;
+            if (hasReadTime) existing.ReadTimeMinutes = model.ReadTimeMinutes;
             existing.Summary = model.Summary;
             existing.ContentMarkdown = model.ContentMarkdown;
             existing.Tags = model.Tags;
@@ -655,11 +808,16 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
 
         var status = approve.Value ? ArticleReviewStatus.Published : ArticleReviewStatus.Rejected;
         var date = approve.Value ? DateTime.Today.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) : "";
-        var changed = await db.Articles.IgnoreQueryFilters()
-            .Where(x => x.Id == id && x.ReviewStatus == ArticleReviewStatus.Pending)
-            .ExecuteUpdateAsync(update => update
-                .SetProperty(x => x.ReviewStatus, status)
-                .SetProperty(x => x.PublishedDate, date), HttpContext.RequestAborted);
+        var article = await db.Articles.IgnoreQueryFilters().SingleOrDefaultAsync(
+            x => x.Id == id && x.ReviewStatus == ArticleReviewStatus.Pending, HttpContext.RequestAborted);
+        var changed = 0;
+        if (article != null)
+        {
+            article.ReviewStatus = status;
+            article.PublishedDate = date;
+            try { changed = await db.SaveChangesAsync(HttpContext.RequestAborted); }
+            catch (DbUpdateConcurrencyException) { /* Another reviewer decided first. */ }
+        }
 
         if (changed == 0)
             TempData["Error"] = "Bài viết này đã được xử lý hoặc không còn tồn tại.";
@@ -874,6 +1032,61 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             logger.LogWarning(ex, "Không thể đọc tệp Word .docx");
             return BadRequest(new { error = "Không thể đọc nội dung tệp Word này. Hãy kiểm tra lại định dạng .docx." });
         }
+    }
+
+    private async Task<KnowledgeArticle> NewArticleAsync(CancellationToken ct)
+    {
+        var article = new KnowledgeArticle
+        {
+            Author = User.Identity?.Name ?? "",
+            ReadTimeMinutes = 5,
+            PublishedDate = User.IsInRole(AdminAccount.User) ? "" : DateTime.UtcNow.AddHours(7).ToString("dd/MM/yyyy")
+        };
+        if (!int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id))
+            return article;
+        var profile = await (from account in db.Set<AdminAccount>()
+                             join userProfile in db.Set<UserProfile>() on account.Id equals userProfile.AccountId into profiles
+                             from userProfile in profiles.DefaultIfEmpty()
+                             where account.Id == id
+                             select new { account.JobTitle, userProfile.DisplayName, userProfile.Organization })
+            .SingleOrDefaultAsync(ct);
+        if (profile != null)
+        {
+            if (!string.IsNullOrWhiteSpace(profile.DisplayName)) article.Author = profile.DisplayName;
+            article.AuthorJobTitle = profile.JobTitle;
+            article.AuthorOrganization = profile.Organization;
+        }
+        return article;
+    }
+
+    private static bool TryAuthorMetadata(string? selectedJob, string? customJob, string? organization,
+        string? document, string? cover, out (string? JobTitle, string? Organization, string? DocumentUrl, string? CoverUrl) result)
+    {
+        var validJob = ContentChoices.TryChoice(selectedJob, customJob, 100, false, out var job);
+        var org = ContentChoices.Clean(organization);
+        var documentUrl = document?.Trim();
+        var coverUrl = cover?.Trim();
+        result = (Optional(job), Optional(org), Optional(documentUrl), Optional(coverUrl));
+        return validJob && org.Length <= 200 && organization?.Any(char.IsControl) != true &&
+            ValidUrl(result.DocumentUrl) && ValidUrl(result.CoverUrl);
+
+        static string? Optional(string? value) => string.IsNullOrEmpty(value) ? null : value;
+        static bool ValidUrl(string? url) => url == null ||
+            url.Length <= 2048 && !url.Any(char.IsWhiteSpace) && MarkdownContentHelper.IsSafeUrl(url);
+    }
+
+    private bool TryContentDomain(string? selected, string? custom, out string value)
+    {
+        if (!ContentChoices.TryChoice(selected, custom, 191, true, out value) ||
+            ContentChoices.SearchKey(value) == "all")
+            return false;
+
+        var canonical = ContentChoices.Domain(value);
+        var key = ContentChoices.SearchKey(canonical);
+        value = ContentChoices.Domains.FirstOrDefault(domain => ContentChoices.SearchKey(domain) == key)
+            ?? data.GetContentDomains().FirstOrDefault(domain => ContentChoices.SearchKey(domain) == key)
+            ?? canonical;
+        return true;
     }
 
     private static List<string> SplitLines(string? text) =>

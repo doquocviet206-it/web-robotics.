@@ -4,14 +4,11 @@
     ViewData["Title"] = "Cộng đồng Robotics và AI";
 }
 
-<div class="container py-5">
+<div class="container page-section">
     <!-- Header -->
-    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4 pb-3 border-bottom border-secondary">
-        <div>
-            <h1 class="display-6 fw-bold text-light mb-2">Cộng đồng Robotics và AI</h1>
-            <p class="text-secondary mb-0">Khám phá bài viết về robot và AI, chia sẻ hướng dẫn thực hành hoặc những gì bạn học được từ dự án của mình.</p>
-        </div>
-        <div class="d-flex flex-wrap gap-2 flex-lg-shrink-0">
+    <header class="page-heading">
+        <partial name="_PageHeading" model='@(ValueTuple.Create("Cộng đồng Robotics và AI", "Khám phá bài viết về robot và AI, chia sẻ hướng dẫn thực hành hoặc những gì bạn học được từ dự án của mình.", ""))' />
+        <div class="page-actions">
             <a class="btn btn-cyan rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2" href="@(Url.Action("ShareKnowledge", "Account"))">
                 <i class="bi bi-pencil-square" aria-hidden="true"></i> Chia sẻ kiến thức
             </a>
@@ -22,29 +19,22 @@
                 </button>
             }
         </div>
-    </div>
-
-    <!-- Quick Knowledge Topics Pills -->
-    <div class="d-flex flex-wrap gap-2 mb-4">
-        <a asp-action="Index" class="btn btn-sm @(ViewBag.CurrentCategory == "All" ? "btn-cyan" : "btn-outline-secondary") rounded-pill">Tất cả</a>
-        <a asp-action="Index" asp-route-category="ROS" class="btn btn-sm @(ViewBag.CurrentCategory?.ToString().Contains("ROS") == true ? "btn-cyan" : "btn-outline-secondary") rounded-pill">ROS / ROS 2 & Middleware</a>
-        <a asp-action="Index" asp-route-category="SLAM" class="btn btn-sm @(ViewBag.CurrentCategory?.ToString().Contains("SLAM") == true ? "btn-cyan" : "btn-outline-secondary") rounded-pill">SLAM & Điều Hướng (Nav2)</a>
-        <a asp-action="Index" asp-route-category="Điều khiển" class="btn btn-sm @(ViewBag.CurrentCategory?.ToString().Contains("Điều khiển") == true ? "btn-cyan" : "btn-outline-secondary") rounded-pill">Động học & Động lực học</a>
-        <a asp-action="Index" asp-route-category="AI" class="btn btn-sm @(ViewBag.CurrentCategory?.ToString().Contains("AI") == true ? "btn-cyan" : "btn-outline-secondary") rounded-pill">3D Vision & Deep Learning</a>
-        <a asp-action="Index" asp-route-category="Phần cứng" class="btn btn-sm @(ViewBag.CurrentCategory?.ToString().Contains("Phần cứng") == true ? "btn-cyan" : "btn-outline-secondary") rounded-pill">FOC & Điện tử Nhúng</a>
-        <a asp-action="Index" asp-route-category="Giao thức" class="btn btn-sm @(ViewBag.CurrentCategory?.ToString().Contains("Giao thức") == true ? "btn-cyan" : "btn-outline-secondary") rounded-pill">Giao thức &amp; Tích hợp hệ thống</a>
-        <a asp-action="Index" asp-route-category="Tiêu chuẩn" class="btn btn-sm @(ViewBag.CurrentCategory?.ToString().Contains("Tiêu chuẩn") == true ? "btn-cyan" : "btn-outline-secondary") rounded-pill">Tiêu Chuẩn & An Toàn ISO</a>
-    </div>
+    </header>
 
     <!-- Search Form -->
-    <div class="card bg-dark-card border-secondary rounded-4 p-3 mb-4 shadow-sm">
-        <form id="knowledge-search" asp-action="Index" method="get" class="row g-2">
-            <input type="hidden" name="category" value="@ViewBag.CurrentCategory">
-            <div class="col-md-6">
-                <div class="input-group">
-                    <span class="input-group-text bg-darker border-secondary text-secondary"><i class="bi bi-search"></i></span>
-                    <input type="text" name="search" aria-label="Từ khóa tra cứu" class="form-control bg-darker border-secondary text-light" placeholder="Nhập từ khóa tra cứu (vd: ROS2, Inverse Kinematics, E-Stop...)" value="@ViewBag.CurrentSearch">
-                </div>
+    <div class="filter-panel">
+        <form role="search" asp-action="Index" method="get" class="row g-2" data-catalog-search data-search-results="knowledge-search-results">
+            <div class="col-md-4">
+                <partial name="_SearchField" model='@(new SearchField("search", ViewBag.CurrentSearch as string, "Tìm bài viết, ROS 2, SLAM…"))' />
+            </div>
+            <div class="col-md-3">
+                <select name="category" aria-label="Lĩnh vực" class="form-select bg-darker border-secondary text-light">
+                    <option value="All">Tất cả lĩnh vực</option>
+                    @foreach (var category in (List<string>)ViewBag.Categories)
+                    {
+                        <option value="@category" selected="@((string)ViewBag.CurrentCategory != "All" && ContentChoices.DomainMatches(category, (string)ViewBag.CurrentCategory))">@category</option>
+                    }
+                </select>
             </div>
             <div class="col-md-3">
                 <select name="level" aria-label="Cấp độ" class="form-select bg-darker border-secondary text-light">
@@ -55,18 +45,20 @@
                     <option value="Chuyên sâu" selected="@(ViewBag.CurrentLevel == "Chuyên sâu")">Chuyên sâu</option>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <button type="submit" class="btn btn-cyan w-100 rounded-pill">Tra cứu bài viết</button>
             </div>
+            <partial name="_TimeFilter" model="@((TimeFilter)ViewBag.Time)" />
         </form>
-        <p id="knowledge-search-error" class="text-warning mt-2 mb-0" role="status" hidden>Không thể tải kết quả. Vui lòng thử lại.</p>
+        <p data-search-error class="text-warning mt-2 mb-0" role="status" hidden>Không thể tải kết quả. Vui lòng thử lại.</p>
     </div>
 
+    <p data-search-loading class="loading-status" role="status" hidden>Đang tải bài viết…</p>
     <div id="knowledge-search-results" aria-live="polite">
         <partial name="_ArticleResults" model="Model" />
     </div>
 </div>
 
 @section Scripts {
-    <script src="~/js/knowledge-search.js" asp-append-version="true"></script>
+    <script src="~/js/catalog-search.js" asp-append-version="true" defer></script>
 }

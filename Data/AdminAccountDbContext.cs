@@ -20,6 +20,7 @@ public sealed class AdminAccount
     public string? GoogleSubject { get; set; }
     public int ContentPermissions { get; set; } = AdminAccess.All;
     public bool Enabled { get; set; } = true;
+    // Retained for the existing non-null column. Recovery no longer uses a manual approval flag.
     public bool PasswordResetRequested { get; set; }
     public int PasswordVersion { get; set; }
 
@@ -32,7 +33,11 @@ public sealed class AdminAccountDbContext(DbContextOptions<AdminAccountDbContext
 
     public DbSet<UserProfile> Profiles => Set<UserProfile>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder) => ConfigureAccounts(modelBuilder);
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        ConfigureAccounts(modelBuilder);
+        modelBuilder.Entity<AdminAccount>().Property(a => a.PasswordVersion).IsConcurrencyToken();
+    }
 
     internal static void ConfigureAccounts(ModelBuilder modelBuilder)
     {

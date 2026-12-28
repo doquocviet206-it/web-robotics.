@@ -1,0 +1,11 @@
+@using web_robotics.Services
+@model RelatedDocumentLink
+@{
+    var url = Model.Url;
+    var valid = !string.IsNullOrWhiteSpace(url) && MarkdownContentHelper.IsSafeUrl(url);
+}
+@if (valid || Model.Live)
+{
+    <a class="content-document-link" href="@(valid ? url : null)" data-preview-document="@(Model.Live ? "" : null)"
+       target="_blank" rel="noopener" hidden="@(!valid)">Mở tài liệu liên quan</a>
+}
