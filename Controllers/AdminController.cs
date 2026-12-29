@@ -493,7 +493,10 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         model.LeadResearcher = model.LeadResearcher.Trim();
         model.TechStack = model.TechStack.Trim();
 
-        model.Slug = string.IsNullOrWhiteSpace(model.Slug) ? Slugify(model.Title) : model.Slug.Trim().ToLowerInvariant();
+        var existing = model.Id == 0 ? null : await db.Projects.FindAsync(model.Id);
+        var previous = savedDraft ?? existing;
+        var savedSlug = existing?.Slug ?? savedDraft?.Slug;
+        model.Slug = string.IsNullOrWhiteSpace(savedSlug) ? Slugify(model.Title) : savedSlug;
         model.IsCompletedProduct = model.Status == "Đã hoàn thành";
         if (string.IsNullOrWhiteSpace(model.ImageUrl))
         {
@@ -501,12 +504,8 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         }
 
         if (model.Slug.Length == 0)
-            return EditorError("projects", model, "Hãy nhập slug có ít nhất một chữ cái hoặc chữ số.");
-        if (model.Id != 0 && db.Projects.Any(x => x.Slug == model.Slug && x.Id != model.Id))
-            return EditorError("projects", model, "Slug đã được sử dụng. Hãy nhập slug khác.");
+            return EditorError("projects", model, "Tên dự án hoặc tiêu đề cần có ít nhất một chữ cái hoặc chữ số.");
 
-        var existing = model.Id == 0 ? null : await db.Projects.FindAsync(model.Id);
-        var previous = savedDraft ?? existing;
         model.AuthorJobTitle ??= Request.Form.ContainsKey(nameof(model.AuthorJobTitle)) ? null : previous?.AuthorJobTitle;
         model.AuthorOrganization ??= Request.Form.ContainsKey(nameof(model.AuthorOrganization)) ? null : previous?.AuthorOrganization;
         model.RelatedDocumentUrl ??= Request.Form.ContainsKey(nameof(model.RelatedDocumentUrl)) ? null : previous?.RelatedDocumentUrl;
@@ -515,7 +514,6 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
 
         if (model.Id == 0 && await db.Projects.AnyAsync(x => x.Slug == model.Slug))
         {
-            if (draft != null) return EditorError("projects", model, "Slug đã được sử dụng. Hãy nhập slug khác.");
             model.Slug = $"{model.Slug}-{Guid.NewGuid().ToString("N")[..8]}";
         }
 
@@ -587,7 +585,7 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             DeleteIncompleteImage(uploadedPath);
             model.ImageUrl = previousUrl;
             logger.LogWarning("Could not save project draft {Id}: {ErrorType}", draftId, exception.GetType().Name);
-            return EditorError("projects", model, "Không thể lưu. Kiểm tra slug và mở lại bản nháp mới nhất trước khi thử lại.");
+            return EditorError("projects", model, "Không thể lưu. Hãy mở lại bản nháp mới nhất trước khi thử lại.");
         }
         reviewUpdates.ProjectsChanged();
         TempData["Success"] = publish ? $"Đã xuất bản “{model.Title}”." : "Đã lưu bản nháp. Bạn có thể tiếp tục chỉnh sửa và xem trước.";
@@ -717,9 +715,9 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         if (model.ReadTimeMinutes <= 0) model.ReadTimeMinutes = 5;
 
         if (model.Slug.Length == 0)
-            return EditorError("articles", model, "Hãy nhập slug có ít nhất một chữ cái hoặc chữ số.");
+            return EditorError("articles", model, "Tên dự án hoặc tiêu đề cần có ít nhất một chữ cái hoặc chữ số.");
         if (model.Id != 0 && allArticles.Any(x => x.Slug == model.Slug && x.Id != model.Id))
-            return EditorError("articles", model, "Slug đã được sử dụng. Hãy nhập slug khác.");
+            return EditorError("articles", model, "Đường dẫn bài viết đã được sử dụng.");
 
         if (model.Id == 0)
         {

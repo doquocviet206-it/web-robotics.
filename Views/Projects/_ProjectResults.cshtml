@@ -14,53 +14,46 @@
         <i class="bi bi-info-circle fs-2 text-cyan d-block mb-2"></i>
         <h5>Không tìm thấy dự án phù hợp với bộ lọc hiện tại</h5>
         <p class="text-secondary mb-3">Hãy thử tìm với từ khóa khác hoặc xóa bộ lọc.</p>
-        <a asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill">Xóa bộ lọc</a>
+        <a asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill" data-clear-projects>Xóa bộ lọc</a>
     </div>
 }
 else
 {
-    <div class="row catalog-grid">
+    <div class="project-catalog">
         @foreach (var proj in Model)
         {
-            <div class="col-lg-4 col-md-6">
-                <div class="card h-100 bg-dark-card overflow-hidden card-hover-effect d-flex flex-column">
-                    <div class="position-relative">
-                        <img project-cover="@proj.CoverImageUrl" class="card-img-top object-fit-cover" alt="@proj.Title">
-                        <span class="position-absolute top-0 end-0 m-3 status-pill @(proj.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
+            <article class="card bg-dark-card overflow-hidden">
+                <img project-cover="@proj.CoverImageUrl" class="card-img-top" alt="" loading="lazy">
+                <div class="card-body">
+                    <div class="project-facts">
+                        <span>@ContentChoices.Domain(proj.Category)</span>
+                        <span>@proj.Year</span>
+                        <span class="status-pill @(proj.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
                             <span class="status-dot"></span>@proj.Status
                         </span>
-                        <span class="position-absolute bottom-0 start-0 m-3 badge bg-darker text-cyan border border-secondary">
-                            @ContentChoices.Domain(proj.Category)
-                        </span>
                     </div>
-                    <div class="card-body d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <small class="text-secondary">Năm: @proj.Year</small>
-                            @if (proj.IsCompletedProduct)
+                    <h2>
+                        <a asp-action="Detail" asp-route-id="@proj.Slug" class="stretched-link">@proj.Title<i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                    </h2>
+                    @if (!string.IsNullOrWhiteSpace(proj.ShortDescription))
+                    {
+                        <p>@proj.ShortDescription</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(proj.TechStack) || !string.IsNullOrWhiteSpace(proj.LeadResearcher))
+                    {
+                        <div class="project-credits">
+                            @if (!string.IsNullOrWhiteSpace(proj.TechStack))
                             {
-                                <small class="text-success"><i class="bi bi-shield-check me-1"></i>Chuẩn công nghiệp</small>
+                                <span><strong>Công nghệ:</strong> @proj.TechStack</span>
                             }
-                            else
+                            @if (!string.IsNullOrWhiteSpace(proj.LeadResearcher))
                             {
-                                <small class="text-warning"><i class="bi bi-gear-wide me-1"></i>Nguyên mẫu R&D</small>
+                                <span><strong>Chủ nhiệm:</strong> @proj.LeadResearcher.Split(',')[0]</span>
                             }
                         </div>
-                        <h5 class="fw-bold text-light mb-2">
-                            <a asp-action="Detail" asp-route-id="@proj.Slug" class="stretched-link text-reset text-decoration-none">@proj.Title</a>
-                        </h5>
-                        <p class="text-secondary fs-sm flex-grow-1">@proj.ShortDescription</p>
-
-                        <div class="pt-2 border-top border-secondary-subtle fs-xs text-muted">
-                            <div><i class="bi bi-cpu me-1 text-cyan"></i><strong>Công nghệ:</strong> @proj.TechStack</div>
-                        </div>
-
-                        @if (!string.IsNullOrWhiteSpace(proj.LeadResearcher))
-                        {
-                            <div class="fs-xs text-secondary mt-3 pt-2 border-top border-secondary"><i class="bi bi-person me-1"></i>@proj.LeadResearcher.Split(',')[0]</div>
-                        }
-                    </div>
+                    }
                 </div>
-            </div>
+            </article>
         }
     </div>
 }

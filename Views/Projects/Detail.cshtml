@@ -2,6 +2,7 @@
 @using web_robotics.Services
 @{
     ViewData["Title"] = Model.Title;
+    ViewData["Description"] = Model.ShortDescription;
     var sections = LabProjectDetails.GetSections(Model.Slug);
     var resources = LabProjectContent.GetResources(Model.Slug);
     var blogTag = LabProjectDetails.GetBlogTag(Model.Slug);
@@ -32,10 +33,10 @@
                 <span class="status-pill @(Model.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
                     <span class="status-dot"></span>@Model.Status
                 </span>
-                <span class="badge bg-darker text-cyan border border-secondary">@ContentChoices.Domain(Model.Category)</span>
+                <span class="text-secondary fs-sm">@ContentChoices.Domain(Model.Category)</span>
                 @if (Model.Year > 0)
                 {
-                    <span class="badge bg-secondary-subtle text-light">@Model.Year</span>
+                    <span class="text-secondary fs-sm">@Model.Year</span>
                 }
             </div>
             <h1 class="page-title mb-3">@Model.Title</h1>
@@ -159,7 +160,7 @@
             @if (articles.Count > 0)
             {
                 <section class="project-dossier-section" id="bai-viet-lien-quan">
-                    <h2 class="h4 fw-bold text-light mb-3">Blog Tuần về dự án</h2>
+                    <h2 class="h4 fw-bold text-light mb-3">Cập nhật hằng tuần</h2>
                     <ul class="list-unstyled project-dossier-reading">
                         @foreach (var article in articles)
                         {

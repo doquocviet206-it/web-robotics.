@@ -24,8 +24,14 @@
 
 <div class="container page-section">
     <header class="page-heading">
-        <partial name="_PageHeading" model='@(ValueTuple.Create("Tài liệu phòng Lab", "Báo cáo và slide nghiên cứu của Lab Robotics và Tự động hóa.", ""))' />
+        <partial name="_PageHeading" model='@(ValueTuple.Create("Tài liệu phòng Lab", "Báo cáo và bài trình bày nghiên cứu của RoboLab.", ""))' />
     </header>
+
+    <form role="search" asp-action="Index" method="get" class="filter-panel lab-doc-search">
+        <input type="hidden" name="category" value="@ViewBag.CurrentCategory" />
+        <partial name="_SearchField" model='@(new SearchField("search", (string)ViewBag.Search, "Tên tài liệu hoặc từ khóa…", "Tìm tài liệu"))' />
+        <button type="submit" class="btn btn-cyan rounded-pill">Tìm tài liệu</button>
+    </form>
 
     @if (categories.Count > 1)
     {
@@ -33,7 +39,7 @@
             <a asp-action="Index" class="btn btn-sm @(ViewBag.CurrentCategory == "All" ? "btn-cyan" : "btn-outline-secondary") rounded-pill">Tất cả tài liệu</a>
             @foreach (var category in categories)
             {
-                <a asp-action="Index" asp-route-category="@category" class="btn btn-sm @(ViewBag.CurrentCategory == category ? "btn-cyan" : "btn-outline-secondary") rounded-pill">@category</a>
+                <a asp-action="Index" asp-route-category="@category" asp-route-search="@ViewBag.Search" class="btn btn-sm @(ViewBag.CurrentCategory == category ? "btn-cyan" : "btn-outline-secondary") rounded-pill">@category</a>
             }
         </nav>
     }
@@ -41,7 +47,7 @@
     @if (Model.Count == 0)
     {
         <div class="empty-state" role="status">
-            <p>Chưa có tài liệu trong mục này.</p>
+            <p>Không tìm thấy tài liệu phù hợp.</p>
             @if (categories.Count > 1)
             {
                 <a class="btn btn-outline-cyan" asp-action="Index">Tất cả tài liệu</a>
@@ -49,45 +55,49 @@
         </div>
     }
 
-    <div class="row catalog-grid mb-4">
+    <div class="document-catalog mb-4">
         @foreach (var doc in Model)
         {
-            <div class="col-lg-6">
-                <article id="doc-@doc.Id" class="card h-100 bg-dark-card p-4">
-                    <div class="d-flex flex-wrap gap-2 mb-2">
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@doc.Category</span>
-                        @if (!string.IsNullOrWhiteSpace(doc.FileSize))
-                        {
-                            <span class="badge bg-secondary-subtle text-light">@doc.FileSize</span>
-                        }
-                        @if (!string.IsNullOrWhiteSpace(doc.Version))
-                        {
-                            <span class="badge bg-secondary-subtle text-info">@doc.Version</span>
-                        }
-                    </div>
-                    <h2 id="doc-title-@doc.Id" class="h5 fw-bold text-light lh-base">@doc.Title</h2>
-                    <p class="text-secondary fs-sm flex-grow-1">
-                        @doc.Description
+            <article id="doc-@doc.Id">
+                <div class="document-meta">
+                    @if (!string.IsNullOrWhiteSpace(doc.Category))
+                    {
+                        <span>@doc.Category</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(doc.FileSize))
+                    {
+                        <span>@doc.FileSize</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(doc.Version))
+                    {
+                        <span>@doc.Version</span>
+                    }
+                </div>
+                <div class="document-copy">
+                    <h2 id="doc-title-@doc.Id">@doc.Title</h2>
+                    @if (!string.IsNullOrWhiteSpace(doc.Description))
+                    {
+                        <p>@doc.Description</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(doc.TargetAudience))
+                    {
+                        <small>@doc.TargetAudience</small>
+                    }
+                </div>
+                @if (MarkdownContentHelper.IsSafeUrl(doc.DownloadOrViewUrl))
+                {
+                    <div class="lab-actions">
                         @if (PreviewUrl(doc.DownloadOrViewUrl) is { } preview)
                         {
                             <a class="doc-more" href="@preview" target="_blank" rel="noopener"
-                               aria-haspopup="dialog" aria-describedby="doc-title-@doc.Id">… Xem thêm</a>
+                               aria-haspopup="dialog" aria-describedby="doc-title-@doc.Id">Xem trước</a>
                         }
-                    </p>
-                    @if (!string.IsNullOrWhiteSpace(doc.TargetAudience))
-                    {
-                        <p class="text-secondary fs-xs">@doc.TargetAudience</p>
-                    }
-                    @if (MarkdownContentHelper.IsSafeUrl(doc.DownloadOrViewUrl))
-                    {
-                        <div>
-                            <a class="btn btn-sm btn-outline-cyan rounded-pill px-3" href="@doc.DownloadOrViewUrl" download>
-                                <i class="bi bi-download me-1"></i> Tải về
-                            </a>
-                        </div>
-                    }
-                </article>
-            </div>
+                        <a class="btn btn-sm btn-outline-cyan" href="@doc.DownloadOrViewUrl" download aria-describedby="doc-title-@doc.Id">
+                            <i class="bi bi-download" aria-hidden="true"></i> Tải về
+                        </a>
+                    </div>
+                }
+            </article>
         }
     </div>
 

@@ -1,25 +1,9 @@
-@using web_robotics.Data
 @{
-    Layout = "_Layout";
-    ViewData["UseAccountNavigation"] = true;
-    var passwordPage = ViewContext.RouteData.Values["action"]?.ToString() == "ChangePassword";
+    Layout = "_WorkspaceLayout";
 }
-<div class="container account-center page-section">
-    <header class="account-center-header">
-        <h1 class="mb-2">Quản lý tài khoản</h1>
-        <p class="mb-0 text-body-secondary">Quản lý hồ sơ và thông tin bảo mật của tài khoản RoboLab.</p>
-    </header>
-    <div class="account-center-layout">
-        <aside class="account-center-sidebar">
-            <nav class="nav nav-pills flex-column gap-2" aria-label="Quản lý tài khoản">
-                <a class="nav-link @(!passwordPage ? "active" : "")" aria-current="@(!passwordPage ? "page" : null)" asp-action="@(User.IsInRole(AdminAccount.User) ? "UserHome" : "EditProfile")"><i class="bi bi-person-circle me-2" aria-hidden="true"></i>Hồ sơ cá nhân</a>
-                @if (!User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
-                {
-                    <a class="nav-link @(passwordPage ? "active" : "")" aria-current="@(passwordPage ? "page" : null)" asp-action="ChangePassword"><i class="bi bi-key me-2" aria-hidden="true"></i>Đổi mật khẩu</a>
-                }
-                <form class="border-top pt-2" asp-action="Logout" method="post"><button class="nav-link w-100 text-start" type="submit"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Đăng xuất</button></form>
-            </nav>
-        </aside>
-        <div class="account-center-content">@RenderBody()</div>
-    </div>
+<header class="admin-header">
+    <h1>@ViewData["Title"]</h1>
+</header>
+<div class="account-center-content">
+    @RenderBody()
 </div>

@@ -42,6 +42,9 @@ namespace web_robotics
                     RateLimitPartition.GetFixedWindowLimiter(
                         (context.Request.RouteValues["action"], context.Connection.RemoteIpAddress), _ =>
                             new FixedWindowRateLimiterOptions { PermitLimit = 8, Window = TimeSpan.FromMinutes(10) }));
+                options.AddPolicy("lab-contact", context =>
+                    RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress,
+                        _ => new FixedWindowRateLimiterOptions { PermitLimit = 3, Window = TimeSpan.FromMinutes(10) }));
                 options.OnRejected = async (rejection, ct) =>
                     await rejection.HttpContext.Response.WriteAsync("Bạn đã thử quá nhiều lần. Vui lòng thử lại sau ít phút.", ct);
             });
@@ -182,7 +185,7 @@ namespace web_robotics
                         return;
                     }
                     var accountRecoveryAction = controller == "Account" && action is "Login" or "Logout" or "AccessDenied";
-                    var adminAccountAction = accountRecoveryAction || (controller == "Account" && action is "ChangePassword" or "EditProfile" or "ProfileAvatar");
+                    var adminAccountAction = accountRecoveryAction || (controller == "Account" && action is "ChangePassword" or "EditProfile" or "ProfileAvatar" or "ShareKnowledge");
                     if (!adminAccountAction && controller is not ("Admin" or "AdminAccounts" or "AdminSite" or "AdminMagazines"))
                     {
                         context.Response.StatusCode = StatusCodes.Status404NotFound;

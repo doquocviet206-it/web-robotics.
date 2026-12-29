@@ -61,6 +61,10 @@ Máy chủ gửi cho Gemini câu hỏi, tối đa bốn cặp hỏi đáp trư�
 
 Chạy `dotnet run --file tests/GeminiChecks.cs` để kiểm tra xử lý luồng với phản hồi mô phỏng. Kiểm tra này không cần khóa Gemini hoặc MySQL.
 
+## Liên hệ phòng Lab
+
+Có thể cấu hình `LabContact:Email`, `LabContact:Address` và các liên kết HTTPS `LabContact:Facebook`, `LabContact:GitHub`, `LabContact:LinkedIn`, `LabContact:YouTube` qua môi trường chạy hoặc User Secrets. Biểu mẫu liên hệ được bật khi đã có email đích và cấu hình SMTP. Khi chưa cấu hình SMTP, trang liên hệ vẫn hiển thị địa chỉ email đã công bố và các liên kết tài liệu, dự án.
+
 ## Tạp chí RoboLab
 
 Mở **Tạp chí** từ trang quản trị bài viết để tạo số, chọn bài đã phê duyệt và sắp xếp mục lục. Người có quyền sửa bài viết có thể lưu và xem trước bản nháp. Người có thêm quyền xuất bản có thể công bố số tại `/tap-chi`.

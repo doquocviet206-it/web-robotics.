@@ -1,6 +1,7 @@
 @model web_robotics.Models.KnowledgeArticle
 @{
     ViewData["Title"] = Model.Title;
+    ViewData["Description"] = Model.Summary;
     var related = ViewBag.RelatedArticles as List<web_robotics.Models.KnowledgeArticle> ?? new();
 }
 
@@ -20,11 +21,17 @@
 
     <div class="row g-4 g-lg-5">
         <!-- Main Article Content -->
-        <div class="col-lg-8">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@ContentChoices.Domain(Model.Category)</span>
-                <span class="badge bg-warning-subtle text-warning">@Model.Level</span>
-                <span class="badge bg-secondary-subtle text-light"><i class="bi bi-clock me-1"></i>@Model.ReadTimeMinutes phút đọc</span>
+        <article class="col-lg-8" data-reading-area>
+            <div class="document-meta">
+                @if (!string.IsNullOrWhiteSpace(Model.Category))
+                {
+                    <span>@ContentChoices.Domain(Model.Category)</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Level))
+                {
+                    <span>@Model.Level</span>
+                }
+                <span>@Model.ReadTimeMinutes phút đọc</span>
             </div>
 
             <h1 class="page-title mb-3">@Model.Title</h1>
@@ -40,11 +47,10 @@
 
             <partial name="_ArticleCover" model="Model" />
 
-            <!-- Lead Summary Box -->
-            <div class="card bg-darker-subtle p-4 mb-4">
-                <div class="fs-xs text-cyan fw-bold mb-1"><i class="bi bi-bookmark-star me-1"></i>Tóm lược kiến thức cốt lõi:</div>
-                <p class="text-secondary-emphasis fs-sm mb-0 leading-relaxed">@Model.Summary</p>
-            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.Summary))
+            {
+                <p class="text-secondary fs-5 mb-4">@Model.Summary</p>
+            }
 
             <!-- Content with MathJax/KaTeX & Code Blocks -->
             <div class="markdown-body reading-copy fs-6 mb-5">
@@ -70,45 +76,42 @@
                 <div class="card bg-dark-card p-4 mb-5">
                     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                         <div>
-                            <h5 class="fw-bold text-light mb-1"><i class="bi bi-robot text-cyan me-2"></i>Chưa hiểu rõ một phương trình hoặc thuật toán?</h5>
-                            <p class="text-secondary fs-sm mb-0">Hỏi ngay Trợ lý AI để giải thích chi tiết từng bước bằng ngôn ngữ trực quan.</p>
+                            <h5 class="fw-bold text-light mb-1">Bạn muốn tìm hiểu thêm?</h5>
+                            <p class="text-secondary fs-sm mb-0">Đặt câu hỏi về nội dung bài viết.</p>
                         </div>
                         <button type="button" class="btn btn-cyan rounded-pill px-4" data-chat-question="Giải thích thêm về nội dung: @Model.Title">
-                            Hỏi AI ngay
+                            Hỏi trợ lý RoboLab
                         </button>
                     </div>
                 </div>
             }
             <partial name="_Discussion" model="ViewBag.Discussion" />
-        </div>
+        </article>
 
-        <!-- Sidebar Related -->
-        <div class="col-lg-4">
-            <div class="card bg-dark-card p-4 mb-4 shadow">
-                <h5 class="fw-bold text-light mb-3 border-bottom border-secondary pb-2">
-                    <i class="bi bi-journal-bookmark me-2 text-cyan"></i>Bài Viết Liên Quan
-                </h5>
-
-                <div class="space-y-3">
-                    @foreach (var item in related)
-                    {
-                        <div class="position-relative p-3 bg-darker rounded-3 border border-secondary-subtle">
-                            <span class="badge bg-primary-subtle text-primary fs-xs mb-1">@ContentChoices.Domain(item.Category)</span>
-                            <h6 class="fs-sm fw-bold mb-1">
-                                <a asp-action="Detail" asp-route-id="@item.Slug" class="stretched-link text-light text-decoration-none hover-cyan">
-                                    @item.Title
-                                </a>
-                            </h6>
-                            <small class="text-secondary fs-xs d-block mb-1 text-truncate">@item.Summary</small>
-                            <div class="fs-xs text-muted"><i class="bi bi-clock me-1"></i>@item.ReadTimeMinutes phút đọc</div>
-                        </div>
-                    }
-                </div>
-            </div>
-
-            <div class="card bg-dark-card p-4 shadow">
-                <a asp-controller="Docs" asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill w-100">Xem tài liệu dự án</a>
-            </div>
-        </div>
+        <aside class="col-lg-4">
+            @if (related.Count > 0)
+            {
+                <h2 class="h5 fw-semibold mb-3">Bài viết liên quan</h2>
+                @foreach (var item in related)
+                {
+                    <div class="position-relative py-3 border-top">
+                        @if (!string.IsNullOrWhiteSpace(item.Category))
+                        {
+                            <span class="lab-kicker text-cyan mb-1">@ContentChoices.Domain(item.Category)</span>
+                        }
+                        <h3 class="h6 fw-semibold lh-base mb-1">
+                            <a asp-action="Detail" asp-route-id="@item.Slug" class="stretched-link text-light text-decoration-none hover-cyan">@item.Title</a>
+                        </h3>
+                        <p class="text-secondary fs-sm mb-1 line-clamp-2">@item.Summary</p>
+                        <span class="fs-xs text-muted">@item.ReadTimeMinutes phút đọc</span>
+                    </div>
+                }
+            }
+            <a asp-controller="Docs" asp-action="Index" class="btn btn-sm btn-outline-cyan mt-3">Xem tài liệu dự án</a>
+        </aside>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/lab-reading.js" asp-append-version="true" defer></script>
+}

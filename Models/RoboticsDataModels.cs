@@ -110,6 +110,10 @@ namespace web_robotics.Models
         public int TotalProjects { get; set; }
         public int CompletedProducts { get; set; }
         public int ActivePublications { get; set; }
+        public int ArticleCount { get; set; }
+        public int MemberCount { get; set; }
+        public IReadOnlyList<MagazineIssue> LatestIssues { get; set; } = [];
+        public IReadOnlyDictionary<int, DateTime> ProjectUpdatedDates { get; set; } = new Dictionary<int, DateTime>();
         public List<ProjectItem> Projects { get; set; } = new();
         public List<ResearchPublication> RecentPublications { get; set; } = new();
         public List<KnowledgeArticle> LatestArticles { get; set; } = new();

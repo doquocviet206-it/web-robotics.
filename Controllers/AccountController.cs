@@ -316,7 +316,14 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
     public IActionResult ShareKnowledge()
     {
         if (User.CanWriteArticle())
+        {
+            var adminPort = configuration.GetValue("AdminPortal:Port", 5192);
+            if (User.IsInRole(AdminAccount.Administrator) && HttpContext.Connection.LocalPort != adminPort)
+                return Redirect(Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
+                    AdminPortalHome, new Dictionary<string, string?> { ["tab"] = "articles", ["edit"] = "0" }));
+
             return RedirectToAction("Index", "Admin", new { tab = "articles", edit = 0 });
+        }
 
         return User.IsInRole(AdminAccount.User)
             ? RedirectToAction(nameof(UserHome))
@@ -367,6 +374,8 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
     {
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return Forbid();
         var profile = await db.Profiles.FindAsync(id) ?? new UserProfile();
+        ViewBag.SavedEmail = profile.ContactEmail?.Trim() ?? "";
+        ViewBag.SavedPhone = profile.Phone?.Trim() ?? "";
         profile.JobTitle = await db.Accounts.Where(a => a.Id == id).Select(a => a.JobTitle).SingleAsync();
         return View(profile);
     }
@@ -387,20 +396,28 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
         if (!ContentChoices.TryChoice(input.JobTitle, jobTitleOther, 100, false, out var jobTitle))
             ModelState.AddModelError(nameof(input.JobTitle), "Chọn chức vụ hoặc nhập chức vụ khác tối đa 100 ký tự.");
         input.JobTitle = jobTitle;
-        var email = input.ContactEmail?.Trim();
-        var phone = input.Phone?.Trim();
+        var email = string.IsNullOrWhiteSpace(input.ContactEmail) ? null : input.ContactEmail.Trim();
+        var phone = string.IsNullOrWhiteSpace(input.Phone) ? null : input.Phone.Trim();
+        var savedEmail = string.IsNullOrWhiteSpace(profile?.ContactEmail) ? null : profile.ContactEmail.Trim();
+        var savedPhone = string.IsNullOrWhiteSpace(profile?.Phone) ? null : profile.Phone.Trim();
+        var changedEmail = !string.Equals(email, savedEmail, StringComparison.Ordinal);
+        var changedPhone = !string.Equals(phone, savedPhone, StringComparison.Ordinal);
+        var changedContact = changedEmail || changedPhone;
         if (phone != null && NormalizePhone(phone) is null)
             ModelState.AddModelError(nameof(input.Phone), "Nhập số điện thoại Việt Nam hoặc số có mã quốc gia.");
-        if ((email != null || profile?.ContactEmail != null) && AccountMail.ValidEmail(email) == null)
+        if ((email != null || savedEmail != null) && AccountMail.ValidEmail(email) == null)
             ModelState.AddModelError(nameof(input.ContactEmail), "Địa chỉ email chưa hợp lệ.");
         if (account.GoogleSubject == null)
         {
-            if (string.IsNullOrEmpty(currentPassword))
-                ModelState.AddModelError(nameof(currentPassword), "Vui lòng nhập mật khẩu hiện tại.");
-            else if (hasher.VerifyHashedPassword(account, account.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
-                ModelState.AddModelError(nameof(currentPassword), "Mật khẩu hiện tại chưa đúng.");
+            if (changedContact)
+            {
+                if (string.IsNullOrEmpty(currentPassword))
+                    ModelState.AddModelError(nameof(currentPassword), "Vui lòng nhập mật khẩu hiện tại.");
+                else if (hasher.VerifyHashedPassword(account, account.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
+                    ModelState.AddModelError(nameof(currentPassword), "Mật khẩu hiện tại chưa đúng.");
+            }
         }
-        else if ((email != profile?.ContactEmail || phone != profile?.Phone)
+        else if (changedContact
             && (!long.TryParse(User.FindFirstValue("robolab:google-auth-time"), out var timestamp)
                 || DateTimeOffset.UtcNow.ToUnixTimeSeconds() - timestamp > 300))
         {
@@ -426,8 +443,8 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
         {
             if (profile == null) { profile = new UserProfile { AccountId = id }; db.Profiles.Add(profile); }
             profile.DisplayName = input.DisplayName?.Trim();
-            var changedEmail = account.GoogleSubject == null && email != profile.ContactEmail;
-            if (changedEmail) account.PasswordVersion++;
+            var resetPasswordVersion = account.GoogleSubject == null && changedEmail;
+            if (resetPasswordVersion) account.PasswordVersion++;
             profile.ContactEmail = email;
             profile.Phone = phone;
             profile.Organization = input.Organization?.Trim();
@@ -438,7 +455,7 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
             try
             {
                 await db.SaveChangesAsync(ct);
-                if (changedEmail) await RefreshSessionAsync(account);
+                if (resetPasswordVersion) await RefreshSessionAsync(account);
                 TempData["Success"] = "Đã lưu thông tin hồ sơ.";
                 return RedirectToAction(nameof(EditProfile));
             }
@@ -453,6 +470,8 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
             input.Avatar = saved?.Avatar;
             input.AvatarType = saved?.AvatarType;
         }
+        ViewBag.SavedEmail = savedEmail ?? "";
+        ViewBag.SavedPhone = savedPhone ?? "";
         return View(input);
     }
     [HttpPost("dang-xuat")]

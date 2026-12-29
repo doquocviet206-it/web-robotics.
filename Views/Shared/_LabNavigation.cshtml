@@ -1,0 +1,93 @@
+@model LabNavigation
+@using web_robotics.Data
+@inject IConfiguration Configuration
+@{
+    var menu = new[]
+    {
+        (Name: "Trang chủ", Controller: "Home", Action: "Index", Anchor: "", Image: "/images/robolab-studio.webp"),
+        (Name: "Lĩnh vực nghiên cứu", Controller: "Home", Action: "Index", Anchor: "research-fields", Image: "/lab/projects/oia/nhan-dien-nguoi-va-xe.png"),
+        (Name: "Dự án", Controller: "Projects", Action: "Index", Anchor: "", Image: "/lab/projects/robot-agv.jpg"),
+        (Name: "Kiến thức", Controller: "Knowledge", Action: "Index", Anchor: "", Image: "/lab/projects/filmbot/khung-hinh-demo-follow.jpeg"),
+        (Name: "Tạp chí", Controller: "Magazines", Action: "Index", Anchor: "", Image: "/images/home-circuit-board.jpg"),
+        (Name: "Tài liệu", Controller: "Docs", Action: "Index", Anchor: "", Image: "/lab/projects/3d-vr.jpg"),
+        (Name: "Liên hệ", Controller: "Home", Action: "Contact", Anchor: "", Image: "/images/robolab-studio.webp")
+    };
+    var email = web_robotics.Services.AccountMail.ValidEmail(Configuration["LabContact:Email"]);
+}
+<header class="lab-sitebar" data-lab-sitebar>
+    <nav class="lab-navbar" aria-label="Điều hướng chính">
+        <a asp-controller="Home" asp-action="Index" class="lab-nav-brand" aria-label="@Model.SiteName">
+            <partial name="_RoboLabLogo" model="Model.SiteName" />
+        </a>
+        <div class="lab-nav-links">
+            <a asp-controller="Home" asp-action="Index" aria-current="@(Model.IsHome ? "page" : null)">Trang chủ</a>
+            <a asp-controller="Projects" asp-action="Index" aria-current="@(Model.Controller == "Projects" ? "page" : null)">Dự án</a>
+            <a asp-controller="Research" asp-action="Index" aria-current="@(Model.Controller == "Research" ? "page" : null)">Nghiên cứu</a>
+        </div>
+        <div class="lab-nav-tools">
+            <div class="lab-nav-links lab-nav-resources">
+                <a asp-controller="Knowledge" asp-action="Index" aria-current="@(Model.Controller == "Knowledge" ? "page" : null)">Kiến thức</a>
+                <a asp-controller="Magazines" asp-action="Index" aria-current="@(Model.Controller == "Magazines" ? "page" : null)">Tạp chí</a>
+            </div>
+            <a asp-controller="Search" asp-action="Index" class="lab-icon-button lab-nav-search" aria-label="Tìm kiếm nội dung" title="Tìm kiếm nội dung"><i class="bi bi-search" aria-hidden="true"></i></a>
+            @if (User.CanWriteArticle())
+            {
+                <a class="lab-button lab-write" asp-controller="Account" asp-action="ShareKnowledge" title="Thêm bài viết">
+                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                    <span>Thêm bài viết</span>
+                </a>
+            }
+            <partial name="_AccountHeaderControls" model="Model.Account" />
+            <button type="button" class="lab-icon-button lab-menu-open" data-lab-menu-open aria-controls="lab-menu" aria-expanded="false" aria-label="Mở menu điều hướng" hidden>
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+        </div>
+    </nav>
+    <noscript>
+        <details class="lab-nav-fallback"><summary>Điều hướng</summary>
+            @foreach (var item in menu)
+            {
+                <a asp-controller="@item.Controller" asp-action="@item.Action" asp-fragment="@item.Anchor">@item.Name</a>
+            }
+            <a asp-controller="Research" asp-action="Index">Nghiên cứu</a>
+            <a asp-controller="Account" asp-action="ShareKnowledge">Đăng bài</a>
+        </details>
+    </noscript>
+</header>
+<dialog id="lab-menu" class="lab-menu" data-lab-menu data-lenis-prevent aria-label="Menu điều hướng">
+    <div class="lab-menu-shell">
+        <header class="lab-menu-header">
+            <a asp-controller="Home" asp-action="Index" aria-label="@Model.SiteName"><img src="~/images/robolab-rl-admin.png" asp-append-version="true" width="720" height="164" alt="" /></a>
+            <form method="dialog"><button type="submit" class="lab-icon-button" aria-label="Đóng menu" autofocus><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
+        </header>
+        <div class="lab-menu-main">
+            <nav aria-label="Khám phá RoboLab">
+                @for (var i = 0; i < menu.Length; i++)
+                {
+                    var item = menu[i];
+                    <a asp-controller="@item.Controller" asp-action="@item.Action" asp-fragment="@item.Anchor"
+                       data-menu-image="@item.Image" aria-current="@(item.Controller == Model.Controller && item.Anchor == "" && ViewContext.RouteData.Values["action"]?.ToString() == item.Action ? "page" : null)">@item.Name <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                }
+            </nav>
+            <div class="lab-menu-aside">
+                <img data-menu-preview src="~/images/robolab-studio-small.webp" width="640" height="480" alt="" loading="lazy" />
+                <form role="search" class="lab-menu-search search-suggest-wrapper" asp-controller="Search" asp-action="Index" method="get">
+                    <label for="lab-menu-query">Tìm kiếm nội dung</label>
+                    <div class="lab-actions">
+                        <input id="lab-menu-query" type="search" name="q" class="form-control" placeholder="Dự án, bài viết, tài liệu…" autocomplete="off" data-search-suggest="true" />
+                        <button class="lab-icon-button" type="submit" aria-label="Tìm kiếm"><i class="bi bi-search" aria-hidden="true"></i></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <footer class="lab-menu-footer">
+            <div class="lab-actions">
+                <a asp-controller="Research" asp-action="Index">Công bố khoa học</a>
+                <a asp-controller="Projects" asp-action="Completed">Sản phẩm hoàn thành</a>
+                <a asp-controller="Account" asp-action="ShareKnowledge">Đăng bài</a>
+            </div>
+            @if (email != null) { <a href="mailto:@email" translate="no">@email</a> }
+            else { <a asp-controller="Home" asp-action="Contact">Liên hệ và hợp tác</a> }
+        </footer>
+    </div>
+</dialog>

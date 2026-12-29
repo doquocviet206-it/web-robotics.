@@ -1,5 +1,18 @@
 (() => {
-    // Broken remote and relative URLs cannot be checked by ProjectCoverTagHelper.
+    // Update the period before the catalog form serializes the change.
+    document.addEventListener('change', event => {
+        const field = event.target;
+        const filter = field.closest?.('.time-filter');
+        if (!filter) return;
+        const period = filter.querySelector('select[name="period"]');
+        if (field.matches('input[type="date"]') && field.value) {
+            period.value = 'custom';
+        } else if (field === period && period.value !== 'custom') {
+            for (const date of filter.querySelectorAll('input[type="date"]')) date.value = '';
+        }
+    }, true);
+
+    // Broken remote URLs cannot be checked by ProjectCoverTagHelper.
     function checkCover(image) {
         const placeholder = image.dataset.projectCover;
         if (image.getAttribute('src') === placeholder) {

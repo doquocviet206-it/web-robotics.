@@ -1,17 +1,16 @@
-/* The translucent highlight sits over each control's existing theme color. */
 .back-to-top {
     position: fixed;
     z-index: 1030;
     inset-inline-end: max(20px, env(safe-area-inset-right));
     bottom: max(20px, env(safe-area-inset-bottom));
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: 1px solid var(--lab-border);
     border-radius: 50%;
     background: var(--lab-panel);
     color: var(--lab-cyan-hover);
-    box-shadow: 0 4px 14px #07162540;
+    box-shadow: var(--shadow-panel);
     font: 600 1.4rem/1 system-ui, sans-serif;
     cursor: pointer;
 }
@@ -23,69 +22,32 @@
 :root:is([data-bs-theme="light"], [data-admin]:not([data-admin-theme="dark"])) .back-to-top:is(:hover, :focus-visible) {
     background: var(--lab-paper-tint);
 }
-body:has(.btn-float-ai) .back-to-top { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 68px); }
-@media print {
-    .back-to-top { display: none; }
+body:has(.auth-page) .back-to-top { display: none; }
+@media (max-width: 767px) {
+    .admin-main, .account-center { padding-block-end: max(80px, var(--page-space)); }
 }
+@media print { .back-to-top { display: none; } }
 
-:is(.btn, .robot-action, .project-step, .ai-chat-action, .button, .header-preference-button, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]) {
-    background-image:
-        linear-gradient(112deg, transparent 42%, #ffffff12 50%, transparent 58%),
-        linear-gradient(180deg, #ffffff0d, transparent 55%, #00162912);
-    background-repeat: no-repeat;
-    background-size: 250% 100%, 100% 100%;
-    background-position: 100% center, center;
-    box-shadow: inset 0 1px #fff5, inset 0 -1px #00162933;
+:is(.btn, .button, .header-preference-button, .robot-action, .project-step, .ai-chat-action, .page-link) {
+    transition: background-color var(--motion), border-color var(--motion), color var(--motion);
 }
-
-:is(.btn, .robot-action, .project-step, .ai-chat-action, .button, .header-preference-button, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]):is(:focus-visible, :active) {
-    box-shadow: inset 0 1px #fff7, inset 0 -1px #00162933, 0 0 12px #65d8ff33;
+:is(.btn, .button, .lab-link, .lab-button, .lab-icon-button, .page-link, .nav-link, .admin-sidebar a):focus-visible {
+    outline: 2px solid var(--cyan-accent);
+    outline-offset: 3px;
 }
-
-@media (hover: hover) and (pointer: fine) {
-    .navbar .nav-link:hover {
-        color: var(--cyan-accent);
-        background-color: var(--bg-card-hover);
-    }
-
-    [data-bs-theme="light"] .navbar .nav-link:hover {
-        background-color: var(--lab-paper-tint);
-    }
-
-    :is(.btn, .robot-action, .project-step, .ai-chat-action, .button, .header-preference-button, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]):hover {
-        background-position: 0% center, center;
-        box-shadow: inset 0 1px #fff8, inset 0 -1px #00162933, 0 5px 16px #07162532;
-    }
-
-    :is(.card-hover-effect, .robot-links a):hover {
-        border-color: var(--cyan-accent) !important;
-        background-image: linear-gradient(155deg, #65d8ff14, transparent 56%);
-    }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    :is(.btn, .robot-action, .project-step, .ai-chat-action, .button, .header-preference-button, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]) {
-        transition: background-position var(--motion), background-color var(--motion), border-color var(--motion),
-            color var(--motion), box-shadow var(--motion), scale var(--motion), translate var(--motion);
-    }
-
-    :is(.card-hover-effect, .robot-links a) {
-        transition: translate var(--motion), border-color var(--motion), background-color var(--motion);
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-        :is(.btn, .robot-action, .project-step, .ai-chat-action, .button, .header-preference-button, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]):hover {
-            translate: 0 -2px;
-        }
-
-        .card-hover-effect:hover {
-            translate: 0 -3px;
-        }
-    }
-
-    :is(.btn, .robot-action, .project-step, .ai-chat-action, .button, .header-preference-button, :where(.navbar) .nav-link):not(:disabled, .disabled, [aria-disabled="true"]):active {
-        translate: 0 1px;
-        scale: .97;
-        transition-duration: 90ms;
-    }
+.btn.rounded-pill, .btn.btn-lg, .button.primary, .robot-action { border-radius: var(--radius-control) !important; }
+.btn:not(.btn-link, .btn-xs, .btn-sm) { padding-inline: 16px; }
+:is(.btn, .lab-link, .lab-button, .lab-icon-button, .button) .bi { font-size: 1rem; line-height: 1; flex-shrink: 0; }
+:is(.btn, .lab-link, .button) .bi[class*="me-"] { margin-right: 0 !important; }
+:where(.card, .admin-panel, .filter-panel, .auth-panel, .editorial-article-card) { min-width: 0; }
+:is(.form-select, .form-control, .input-group-text) { color: var(--text-primary); background-color: var(--bg-inset); }
+:is(.form-control, .form-select):focus { background-color: var(--bg-inset); color: var(--text-primary); }
+:is(.filter-panel, .lab-home-filter) .input-group-text { color: var(--text-secondary); }
+:where(.page-section, .admin-main, .auth-panel) :is(h1,h2,h3,h4,h5,h6) { overflow-wrap: anywhere; }
+:where(body) { font-variant-numeric: tabular-nums; }
+.badge:not(.rounded-circle) { font-weight: 500; font-size: .8125rem; padding: 4px 8px; border-radius: 6px; }
+.fw-bold, .fw-bolder { font-weight: 600 !important; }
+@media (max-width: 767px) {
+    .filter-panel { padding: 16px; }
+    .lab-doc-search > .btn { flex-grow: 1; }
 }

@@ -1,6 +1,6 @@
 @model (string? AccountPath, string? AccountLabel, bool SignedIn, bool HasAvatar)
 
-<div class="header-account-controls order-xxl-last">
+<div class="header-account-controls">
     <partial name="_Preferences" />
     @if (Model.SignedIn)
     {

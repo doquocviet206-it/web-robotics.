@@ -5,12 +5,12 @@
 @inject IConfiguration Configuration
 @model AdminIndexModel
 @{
-    Layout = "_AdminLayout";
+    Layout = "_WorkspaceLayout";
     var sections = new[] {
-        (Key: "projects", Label: "Dự án", Singular: "dự án", Icon: "▦", Action: "Project", Detail: "Trạng thái"),
-        (Key: "articles", Label: "Bài viết", Singular: "bài viết", Icon: "≡", Action: "Article", Detail: "Cấp độ"),
-        (Key: "publications", Label: "Công bố", Singular: "công bố", Icon: "◇", Action: "Publication", Detail: "Tác giả"),
-        (Key: "documents", Label: "Tài liệu", Singular: "tài liệu", Icon: "▤", Action: "Document", Detail: "Phiên bản")
+        (Key: "projects", Label: "Dự án", Singular: "dự án", Action: "Project", Detail: "Trạng thái"),
+        (Key: "articles", Label: "Bài viết", Singular: "bài viết", Action: "Article", Detail: "Cấp độ"),
+        (Key: "publications", Label: "Công bố", Singular: "công bố", Action: "Publication", Detail: "Tác giả"),
+        (Key: "documents", Label: "Tài liệu", Singular: "tài liệu", Action: "Document", Detail: "Phiên bản")
     };
     var current = sections.Single(section => section.Key == Model.Tab);
     var canEdit = User.Allows(Model.Tab, ContentAccess.Edit);
@@ -21,7 +21,9 @@
         ? Url.Action("ProjectReviews", new { q = Model.Query, category = Model.Category, page = Model.Page })
         : communityUser ? Url.Action("UserHome", "Account")
             : Url.Action("Index", new { tab = Model.Tab, q = Model.Query, category = Model.Category, page = Model.Page });
-    ViewData["Title"] = current.Label;
+    ViewData["Title"] = communityUser && Model.Editor != null ? "Chia sẻ kiến thức" : current.Label;
+    ViewData["WorkspaceTab"] = Model.Tab;
+    ViewData["WritingArticle"] = Model.Editor is KnowledgeArticle;
     var publicSite = Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191";
     var hasFilter = Model.Query.Length > 0 || Model.Category.Length > 0;
 }
@@ -33,199 +35,143 @@
     <script src="~/js/project-features.js" asp-append-version="true" defer></script>
     <script src="~/js/admin.js" asp-append-version="true" defer></script>
 }
-<a class="skip-link" href="#admin-main">Đến nội dung</a>
-<div class="admin-shell">
-    <aside class="admin-sidebar">
-        <a class="admin-brand" asp-action="Index">
-            <img src="~/images/robolab-rl-admin.png" asp-append-version="true" width="150" height="34" alt="RoboLab" />
-            <small>@(communityUser ? "Cộng đồng Robotics và AI" : "Quản trị nội dung")</small>
-        </a>
-        <button hidden type="button" class="menu-trigger" aria-controls="admin-nav" aria-expanded="false">
-            <span aria-hidden="true">☰</span> Menu
-        </button>
-        <nav id="admin-nav" aria-label="Quản lý nội dung">
-            @if (communityUser)
-            {
-                <a asp-controller="Account" asp-action="UserHome">Tài khoản của tôi</a>
-            }
-            @foreach (var entry in sections.Where(section => User.Allows(section.Key, ContentAccess.Read)))
-            {
-                <a asp-action="Index" asp-route-tab="@entry.Key" aria-current="@(entry.Key == Model.Tab ? "page" : null)">
-                    <span class="nav-icon" aria-hidden="true">@entry.Icon</span>@entry.Label
-                </a>
-            }
-            @if (User.Allows("articles", ContentAccess.Edit))
-            {
-                <a asp-controller="AdminMagazines" asp-action="Index">Tạp chí</a>
-            }
-            @if (User.IsInRole(web_robotics.Data.AdminAccount.Administrator))
-            {
-                <a asp-action="ArticleReviews">Bài viết chờ duyệt</a>
-                <details open>
-                    <summary>Quản lý tài khoản</summary>
-                    <a asp-controller="AdminAccounts" asp-action="Invite"><span class="nav-icon" aria-hidden="true">◎</span>Mời nhân sự</a>
-                    <a asp-controller="AdminAccounts" asp-action="Lookup"><span class="nav-icon" aria-hidden="true">◎</span>Tra cứu tài khoản</a>
-                </details>
-                <a asp-controller="Admin" asp-action="History"><span class="nav-icon" aria-hidden="true">◷</span>Lịch sử thay đổi</a>
-                <a asp-controller="AdminSite" asp-action="Index"><span class="nav-icon" aria-hidden="true">◐</span>Giao diện web</a>
-            }
-            <a asp-controller="Account" asp-action="EditProfile">Hồ sơ cá nhân</a>
-            @if (!User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
-            {
-                <a asp-controller="Account" asp-action="ChangePassword">Đổi mật khẩu</a>
-            }
-        </nav>
-        <div class="admin-signout">
-            <a class="public-link" href="@publicSite" target="_blank" rel="noopener">Xem trang chủ <span aria-hidden="true">↗</span></a>
-            <form asp-controller="Account" asp-action="Logout" method="post">
-                <button type="submit">Đăng xuất <span aria-hidden="true">↗</span></button>
+<header class="admin-header">
+    <h1>@ViewData["Title"]</h1>
+    <div class="admin-header-actions">
+        @if (Model.Tab == "projects" && canEdit)
+        {
+            <a class="button" asp-action="ProjectReviews">Dự án chờ duyệt</a>
+        }
+        @if (Model.Tab == "articles" && Model.Editor == null && User.IsInRole(AdminAccount.Administrator))
+        {
+            <a class="button" asp-action="ArticleReviews">Bài viết chờ duyệt</a>
+        }
+        @if (Model.Editor == null && canCreate)
+        {
+            <a class="button primary" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query"
+               asp-route-category="@Model.Category" asp-route-page="@Model.Page" asp-route-edit="0">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm @current.Singular
+            </a>
+        }
+        else if (Model.Editor != null)
+        {
+            <a class="button" href="@listUrl"><i class="bi bi-arrow-left" aria-hidden="true"></i> Về danh sách</a>
+        }
+    </div>
+</header>
+
+<partial name="_FlashMessages" />
+
+@if (Model.Editor != null)
+{
+    <partial name="_Editor" model="Model" />
+}
+else
+{
+    <section class="admin-panel" aria-labelledby="list-title">
+        <div class="list-head">
+            <h2 id="list-title">Danh sách @current.Singular <span>@Model.Total</span></h2>
+            <form class="filters" asp-action="Index" method="get" role="search">
+                <input type="hidden" name="tab" value="@Model.Tab" />
+                <div><label for="admin-query">Tìm kiếm</label><input id="admin-query" type="search" name="q" value="@Model.Query" placeholder="Nhập từ khóa" /></div>
+                <div><label for="admin-category">Danh mục</label>
+                    <select id="admin-category" name="category">
+                        <option value="">Tất cả danh mục</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category" selected="@(category == Model.Category)">@category</option>
+                        }
+                    </select>
+                </div>
+                <button type="submit" class="button primary">Áp dụng</button>
+                @if (hasFilter)
+                {
+                    <a class="button quiet" asp-action="Index" asp-route-tab="@Model.Tab">Bỏ lọc</a>
+                }
             </form>
         </div>
-    </aside>
-    <main id="admin-main" class="admin-main" tabindex="-1">
-        <header class="admin-header">
-            <div>
-                <p class="admin-context">@(communityUser ? "Cộng đồng Robotics và AI" : "Quản trị / Nội dung")</p>
-                <h1>@(communityUser && Model.Editor != null ? "Chia sẻ kiến thức" : current.Label)</h1>
-            </div>
-            <div class="admin-header-actions">
-                @if (Model.Tab == "projects" && canEdit)
-                {
-                    <a class="button" asp-action="ProjectReviews">Dự án chờ duyệt</a>
-                }
-                @if (Model.Tab == "articles" && Model.Editor == null && User.IsInRole(AdminAccount.Administrator))
-                {
-                    <a class="button" asp-action="ArticleReviews">Bài viết chờ duyệt</a>
-                }
-                @if (Model.Editor == null && canCreate)
-                {
-                    <a class="button primary" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query"
-                       asp-route-category="@Model.Category" asp-route-page="@Model.Page" asp-route-edit="0">
-                        <span aria-hidden="true">+</span> Thêm @current.Singular
-                    </a>
-                }
-                else if (Model.Editor != null)
-                {
-                    <a class="button" href="@listUrl">← Về danh sách</a>
-                }
-                <partial name="_Preferences" />
-            </div>
-        </header>
-
-        <partial name="_FlashMessages" />
-
-        @if (Model.Editor != null)
+        @if (Model.Rows.Count == 0)
         {
-            <partial name="_Editor" model="Model" />
+            <div class="empty-state">
+                <h3>@(hasFilter ? "Không tìm thấy kết quả" : $"Chưa có {current.Singular}")</h3>
+                <p>@(hasFilter ? "Thử đổi từ khóa hoặc danh mục." : canCreate ? $"Dùng nút Thêm {current.Singular} để tạo mục đầu tiên." : "Nội dung mới sẽ xuất hiện ở đây.")</p>
+            </div>
         }
         else
         {
-            <section class="admin-panel" aria-labelledby="list-title">
-                <div class="list-head">
-                    <h2 id="list-title">Danh sách @current.Singular <span>@Model.Total</span></h2>
-                    <form class="filters" asp-action="Index" method="get" role="search">
-                        <input type="hidden" name="tab" value="@Model.Tab" />
-                        <div><label for="admin-query">Tìm kiếm</label><input id="admin-query" type="search" name="q" value="@Model.Query" placeholder="Nhập từ khóa" /></div>
-                        <div><label for="admin-category">Danh mục</label>
-                            <select id="admin-category" name="category">
-                                <option value="">Tất cả danh mục</option>
-                                @foreach (var category in Model.Categories)
-                                {
-                                    <option value="@category" selected="@(category == Model.Category)">@category</option>
-                                }
-                            </select>
-                        </div>
-                        <button type="submit" class="button primary">Áp dụng</button>
-                        @if (hasFilter)
+            @if (canDelete)
+            {
+                <noscript><p class="notice">Bật JavaScript để dùng chức năng xóa.</p></noscript>
+                <form id="bulk-delete" asp-action="DeleteSelected" method="post" class="editor-actions bulk-actions"
+                      data-confirm="Xóa vĩnh viễn các mục đã chọn?" data-confirm-label="Xóa các mục đã chọn" hidden>
+                    <input type="hidden" name="tab" value="@Model.Tab" />
+                    <partial name="_ListState" model="Model" />
+                    <label class="selection-label"><input type="checkbox" id="select-page" /> Chọn tất cả trên trang</label>
+                    <span role="status"><span id="selection-count">0</span> mục đã chọn</span>
+                    <button type="submit" class="button danger-solid" disabled>Xóa các mục đã chọn</button>
+                </form>
+            }
+            <table class="content-table @(Model.Tab == "articles" ? "article-table" : null)" role="table">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        @if (canDelete)
                         {
-                            <a class="button quiet" asp-action="Index" asp-route-tab="@Model.Tab">Bỏ lọc</a>
+                            <th class="selection-cell" role="columnheader" scope="col">Chọn</th>
                         }
-                    </form>
-                </div>
-                @if (Model.Rows.Count == 0)
-                {
-                    <div class="empty-state">
-                        <h3>@(hasFilter ? "Không tìm thấy kết quả" : $"Chưa có {current.Singular}")</h3>
-                        <p>@(hasFilter ? "Thử đổi từ khóa hoặc danh mục." : canCreate ? $"Dùng nút Thêm {current.Singular} để tạo mục đầu tiên." : "Nội dung mới sẽ xuất hiện ở đây.")</p>
-                    </div>
-                }
-                else
-                {
-                    @if (canDelete)
+                        <th role="columnheader" scope="col">Tiêu đề</th>
+                        <th role="columnheader" scope="col">@current.Detail</th>
+                        @if (canEdit)
+                        {
+                            <th class="actions-column" role="columnheader" scope="col">Thao tác</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody role="rowgroup">
+                    @foreach (var item in Model.Rows)
                     {
-                        <noscript><p class="notice">Bật JavaScript để dùng chức năng xóa.</p></noscript>
-                        <form id="bulk-delete" asp-action="DeleteSelected" method="post" class="editor-actions bulk-actions"
-                              data-confirm="Xóa vĩnh viễn các mục đã chọn?" data-confirm-label="Xóa các mục đã chọn" hidden>
-                            <input type="hidden" name="tab" value="@Model.Tab" />
-                            <partial name="_ListState" model="Model" />
-                            <label class="selection-label"><input type="checkbox" id="select-page" /> Chọn tất cả trên trang</label>
-                            <span role="status"><span id="selection-count">0</span> mục đã chọn</span>
-                            <button type="submit" class="button danger-solid" disabled>Xóa các mục đã chọn</button>
-                        </form>
-                    }
-                    <table class="content-table @(Model.Tab == "articles" ? "article-table" : null)" role="table">
-                        <thead role="rowgroup">
-                            <tr role="row">
-                                @if (canDelete)
-                                {
-                                    <th class="selection-cell" role="columnheader" scope="col">Chọn</th>
-                                }
-                                <th role="columnheader" scope="col">Tiêu đề</th>
-                                <th role="columnheader" scope="col">@current.Detail</th>
-                                @if (canEdit)
-                                {
-                                    <th class="actions-column" role="columnheader" scope="col">Thao tác</th>
-                                }
-                            </tr>
-                        </thead>
-                        <tbody role="rowgroup">
-                            @foreach (var item in Model.Rows)
+                        <tr role="row">
+                            @if (canDelete)
                             {
-                                <tr role="row">
-                                    @if (canDelete)
-                                    {
-                                        <td role="cell" class="selection-cell">
-                                            <label class="selection-label">
-                                                <input type="checkbox" name="ids" value="@item.Id" form="bulk-delete"
-                                                       aria-label="Chọn @item.Title" disabled />
-                                            </label>
-                                        </td>
-                                    }
-                                    <td role="cell" class="item-title">
-                                        <strong>@item.Title</strong>
-                                        <small>@(Model.Tab is "projects" or "articles" ? ContentChoices.Domain(item.Category) : item.Category) @(item.Year.HasValue ? $"· {item.Year}" : "")</small>
-                                        @if (Model.Tab == "articles" && !string.IsNullOrWhiteSpace(item.Slug))
-                                        {
-                                            <a class="article-public-link" href="@(publicSite.TrimEnd('/') + Url.Action("Detail", "Knowledge", new { id = item.Slug }))"
-                                               target="_blank" rel="noopener" aria-label="Xem bản đã đăng của @item.Title (mở thẻ mới)">Xem bản đã đăng ↗</a>
-                                        }
-                                    </td>
-                                    <td role="cell" class="item-detail"><span class="mobile-detail">@current.Detail</span><span class="@(Model.Tab == "projects" ? item.Detail == "Đã hoàn thành" ? "tag done" : "tag" : "")">@(string.IsNullOrWhiteSpace(item.Detail) ? "—" : item.Detail)</span></td>
-                                    @if (canEdit)
-                                    {
-                                        <td role="cell">
-                                            <div class="row-actions">
-                                                <a class="button action-edit" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query"
-                                                   asp-route-category="@Model.Category" asp-route-page="@Model.Page" asp-route-edit="@item.Id"
-                                                   aria-label="@(Model.Tab == "articles" ? $"Xem trước và sửa {item.Title}" : $"Sửa {item.Title}")">@(Model.Tab == "articles" ? "Xem trước và sửa" : "Sửa")</a>
-                                                @if (canDelete)
-                                                {
-                                                    <form asp-action="@("Delete" + current.Action)" method="post" data-confirm="Xóa vĩnh viễn nội dung “@item.Title”?" data-confirm-label="Xóa nội dung">
-                                                        <input type="hidden" name="id" value="@item.Id" />
-                                                        <partial name="_ListState" model="Model" />
-                                                        <button type="submit" class="button action-delete" disabled aria-label="Xóa @item.Title">Xóa</button>
-                                                    </form>
-                                                }
-                                            </div>
-                                        </td>
-                                    }
-                                </tr>
+                                <td role="cell" class="selection-cell">
+                                    <label class="selection-label">
+                                        <input type="checkbox" name="ids" value="@item.Id" form="bulk-delete"
+                                               aria-label="Chọn @item.Title" disabled />
+                                    </label>
+                                </td>
                             }
-                        </tbody>
-                    </table>
-                }
-                <partial name="_Pagination" model="@(ValueTuple.Create(Model.Page, Model.Pages, PageUrl(Model.Page - 1), PageUrl(Model.Page + 1)))" />
-            </section>
+                            <td role="cell" class="item-title">
+                                <strong>@item.Title</strong>
+                                <small>@(Model.Tab is "projects" or "articles" ? ContentChoices.Domain(item.Category) : item.Category) @(item.Year.HasValue ? $"· {item.Year}" : "")</small>
+                                @if (Model.Tab == "articles" && !string.IsNullOrWhiteSpace(item.Slug))
+                                {
+                                    <a class="article-public-link" href="@(publicSite.TrimEnd('/') + Url.Action("Detail", "Knowledge", new { id = item.Slug }))"
+                                       target="_blank" rel="noopener" aria-label="Xem bản đã đăng của @item.Title (mở thẻ mới)">Xem bản đã đăng <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                                }
+                            </td>
+                            <td role="cell" class="item-detail"><span class="mobile-detail">@current.Detail</span><span class="@(Model.Tab == "projects" ? item.Detail == "Đã hoàn thành" ? "tag done" : "tag" : "")">@(string.IsNullOrWhiteSpace(item.Detail) ? "—" : item.Detail)</span></td>
+                            @if (canEdit)
+                            {
+                                <td role="cell">
+                                    <div class="row-actions">
+                                        <a class="button action-edit" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query"
+                                           asp-route-category="@Model.Category" asp-route-page="@Model.Page" asp-route-edit="@item.Id"
+                                           aria-label="@(Model.Tab == "articles" ? $"Xem trước và sửa {item.Title}" : $"Sửa {item.Title}")">@(Model.Tab == "articles" ? "Xem trước và sửa" : "Sửa")</a>
+                                        @if (canDelete)
+                                        {
+                                            <form asp-action="@("Delete" + current.Action)" method="post" data-confirm="Xóa vĩnh viễn nội dung “@item.Title”?" data-confirm-label="Xóa nội dung">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <partial name="_ListState" model="Model" />
+                                                <button type="submit" class="button action-delete" disabled aria-label="Xóa @item.Title">Xóa</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
         }
-    </main>
-</div>
+        <partial name="_Pagination" model="@(ValueTuple.Create(Model.Page, Model.Pages, PageUrl(Model.Page - 1), PageUrl(Model.Page + 1)))" />
+    </section>
+}

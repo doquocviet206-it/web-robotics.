@@ -3,15 +3,15 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
     gap: var(--space-6);
 }
-.magazine-card { overflow-wrap: anywhere; margin-bottom: 0; }
+.magazine-grid > .magazine-card { overflow-wrap: anywhere; margin-bottom: 0; }
 .magazine-card h2 { font-size: 1.4rem; }
 .magazine-card img {
     display: block;
     width: 100%;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 3 / 4;
     object-fit: cover;
     border-radius: var(--radius-panel);
-    margin-bottom: 1rem;
+    transition: transform 250ms ease;
 }
 .magazine-reader {
     width: min(100% - 2 * var(--page-gutter), 66rem);
@@ -70,3 +70,24 @@
 
 .magazine-reader .magazine-actions { justify-content: space-between; }
 .magazine-reader a:not(.button, .btn) { color: var(--cyan-accent); text-decoration: underline; }
+
+.magazine-card-visual { perspective: 950px; margin-bottom: 1rem; }
+.magazine-card h3 { font: 600 clamp(1.4rem, 3vw, 1.9rem)/1.14 var(--font-display); }
+.magazine-reader:fullscreen {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: clamp(1rem, 4vw, 3rem) max(var(--page-gutter), calc((100% - 66rem) / 2));
+    overflow-y: auto;
+    background: var(--bg-dark);
+    color: var(--text-primary);
+}
+.magazine-reader:fullscreen > .magazine-actions { position: sticky; top: 0; z-index: 2; padding: .5rem; background: var(--bg-dark); }
+.magazine-article-content { max-width: 80ch; }
+.magazine-actions [hidden] { display: none; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .magazine-card:hover img { transform: rotateY(-6deg) rotateX(3deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .magazine-reader { scroll-behavior: smooth; }
+}

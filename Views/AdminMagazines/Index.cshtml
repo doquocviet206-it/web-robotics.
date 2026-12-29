@@ -1,44 +1,41 @@
 @model IReadOnlyList<MagazineIssue>
 @{
-    Layout = "_AdminLayout";
+    Layout = "_WorkspaceLayout";
     ViewData["Title"] = "Quản lý tạp chí";
 }
-<main class="admin-main">
-    <header class="admin-header">
-        <div>
-            <a asp-controller="Admin" asp-action="Index" asp-route-tab="articles">← Quản trị bài viết</a>
-            <h1>Quản lý tạp chí</h1>
-        </div>
-        <div class="admin-header-actions">
-            <a asp-action="Edit" class="button primary">Tạo số tạp chí</a>
-            <partial name="_Preferences" />
-        </div>
-    </header>
-    @if (Model.Count == 0)
-    {
-        <p class="empty-state admin-panel" role="status">Chưa có số tạp chí nào.</p>
-    }
-    else
-    {
-        <div class="table-scroll admin-panel" role="region" tabindex="0" aria-label="Danh sách số tạp chí">
-        <table class="admin-table">
-            <thead><tr><th>Tạp chí</th><th>Ngày phát hành</th><th>Biên tập</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-            <tbody>
-                @foreach (var issue in Model)
-                {
-                    <tr>
-                        <td>@issue.Name · Số @issue.Number</td>
-                        <td>@issue.ReleaseDate.ToString("dd/MM/yyyy")</td>
-                        <td>@issue.Editor</td>
-                        <td><span class="tag @(issue.IsPublished ? "done" : "")">@(issue.IsPublished ? "Đã xuất bản" : "Bản nháp")</span></td>
-                        <td>
-                            <a class="button" asp-action="Edit" asp-route-id="@issue.Id">Biên tập</a>
-                            <a class="button" asp-action="Preview" asp-route-id="@issue.Id">Xem trước</a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        </div>
-    }
-</main>
+<header class="admin-header">
+    <div>
+        <a asp-controller="Admin" asp-action="Index" asp-route-tab="articles"><i class="bi bi-arrow-left" aria-hidden="true"></i> Quản trị bài viết</a>
+        <h1>Quản lý tạp chí</h1>
+    </div>
+    <div class="admin-header-actions">
+        <a asp-action="Edit" class="button primary">Tạo số tạp chí</a>
+    </div>
+</header>
+@if (Model.Count == 0)
+{
+    <p class="empty-state admin-panel" role="status">Chưa có số tạp chí nào.</p>
+}
+else
+{
+    <div class="table-scroll admin-panel" role="region" tabindex="0" aria-label="Danh sách số tạp chí">
+    <table class="admin-table">
+        <thead><tr><th>Tạp chí</th><th>Ngày phát hành</th><th>Biên tập</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+        <tbody>
+            @foreach (var issue in Model)
+            {
+                <tr>
+                    <td>@issue.Name · Số @issue.Number</td>
+                    <td>@issue.ReleaseDate.ToString("dd/MM/yyyy")</td>
+                    <td>@issue.Editor</td>
+                    <td><span class="tag @(issue.IsPublished ? "done" : "")">@(issue.IsPublished ? "Đã xuất bản" : "Bản nháp")</span></td>
+                    <td>
+                        <a class="button" asp-action="Edit" asp-route-id="@issue.Id">Biên tập</a>
+                        <a class="button" asp-action="Preview" asp-route-id="@issue.Id">Xem trước</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+}

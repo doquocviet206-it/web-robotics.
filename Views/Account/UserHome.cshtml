@@ -2,72 +2,73 @@
 @inject IConfiguration Configuration
 @model IReadOnlyList<ArticleReviewRow>
 @{
-    Layout = "_UserAccountLayout";
-    var profile = ViewBag.Profile as UserProfile ?? new UserProfile();
-    ViewData["Title"] = "Tài khoản của tôi";
-    var publicSite = (Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191").TrimEnd('/');
+Layout = "_UserAccountLayout";
+var profile = ViewBag.Profile as UserProfile ?? new UserProfile();
+ViewData["Title"] = "Hồ sơ cá nhân";
+var publicSite = (Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191").TrimEnd('/');
 }
 
-    @if (TempData["Success"] is string success)
-    {
-        <p class="alert alert-success" role="status">@success</p>
-    }
-    <section class="mb-4" aria-labelledby="profile-heading">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-            <h2 id="profile-heading" class="h4 fw-bold mb-0">Thông tin cơ bản</h2>
-            <a class="btn btn-primary" asp-action="EditProfile"><i class="bi bi-pencil me-2"></i>Chỉnh sửa thông tin</a>
+@if (TempData["Success"] is string success)
+{
+    <p class="alert alert-success" role="status">@success</p>
+}
+<section class="workspace-panel" aria-labelledby="profile-heading">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <h2 id="profile-heading" class="h4 fw-bold mb-0">Thông tin cơ bản</h2>
+        <a class="btn btn-primary" asp-action="EditProfile"><i class="bi bi-pencil" aria-hidden="true"></i>Chỉnh sửa thông tin</a>
+    </div>
+    <div class="account-avatar-panel mb-3">
+        <partial name="_ProfileAvatar" model="profile" />
+        <div>
+            <h3 class="h6 fw-bold mb-2">Ảnh đại diện</h3>
+            <a class="btn btn-outline-secondary" asp-action="EditProfile" asp-fragment="avatar-editor">Đổi ảnh đại diện</a>
         </div>
-        <div class="account-avatar-panel mb-3">
-            <partial name="_ProfileAvatar" model="profile" />
-            <div>
-                <h3 class="h6 fw-bold mb-2">Ảnh đại diện</h3>
-                <a class="btn btn-outline-secondary" asp-action="EditProfile" asp-fragment="avatar-editor">Đổi ảnh đại diện</a>
-            </div>
-        </div>
-        <dl class="account-profile-rows mb-0">
-            <div><dt>Họ và tên</dt><dd translate="no">@(profile.DisplayName ?? User.Identity?.Name)</dd></div>
-            <div><dt>Tên đăng nhập</dt><dd translate="no">@User.Identity?.Name</dd></div>
-            <div><dt>Số điện thoại</dt><dd>@(profile.Phone ?? "Chưa cập nhật")</dd></div>
-            <div><dt>Email liên hệ</dt><dd>@(profile.ContactEmail ?? "Chưa cập nhật")</dd></div>
-            <div><dt>Chức vụ</dt><dd>@(profile.JobTitle ?? "Chưa cập nhật")</dd></div>
-            <div><dt>Đơn vị công tác</dt><dd>@(profile.Organization ?? "Chưa cập nhật")</dd></div>
-            <div><dt>Giới thiệu bản thân</dt><dd>@(profile.Biography ?? "Chưa cập nhật")</dd></div>
-        </dl>
-    </section>
-    <section class="card bg-dark-card p-3 p-sm-4" aria-labelledby="user-posts">
-        <h2 id="user-posts" class="h4 fw-bold mb-2"><i class="bi bi-journal-code text-cyan me-2" aria-hidden="true"></i>Cộng đồng Robotics và AI</h2>
-        <p class="text-secondary mb-4">Bài gửi sẽ xuất hiện trên cộng đồng sau khi Admin duyệt.</p>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-cyan rounded-pill px-3 py-2" asp-action="ShareKnowledge"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Viết bài mới</a>
-            <a class="btn btn-outline-secondary rounded-pill px-3 py-2" href="@(publicSite + Url.Action("Index", "Knowledge"))">Đọc bài viết trên website</a>
-        </div>
-    </section>
-    @if (Model.Count > 0)
-    {
-        <section class="card bg-dark-card p-3 p-sm-4 mt-4" aria-labelledby="recent-submissions">
-            <h2 id="recent-submissions" class="h4 fw-bold mb-3">Bài đã gửi gần đây</h2>
-            <ul class="list-unstyled mb-0">
-                    @foreach (var article in Model)
+    </div>
+    <dl class="account-profile-rows mb-0">
+        <div><dt>Họ và tên</dt><dd translate="no">@(profile.DisplayName ?? User.Identity?.Name)</dd></div>
+        <div><dt>Tên đăng nhập</dt><dd translate="no">@User.Identity?.Name</dd></div>
+        <div><dt>Số điện thoại</dt><dd>@(profile.Phone ?? "Chưa cập nhật")</dd></div>
+        <div><dt>Email liên hệ</dt><dd>@(profile.ContactEmail ?? "Chưa cập nhật")</dd></div>
+        <div><dt>Chức vụ</dt><dd>@(profile.JobTitle ?? "Chưa cập nhật")</dd></div>
+        <div><dt>Đơn vị công tác</dt><dd>@(profile.Organization ?? "Chưa cập nhật")</dd></div>
+        <div><dt>Giới thiệu bản thân</dt><dd>@(profile.Biography ?? "Chưa cập nhật")</dd></div>
+    </dl>
+</section>
+<section class="workspace-panel" aria-labelledby="user-posts">
+    <h2 id="user-posts" class="h4 fw-bold mb-2"><i class="bi bi-journal-code text-cyan me-2" aria-hidden="true"></i>Cộng đồng Robotics và AI</h2>
+    <p class="text-body-secondary mb-4">Bài viết sẽ xuất hiện trong mục Kiến thức sau khi được duyệt.</p>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-cyan rounded-pill px-3 py-2" asp-action="ShareKnowledge"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Viết bài mới</a>
+        <a class="btn btn-outline-secondary rounded-pill px-3 py-2" href="@(publicSite + Url.Action("Index", "Knowledge"))">Xem mục Kiến thức</a>
+    </div>
+</section>
+@if (Model.Count > 0)
+{
+    <section class="workspace-panel" aria-labelledby="recent-submissions">
+        <h2 id="recent-submissions" class="h4 fw-bold mb-3">Bài đã gửi gần đây</h2>
+        <ul class="list-unstyled mb-0">
+                @foreach (var article in Model)
+                {
+                    var (statusClass, statusLabel) = article.Status switch
                     {
-                        <li class="d-flex flex-wrap justify-content-between align-items-start gap-2 py-3 border-top border-secondary-subtle">
-                            <span class="text-break" translate="no">
-                                @if (article.Status == ArticleReviewStatus.Published)
-                                {
-                                    <a class="text-cyan" href="@(publicSite + Url.Action("Detail", "Knowledge", new { id = article.Slug }))">@article.Title</a>
-                                }
-                                else
-                                {
-                                    @article.Title
-                                }
-                            </span>
-                            <span class="badge rounded-pill bg-secondary-subtle text-body">@(article.Status switch
+                        ArticleReviewStatus.Pending => ("is-pending", "Chờ duyệt"),
+                        ArticleReviewStatus.Published => ("is-published", "Đã xuất bản"),
+                        _ => ("is-rejected", "Đã từ chối")
+                    };
+                    <li class="d-flex flex-wrap justify-content-between align-items-start gap-2 py-3 border-top border-secondary-subtle">
+                        <span class="text-break" translate="no">
+                            @if (article.Status == ArticleReviewStatus.Published)
                             {
-                                ArticleReviewStatus.Pending => "Chờ duyệt",
-                                ArticleReviewStatus.Published => "Đã xuất bản",
-                                _ => "Đã từ chối"
-                            })</span>
-                        </li>
-                    }
-            </ul>
-        </section>
-    }
+                                <a class="text-cyan" href="@(publicSite + Url.Action("Detail", "Knowledge", new { id = article.Slug }))">@article.Title</a>
+                            }
+                            else
+                            {
+                                @article.Title
+                            }
+                        </span>
+                        <span class="badge rounded-pill submission-status @statusClass">@statusLabel</span>
+                    </li>
+                }
+        </ul>
+    </section>
+}

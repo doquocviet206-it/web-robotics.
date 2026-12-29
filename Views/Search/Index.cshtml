@@ -2,12 +2,12 @@
 @{
     var groupRoutes = ((TimeFilter)ViewBag.Time).Route;
     groupRoutes["category"] = ViewBag.Category as string ?? "";
-    ViewData["Title"] = "Kết Quả Tra Cứu Toàn Diện - RoboLab";
+    ViewData["Title"] = "Tìm kiếm RoboLab";
 }
 
 <div class="container page-section">
     <header class="page-heading">
-        <partial name="_PageHeading" model='@(ValueTuple.Create("Tra Cứu Thông Tin & Kiến Thức Robot", "Tìm kiếm xuyên suốt các dự án, bài viết kỹ thuật, bài báo quốc tế và tài liệu SOP", "Tra Cứu Toàn Diện"))' />
+        <partial name="_PageHeading" model='@(ValueTuple.Create("Tìm kiếm RoboLab", "Tìm dự án, bài viết, công bố khoa học và tài liệu.", ""))' />
     </header>
 
     <!-- Search Input Form -->
@@ -19,17 +19,16 @@
             </div>
             <div class="col-md-3">
                 <button type="submit" class="btn btn-cyan w-100 rounded-pill">
-                    <i class="bi bi-search me-1"></i> Tra Cứu
+                    <i class="bi bi-search me-1"></i> Tìm kiếm
                 </button>
             </div>
             <div class="col-12">
-                <div class="d-flex flex-wrap align-items-center gap-2 fs-sm">
-                    <span class="text-secondary">Bộ lọc hiển thị:</span>
-                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="all" class="btn btn-xs @(Model.Filter == "all" ? "btn-cyan" : "btn-outline-secondary") rounded-pill">Tất cả (@Model.GroupCounts.Sum())</a>
-                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="projects" class="btn btn-xs @(Model.Filter == "projects" ? "btn-cyan" : "btn-outline-secondary") rounded-pill">Dự án Robot (@Model.GroupCounts[0])</a>
-                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="knowledge" class="btn btn-xs @(Model.Filter == "knowledge" ? "btn-cyan" : "btn-outline-secondary") rounded-pill">Kiến thức chuyên sâu (@Model.GroupCounts[1])</a>
-                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="research" class="btn btn-xs @(Model.Filter == "research" ? "btn-cyan" : "btn-outline-secondary") rounded-pill">Công bố khoa học (@Model.GroupCounts[2])</a>
-                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="docs" class="btn btn-xs @(Model.Filter == "docs" ? "btn-cyan" : "btn-outline-secondary") rounded-pill">Tài liệu & SOP (@Model.GroupCounts[3])</a>
+                <div class="search-groups">
+                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="all" aria-current="@(Model.Filter == "all" ? "true" : null)">Tất cả <span>(@Model.GroupCounts.Sum())</span></a>
+                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="projects" aria-current="@(Model.Filter == "projects" ? "true" : null)">Dự án <span>(@Model.GroupCounts[0])</span></a>
+                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="knowledge" aria-current="@(Model.Filter == "knowledge" ? "true" : null)">Kiến thức <span>(@Model.GroupCounts[1])</span></a>
+                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="research" aria-current="@(Model.Filter == "research" ? "true" : null)">Công bố khoa học <span>(@Model.GroupCounts[2])</span></a>
+                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="docs" aria-current="@(Model.Filter == "docs" ? "true" : null)">Tài liệu <span>(@Model.GroupCounts[3])</span></a>
                 </div>
             </div>
             <div class="col-md-6">
@@ -58,9 +57,7 @@
     @if (ViewBag.HasSearch != true)
     {
         <div class="empty-state" role="status">
-            <i class="bi bi-search fs-1 text-cyan d-block mb-3"></i>
-            <h4 class="fw-bold text-light">Nhập từ khóa để bắt đầu tra cứu</h4>
-            <p class="text-secondary mb-4">Hệ thống hỗ trợ tra cứu toàn diện từ cơ sở dữ liệu chuyên ngành Robot của RoboLab.</p>
+            <h2 class="h5 fw-semibold mb-3">Tìm theo chủ đề</h2>
             <div class="d-flex flex-wrap justify-content-center gap-2">
                 <a asp-action="Index" asp-route-q="ROS 2" class="btn btn-sm btn-outline-secondary rounded-pill">ROS 2</a>
                 <a asp-action="Index" asp-route-q="SLAM" class="btn btn-sm btn-outline-secondary rounded-pill">SLAM</a>
@@ -77,9 +74,9 @@
             <h4 class="fw-bold text-light text-break">Không tìm thấy kết quả phù hợp</h4>
             @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
             {
-                <p class="text-secondary mb-4">Bạn có thể hỏi trực tiếp Trợ lý AI của Lab để được giải thích hoặc tra cứu linh hoạt hơn.</p>
+                <p class="text-secondary mb-4">Thử từ khóa khác hoặc hỏi trợ lý RoboLab.</p>
                 <button type="button" class="btn btn-cyan rounded-pill px-4" data-chat-question="@Model.Query">
-                    <i class="bi bi-robot me-1"></i> Nhờ Trợ lý AI trả lời
+                    <i class="bi bi-robot me-1"></i> Hỏi trợ lý RoboLab
                 </button>
             }
         </div>
@@ -98,7 +95,7 @@
         @if (Model.Projects.Any())
         {
             <div class="mb-5">
-                <h4 class="fw-bold text-light mb-3 border-start border-3 border-cyan ps-2">Dự Án & Sản Phẩm Robot (@Model.GroupCounts[0])</h4>
+                <h4 class="fw-semibold text-light mb-3">Dự án <span>(@Model.GroupCounts[0])</span></h4>
                 <div class="row catalog-grid">
                     @foreach (var p in Model.Projects)
                     {
@@ -124,7 +121,7 @@
         @if (Model.Articles.Any())
         {
             <div class="mb-5">
-                <h4 class="fw-bold text-light mb-3 border-start border-3 border-cyan ps-2">Nền Tảng Kiến Thức Chuyên Sâu (@Model.GroupCounts[1])</h4>
+                <h4 class="fw-semibold text-light mb-3">Kiến thức <span>(@Model.GroupCounts[1])</span></h4>
                 <div class="row catalog-grid">
                     @foreach (var a in Model.Articles)
                     {
@@ -150,7 +147,7 @@
         @if (Model.Publications.Any())
         {
             <div class="mb-5">
-                <h4 class="fw-bold text-light mb-3 border-start border-3 border-cyan ps-2">Công Bố Khoa Học Quốc Tế (@Model.GroupCounts[2])</h4>
+                <h4 class="fw-semibold text-light mb-3">Công bố khoa học <span>(@Model.GroupCounts[2])</span></h4>
                 <div class="space-y-3">
                     @foreach (var pub in Model.Publications)
                     {
@@ -172,7 +169,7 @@
         @if (Model.Docs.Any())
         {
             <div class="mb-5">
-                <h4 class="fw-bold text-light mb-3 border-start border-3 border-cyan ps-2">Tài Liệu Kỹ Thuật & SOP (@Model.GroupCounts[3])</h4>
+                <h4 class="fw-semibold text-light mb-3">Tài liệu <span>(@Model.GroupCounts[3])</span></h4>
                 <div class="row catalog-grid">
                     @foreach (var d in Model.Docs)
                     {

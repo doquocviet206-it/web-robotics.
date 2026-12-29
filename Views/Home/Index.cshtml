@@ -1,296 +1,277 @@
-@inject web_robotics.Services.SiteSettingsService SiteSettingsService
-@model web_robotics.Models.LabOverviewViewModel
+@using System.Globalization
+@using web_robotics.Services
+@inject SiteSettingsService Settings
+@model LabOverviewViewModel
 @{
-    ViewData["Title"] = "Lab Robotics và Tự động hóa";
-    var siteTheme = SiteSettingsService.GetSettings();
+    var settings = Settings.GetSettings();
+    ViewData["Title"] = "Robotics Lab";
+    ViewData["Description"] = "Khám phá các nguyên mẫu robot và công trình về Robotics, AI và tự động hóa của RoboLab.";
+    var preferred = new[] { "lab-robot-agv", "lab-filmbot", "lab-platform-oia", "lab-tai-tao-3d-vr" };
+    var featured = preferred.Select(slug => Model.Projects.FirstOrDefault(p => p.Slug == slug))
+        .OfType<ProjectItem>().Concat(Model.Projects).DistinctBy(p => p.Id).Take(4).ToList();
+    var fields = new[]
+    {
+        (Title: "Robot tự hành", Domain: "Robot tự hành", Query: "", Detail: "Robot di động AGV và AMR.", Image: "/lab/projects/robot-agv.jpg"),
+        (Title: "Thị giác máy tính", Domain: "Thị giác máy tính", Query: "", Detail: "Camera, cảm biến và nhận diện đối tượng.", Image: "/lab/projects/oia/nhan-dien-nguoi-va-xe.png"),
+        (Title: "Trí tuệ nhân tạo", Domain: "Trí tuệ nhân tạo (AI)", Query: "", Detail: "Học máy và ra quyết định.", Image: "/lab/projects/filmbot/khung-hinh-demo-follow.jpeg"),
+        (Title: "Tự động hóa công nghiệp", Domain: "Tự động hóa", Query: "", Detail: "Kết nối, điều khiển và giám sát thiết bị.", Image: "/lab/projects/platform-oia.jpg"),
+        (Title: "Hệ thống nhúng", Domain: "Hệ thống nhúng", Query: "", Detail: "Vi điều khiển và giao tiếp cảm biến.", Image: "/lab/projects/filmbot/nguyen-mau-nhin-tu-tren.png"),
+        (Title: "Tái tạo không gian 3D", Domain: "Thị giác máy tính", Query: "3D", Detail: "Tái tạo không gian và thực tế ảo.", Image: "/lab/projects/3d-vr.jpg"),
+        (Title: "Điều khiển chuyển động", Domain: "", Query: "điều khiển chuyển động", Detail: "Mô hình động học và bám quỹ đạo.", Image: "/lab/projects/agv/demo-agv.jpg")
+    };
+    var gallery = new[]
+    {
+        (Image: "/lab/projects/filmbot/nguyen-mau-nhin-tu-tren.png", Caption: "Bố trí linh kiện trên nguyên mẫu FilmBot"),
+        (Image: "/lab/projects/agv/demo-agv.jpg", Caption: "Thử nghiệm robot di động AGV")
+    };
+    var statistics = new[]
+    {
+        (Value: Model.TotalProjects, Label: "Dự án nghiên cứu"),
+        (Value: Model.CompletedProducts, Label: "Sản phẩm hoàn thành"),
+        (Value: Model.ArticleCount, Label: "Bài viết đã xuất bản"),
+        (Value: Model.MemberCount, Label: "Thành viên phòng Lab")
+    };
+}
+<section class="lab-hero" id="lab-hero" aria-labelledby="lab-hero-title">
+    <picture class="lab-hero-image" aria-hidden="true" data-hero-image>
+        <source media="(max-width: 767px)" srcset="@Url.Content("~/images/robolab-studio-small.webp")" />
+        <img src="~/images/robolab-studio.webp" asp-append-version="true" width="2112" height="744" alt="" fetchpriority="high" />
+    </picture>
+    <div class="lab-hero-copy">
+        @if (string.IsNullOrWhiteSpace(settings.HeroTitle))
+        {
+            <h1 class="lab-hero-title" id="lab-hero-title" translate="no">Robotics Lab</h1>
+        }
+        else
+        {
+            <h1 class="lab-hero-title lab-hero-title-custom" id="lab-hero-title">@settings.HeroTitle</h1>
+        }
+        <p>@(string.IsNullOrWhiteSpace(settings.HeroSubtitle) ? "RoboLab nghiên cứu, thiết kế và thử nghiệm các hệ thống robot, trí tuệ nhân tạo và tự động hóa." : settings.HeroSubtitle)</p>
+        <div class="lab-actions">
+            <a asp-controller="Projects" asp-action="Index" class="lab-button lab-button-primary">Khám phá dự án <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+    </div>
+</section>
+
+@if (featured.Count > 0)
+{
+    <section class="lab-feature" aria-label="Dự án nổi bật" data-lab-slides>
+        <div class="lab-feature-inner">
+            <div class="lab-feature-tools" data-slide-tools hidden>
+                <button type="button" data-slide-step="-1" aria-label="Dự án trước"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                <button type="button" data-slide-step="1" aria-label="Dự án tiếp theo"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+            </div>
+            <div class="lab-feature-stage" aria-live="polite" aria-atomic="true">
+                @for (var i = 0; i < featured.Count; i++)
+                {
+                    var project = featured[i];
+                    <a class="lab-feature-link" data-slide hidden="@(i > 0)" asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug">
+                        <img project-cover="@project.CoverImageUrl" width="600" height="250" alt="" loading="@(i == 0 ? "eager" : "lazy")" />
+                        <div>
+                            <span class="lab-feature-label">Dự án nổi bật</span>
+                            <strong>@project.Title</strong>
+                            <span class="lab-button lab-button-primary">Xem dự án <i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
+                        </div>
+                    </a>
+                }
+            </div>
+        </div>
+    </section>
 }
 
-<section class="robot-stage">
-    <div class="robot-frame">
-        <div class="robot-scene">
-            <div class="robot-intro">
-                <p class="robot-kicker">@siteTheme.SiteName</p>
-                <h1>@(string.IsNullOrWhiteSpace(siteTheme.HeroTitle) ? "Robotics và Tự động hóa" : siteTheme.HeroTitle)</h1>
-                <p>@(string.IsNullOrWhiteSpace(siteTheme.HeroSubtitle) ? "Khám phá các dự án robot vận chuyển, xe quay phim, tích hợp thiết bị công nghiệp và tái tạo không gian 3D." : siteTheme.HeroSubtitle)</p>
-                <a class="robot-action" asp-controller="Projects" asp-action="Index">Khám phá dự án <span aria-hidden="true">↗</span></a>
-            </div>
-            <div class="robot-portrait">
-                <div class="robot-figure">
-                    <img src="~/images/robot-showcase.jpg" alt="Minh họa robot hình người" width="620" height="670" fetchpriority="high" />
-                    <div class="robot-head" aria-hidden="true"></div>
-                    <svg class="robot-led robot-led-head" viewBox="0 0 620 670" aria-hidden="true" focusable="false">
-                        <path pathLength="100" d="M211 87 C197 116 202 155 208 180 Q211 191 202 205 L184 239"/>
-                        <path pathLength="100" d="M349 99 Q361 118 350 138 L334 151"/>
-                    </svg>
-                    <svg class="robot-led" viewBox="0 0 620 670" aria-hidden="true" focusable="false">
-                        <path pathLength="100" d="M404 190 Q388 225 400 258 L420 320"/>
-                        <path pathLength="100" d="M169 382 C181 348 214 356 226 378 M168 406 C174 436 210 447 225 421"/>
-                        <path pathLength="100" d="M556 492 Q571 509 578 485"/>
-                        <path pathLength="100" d="M65 521 L60 541 M59 548 L54 562 M51 569 L46 591"/>
-                        <path pathLength="100" d="M446 573 l3 -6 m1 7 3 -6 m1 7 3 -6 m1 7 3 -6"/>
-                        <path pathLength="100" d="M303 614 l-9 14 -8 5"/>
-                    </svg>
-                    <canvas class="robot-current" width="620" height="670" aria-hidden="true"></canvas>
-                </div>
-
-            </div>
-            <nav class="robot-links" aria-label="Khám phá RoboLab">
-                @if (Model.Projects.Count > 0)
-                {
-                    <div class="project-carousel">
-                        <div id="home-projects" class="project-slides">
-                            @for (var i = 0; i < Model.Projects.Count; i++)
-                            {
-                                var project = Model.Projects[i];
-                                <a class="project-slide" asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug" inert="@(i != 0)">
-                                    <img project-cover="@project.CoverImageUrl" alt="" />
-                                    <span class="project-caption">@project.Title <b aria-hidden="true">↗</b></span>
-                                </a>
-                            }
-                        </div>
-                        @if (Model.Projects.Count > 1)
-                        {
-                            <div class="project-controls" hidden>
-                                <button class="project-step" type="button" data-step="-1" aria-label="Dự án trước" aria-controls="home-projects">←</button>
-                                <span class="project-position" role="status">1 / @Model.Projects.Count</span>
-                                <button class="project-step" type="button" data-step="1" aria-label="Dự án tiếp theo" aria-controls="home-projects">→</button>
-                            </div>
-                        }
-                    </div>
-                }
-                <a asp-controller="Knowledge" asp-action="Index"><i class="bi bi-book" aria-hidden="true"></i><span>Kiến thức robot</span><b aria-hidden="true">↗</b></a>
-            </nav>
-        </div>
-        <div class="robot-tools">
-            <dl><div><dt>Dự án R&amp;D</dt><dd>@Model.TotalProjects</dd></div><div><dt>Sản phẩm</dt><dd>@Model.CompletedProducts</dd></div><div><dt>Bài báo</dt><dd>@Model.ActivePublications</dd></div></dl>
-            <form class="home-search input-group shadow-lg position-relative search-suggest-wrapper" asp-controller="Search" asp-action="Index" method="get">
-                        <span class="input-group-text bg-darker border-secondary text-cyan"><i class="bi bi-search"></i></span>
-                        <input type="text" name="q" class="form-control bg-darker border-secondary text-light py-2" aria-label="Tìm kiếm kiến thức và dự án" placeholder="Tìm AGV, SLAM, Platform OIA..." autocomplete="off" data-search-suggest="true">
-                        <button class="btn btn-primary px-4 fw-medium" type="submit">Tìm kiếm</button>
-                    </form>
-        </div>
-    </div>
-</section>
-<!-- Về Phòng Thí Nghiệm (Merged from About) -->
-<section id="about-lab" class="home-section bg-darker border-top border-secondary-subtle">
+<section class="lab-fields lab-frame lab-section" id="research-fields" aria-labelledby="lab-fields-title">
     <div class="container">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
-            <div>
-                <span class="text-cyan fw-bold text-uppercase fs-xs tracking-wider">Về Phòng Thí Nghiệm</span>
-                <h2 class="fw-bold text-light mb-1">Định hướng nghiên cứu</h2>
-                <p class="text-secondary mb-0 fs-sm">Lab phát triển robot di động và nghiên cứu cách kết hợp dữ liệu hình ảnh, hệ thống điều khiển và thiết bị công nghiệp vào các ứng dụng thực tế.</p>
-            </div>
-            <div class="mt-3 mt-md-0">
-                <a asp-controller="Docs" asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill px-3">
-                    Tài liệu phòng lab <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-            </div>
-        </div>
-
-        <div class="row catalog-grid mb-4">
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="7" cy="17" r="2"></circle>
-                            <circle cx="17" cy="17" r="2"></circle>
-                            <path d="M5 17H3v-6l2-5h9l4 5h3v6h-2"></path>
-                            <path d="M9 17h6"></path>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Robot AGV vận chuyển nội bộ</h6>
-                    <p class="text-secondary fs-xs mb-0">Nghiên cứu lập bản đồ, định vị và dẫn đường cho xe vận chuyển giữa các trạm trong kho và nhà xưởng.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" aria-hidden="true">
-                        <i class="bi bi-diagram-3 fs-5"></i>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Platform OIA</h6>
-                    <p class="text-secondary fs-xs mb-0">Kết nối robot, camera AI và thiết bị công nghiệp dùng các giao thức khác nhau.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" aria-hidden="true">
-                        <i class="bi bi-headset-vr fs-5"></i>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Tái tạo 3D trên kính VR</h6>
-                    <p class="text-secondary fs-xs mb-0">Dựng mô hình từ ảnh và video để khảo sát không gian, đo kích thước và thử bố trí nội thất trên kính VR.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" aria-hidden="true">
-                        <i class="bi bi-camera-video fs-5"></i>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Xe tự hành quay phim</h6>
-                    <p class="text-secondary fs-xs mb-0">Phối hợp điều khiển xe và gimbal để giữ khoảng cách và bố cục khi chủ thể di chuyển.</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="card bg-dark-card p-4">
-            <div class="row catalog-grid">
-                <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Thử nghiệm cùng Lab AI</h6>
-                    <p class="text-secondary fs-xs mb-0">Hai nhóm đã thử kết nối camera nhận diện người với AGV. Trong bản trình diễn, xe dừng khi có người đến gần.</p>
-                </div>
-                <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Hướng phát triển bản sao số</h6>
-                    <p class="text-secondary fs-xs mb-0">Lab hướng tới kết hợp mô hình 3D của kho với dữ liệu vận hành để theo dõi vị trí AGV và xem cảnh báo.</p>
-                </div>
-                <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Hướng phát triển khảo sát bối cảnh</h6>
-                    <p class="text-secondary fs-xs mb-0">Lab hướng tới dùng xe quay phim để ghi hình địa điểm và dựng bối cảnh 3D cho ê-kíp thử góc máy trên kính VR.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Featured Projects Section -->
-<section class="home-section">
-    <div class="container">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
-            <div>
-                <span class="text-cyan fw-bold text-uppercase fs-xs tracking-wider">Hệ Thống Nghiên Cứu</span>
-                <h2 class="fw-bold text-light mb-1">Dự Án Robot Tiêu Biểu</h2>
-                <p class="text-secondary mb-0 fs-sm">Mục tiêu, công nghệ và tiến độ thử nghiệm của từng dự án.</p>
-            </div>
-            <div class="mt-3 mt-md-0">
-                <a asp-controller="Projects" asp-action="Index" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                    Xem tất cả dự án <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-            </div>
-        </div>
-
-        <div class="row catalog-grid">
-            @foreach (var proj in Model.Projects.Take(3))
+        <header class="lab-section-head">
+            <h2 id="lab-fields-title" class="lab-section-title">Lĩnh vực nghiên cứu</h2>
+            @if (Model.RecentPublications.Count > 0)
             {
-                <div class="col-lg-4 col-md-6">
-                    <div class="card h-100 bg-dark-card overflow-hidden card-hover-effect">
-                        <div class="position-relative">
-                            <img project-cover="@proj.CoverImageUrl" class="card-img-top object-fit-cover" alt="@proj.Title">
-                            <span class="position-absolute top-0 end-0 m-3 status-pill @(proj.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
-                                <span class="status-dot"></span>@proj.Status
-                            </span>
-                            <span class="position-absolute bottom-0 start-0 m-3 badge bg-darker text-cyan border border-secondary">
-                                @ContentChoices.Domain(proj.Category)
-                            </span>
-                        </div>
-                        <div class="card-body d-flex flex-column">
-                            <h5 class="fw-bold text-light mb-2">
-                                <a asp-controller="Projects" asp-action="Detail" asp-route-id="@proj.Slug" class="stretched-link text-reset text-decoration-none">@proj.Title</a>
-                            </h5>
-                            <p class="text-secondary fs-sm flex-grow-1 line-clamp-3">@proj.ShortDescription</p>
-                            
-                            <div class="pt-2 border-top border-secondary-subtle fs-xs text-muted">
-                                <div><i class="bi bi-cpu me-1 text-cyan"></i><strong>Công nghệ:</strong> @proj.TechStack</div>
-                            </div>
-
-                            @if (!string.IsNullOrWhiteSpace(proj.LeadResearcher))
-                            {
-                                <div class="fs-xs text-secondary mt-3"><i class="bi bi-person-circle me-1"></i>@proj.LeadResearcher</div>
-                            }
-                        </div>
-                    </div>
-                </div>
+                <a class="lab-link" asp-controller="Research" asp-action="Index">Công bố khoa học <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
             }
-        </div>
-    </div>
-</section>
-
-<!-- Về Phòng Thí Nghiệm (Merged from About) -->
-<!-- Robotics Knowledge Base Section -->
-<section class="home-section bg-darker border-top border-bottom border-secondary-subtle">
-    <div class="container">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
-            <div>
-                <h2 class="fw-bold text-light mb-1">Blog tuần của Lab</h2>
-                <p class="text-secondary mb-0 fs-sm">Ghi chép nghiên cứu về điều khiển robot, thị giác máy tính và giao thức công nghiệp.</p>
-            </div>
-            <div class="mt-3 mt-md-0">
-                <a asp-controller="Knowledge" asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill px-3">
-                    Vào kho kiến thức <i class="bi bi-journal-code ms-1"></i>
-                </a>
-            </div>
-        </div>
-
-        <div class="row catalog-grid">
-            @foreach (var article in Model.LatestArticles)
+        </header>
+        <div class="lab-field-list">
+            @for (var i = 0; i < fields.Length; i++)
             {
-                <div class="col-lg-4 col-md-6">
-                    <div class="card h-100 bg-dark-card p-4 card-hover-effect d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">@ContentChoices.Domain(article.Category)</span>
-                            <span class="badge bg-secondary-subtle text-warning">@article.Level</span>
-                        </div>
-                        <h6 class="fw-bold text-light mb-2 lh-base">
-                            <a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@article.Slug" class="stretched-link text-light text-decoration-none hover-cyan">
-                                @article.Title
-                            </a>
-                        </h6>
-                        <p class="text-secondary fs-xs flex-grow-1 line-clamp-2 mb-3">@article.Summary</p>
-                        
-                        <div class="d-flex flex-wrap gap-1 mb-3">
-                            @foreach (var tag in article.Tags.Take(2))
-                            {
-                                <span class="badge bg-darker text-secondary border border-secondary fs-xs">#@tag</span>
-                            }
-                        </div>
-
-                        <div class="pt-2 border-top border-secondary fs-xs text-secondary mt-auto">
-                            @article.ReadTimeMinutes phút đọc
-                        </div>
-                    </div>
-                </div>
+                var field = fields[i];
+                var hasProjects = ProjectSearch.Find(Model.Projects, field.Query, field.Domain).Any();
+                var projectsUrl = hasProjects ? Url.Action("Index", "Projects", new { category = field.Domain, search = field.Query }) : null;
+                <a class="lab-field-row" href="@projectsUrl" data-field-image="@(hasProjects ? field.Image : null)">
+                    <span class="lab-kicker" aria-hidden="true">@((i + 1).ToString("00"))</span>
+                    <strong>@field.Title</strong><span>@field.Detail</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                </a>
             }
+            <img class="lab-field-preview" data-field-preview alt="" hidden />
         </div>
     </div>
 </section>
 
-@if (Model.RecentPublications.Count > 0)
-{
-    <section class="home-section">
-        <div class="container">
-            <div class="row align-items-center mb-4">
-                <div class="col-md-8">
-                    <h2 class="fw-bold text-light mb-1">Công bố khoa học</h2>
+<section class="lab-projects lab-frame lab-section" id="featured-projects" aria-labelledby="lab-projects-title" data-catalog-scope>
+    <div class="container">
+        <header class="lab-section-head">
+            <h2 class="lab-section-title" id="lab-projects-title">Dự án tại RoboLab</h2>
+            <a class="lab-link" asp-controller="Projects" asp-action="Index">Tất cả dự án <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </header>
+        <form class="lab-home-project-search" asp-controller="Projects" asp-action="Index" method="get" role="search"
+              data-catalog-search data-search-results="home-project-results" data-search-static-url>
+            <div class="lab-knowledge-search">
+                <label for="home-project-query" class="visually-hidden">Tìm dự án</label>
+                <input id="home-project-query" name="search" type="search" class="form-control" placeholder="Tên dự án, lĩnh vực hoặc mô tả…" maxlength="200" autocomplete="off" />
+                <button type="submit" class="lab-button lab-button-primary">Tìm dự án <i class="bi bi-search" aria-hidden="true"></i></button>
+            </div>
+            <details class="lab-home-filter">
+                <summary>Lọc theo lĩnh vực, trạng thái và thời gian</summary>
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <label for="home-project-domain">Lĩnh vực</label>
+                        <select id="home-project-domain" name="category" class="form-select">
+                            <option value="All">Tất cả lĩnh vực</option>
+                            @foreach (var domain in ContentChoices.DomainOptions(Model.Projects.Select(p => p.Category)))
+                            {
+                                <option value="@domain">@domain</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="home-project-status">Trạng thái dự án</label>
+                        <select id="home-project-status" name="status" class="form-select">
+                            <option value="All">Tất cả trạng thái</option>
+                            <option value="Đã hoàn thành">Đã hoàn thành</option>
+                            <option value="Đang nghiên cứu">Đang nghiên cứu</option>
+                        </select>
+                    </div>
+                    <partial name="_TimeFilter" model="new TimeFilter()" view-data='@(new ViewDataDictionary(ViewData) { ["OffersRelevanceSort"] = true, ["YearsOnly"] = true, ["TimeFilterIdPrefix"] = "home-project-", ["TimeFilterReset"] = "#featured-projects" })' />
                 </div>
-                <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                    <a asp-controller="Research" asp-action="Index" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                        Xem tất cả công bố <i class="bi bi-award ms-1"></i>
+            </details>
+        </form>
+        <p class="loading-status" role="status" data-search-loading hidden>Đang tìm kiếm dự án…</p>
+        <p role="status" data-search-error hidden>
+            <span>Không tải được kết quả mới. Nội dung bên dưới chưa được cập nhật.</span>
+            <button type="button" class="btn btn-link" data-search-retry>Thử lại</button>
+        </p>
+        <div id="home-project-results" aria-live="polite" tabindex="-1">
+        @if (featured.Count == 0)
+        {
+            <p class="empty-state">Chưa có dự án công khai.</p>
+        }
+        <div class="lab-project-grid" data-project-count="@featured.Count">
+            @for (var i = 0; i < featured.Count; i++)
+            {
+                var project = featured[i];
+                <article class="lab-project-card">
+                    <a class="lab-project-image" asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug" aria-label="@project.Title">
+                        <img project-cover="@project.CoverImageUrl" alt="" width="640" height="480" loading="lazy" />
+                        <span>@project.Status</span>
                     </a>
-                </div>
-            </div>
-
-            <div class="row catalog-grid">
-                @foreach (var pub in Model.RecentPublications)
-                {
-                    <div class="col-12">
-                        <div class="card bg-dark-card p-4 card-hover-effect">
-                            <div class="row align-items-center">
-                                <div class="col-lg-9">
-                                    <div class="d-flex align-items-center gap-2 mb-2">
-                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">@pub.CitationRank</span>
-                                        <span class="badge bg-secondary-subtle text-light">Năm @pub.Year</span>
-                                        <span class="badge bg-info-subtle text-info">@pub.Category</span>
-                                    </div>
-                                    <h5 class="fw-bold text-light mb-1">@pub.Title</h5>
-                                    <p class="text-cyan fs-xs mb-2"><i class="bi bi-people me-1"></i>@pub.Authors &bull; <em>@pub.JournalOrConference</em></p>
-                                    <p class="text-secondary fs-sm mb-0">@pub.Abstract</p>
-                                </div>
-                                <div class="col-lg-3 text-lg-end mt-3 mt-lg-0">
-                                    <a href="@pub.PaperUrl" target="_blank" class="btn btn-sm btn-outline-cyan rounded-pill px-3">
-                                        <i class="bi bi-box-arrow-up-right me-1"></i> Xem công bố
-                                    </a>
-                                    <div class="fs-xs text-muted mt-2">DOI: @pub.Doi</div>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="lab-project-copy">
+                        <p class="lab-kicker">@ContentChoices.Domain(project.Category)</p>
+                        <h3><a asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug">@project.Title</a></h3>
+                        <p>@project.ShortDescription</p>
+                        <partial name="_ContentCredit" model="@(new ContentCredit(project.LeadResearcher, project.AuthorJobTitle, project.AuthorOrganization))" />
+                        @if (Model.ProjectUpdatedDates.TryGetValue(project.Id, out var updated))
+                        {
+                            var vn = updated.AddHours(7);
+                            <small>Cập nhật <time datetime="@DateTime.SpecifyKind(updated, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture)">@vn.ToString("dd/MM/yyyy")</time></small>
+                        }
+                        <a class="lab-link" asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug" aria-label="Xem chi tiết @project.Title">Xem chi tiết <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
                     </div>
+                </article>
+            }
+        </div>
+        </div>
+        @if (Model.RecentPublications.Count > 0)
+        {
+            <aside class="lab-publications">
+                <h3>Công trình nghiên cứu</h3>
+                <ul>
+                    @foreach (var publication in Model.RecentPublications)
+                    {
+                        <li><a asp-controller="Research" asp-action="Index" asp-route-category="@publication.Category" asp-route-year="@publication.Year">@publication.Title <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></li>
+                    }
+                </ul>
+            </aside>
+        }
+    </div>
+</section>
+
+<section class="lab-space lab-frame lab-section" aria-labelledby="lab-space-title">
+    <div class="container lab-space-grid">
+        <div>
+            <h2 id="lab-space-title" class="lab-section-title">Bên trong RoboLab</h2>
+            <p>Tại RoboLab, nhóm nghiên cứu thiết kế, chế tạo và thử nghiệm robot từ những linh kiện đầu tiên đến nguyên mẫu hoàn chỉnh.</p>
+        </div>
+        <div class="lab-gallery" data-lab-gallery>
+            @foreach (var item in gallery)
+            {
+                <a href="@item.Image" class="lab-gallery-tile" data-gallery-image data-caption="@item.Caption">
+                    <img src="@item.Image" alt="@item.Caption" width="320" height="426" loading="lazy" />
+                    <span class="lab-glass">@item.Caption <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i></span>
+                </a>
+            }
+        </div>
+    </div>
+    <dialog class="lab-gallery-dialog" data-gallery-dialog data-lenis-prevent aria-labelledby="lab-gallery-caption">
+        <form method="dialog"><button type="submit" class="lab-icon-button" aria-label="Đóng thư viện ảnh" autofocus><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
+        <figure>
+            <img data-gallery-current alt="" />
+            <figcaption id="lab-gallery-caption" data-gallery-caption></figcaption>
+        </figure>
+        <div class="lab-slide-tools">
+            <button type="button" class="lab-icon-button" data-gallery-step="-1" aria-label="Ảnh trước"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+            <button type="button" class="lab-icon-button" data-gallery-step="1" aria-label="Ảnh tiếp theo"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+        </div>
+    </dialog>
+</section>
+
+<section class="lab-numbers lab-frame lab-section" id="lab-numbers" aria-labelledby="lab-numbers-title">
+    <div class="container">
+        <h2 class="lab-section-title" id="lab-numbers-title">RoboLab qua các con số</h2>
+        <dl data-lab-counter-group>
+            @foreach (var stat in statistics)
+            {
+                <div><dt>@stat.Label</dt><dd><span data-lab-count="@stat.Value" aria-hidden="true">@stat.Value</span><span class="visually-hidden">@stat.Value</span></dd></div>
+            }
+        </dl>
+    </div>
+</section>
+
+<section class="lab-knowledge lab-frame lab-section" aria-labelledby="lab-knowledge-title" data-catalog-scope>
+    <div class="container">
+        <header class="lab-section-head">
+            <h2 class="lab-section-title" id="lab-knowledge-title">Kiến thức về robot</h2>
+            <a class="lab-link" asp-controller="Knowledge" asp-action="Index">Thư viện bài viết <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </header>
+        <form class="lab-knowledge-search" asp-controller="Knowledge" asp-action="Index" method="get" role="search"
+              data-catalog-search data-search-results="home-knowledge-results" data-search-static-url>
+            <label for="home-knowledge-query" class="visually-hidden">Tìm bài viết</label>
+            <input id="home-knowledge-query" name="search" type="search" class="form-control" placeholder="Tìm bài viết, ROS 2, SLAM…" />
+            <button type="submit" class="lab-button lab-button-primary">Tra cứu <i class="bi bi-search" aria-hidden="true"></i></button>
+        </form>
+        <p class="loading-status" role="status" data-search-loading hidden>Đang tải bài viết…</p>
+        <p role="status" data-search-error hidden>
+            <span>Không tải được kết quả mới. Nội dung bên dưới chưa được cập nhật.</span>
+            <button type="button" class="btn btn-link" data-search-retry>Thử lại</button>
+        </p>
+        <div id="home-knowledge-results" aria-live="polite" tabindex="-1"><div class="lab-knowledge-grid">
+            @for (var i = 0; i < Model.LatestArticles.Count; i++)
+            {
+                var article = Model.LatestArticles[i];
+                <div><partial name="_EditorialArticleCard" model="article" /></div>
+            }
+        </div></div>
+    </div>
+</section>
+
+@if (Model.LatestIssues.Count > 0)
+{
+    <section class="lab-magazines lab-frame lab-section" aria-labelledby="lab-magazines-title">
+        <div class="container">
+            <header class="lab-section-head">
+                <h2 class="lab-section-title" id="lab-magazines-title">Tạp chí RoboLab</h2>
+                <a class="lab-link" asp-controller="Magazines" asp-action="Index">Các số tạp chí <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+            </header>
+            <div class="magazine-grid">
+                @foreach (var issue in Model.LatestIssues)
+                {
+                    <partial name="_MagazineCard" model="issue" />
                 }
             </div>
         </div>
@@ -298,6 +279,6 @@
 }
 
 @section Scripts {
-    <script src="~/js/home-projects.js" asp-append-version="true" defer></script>
-    <script src="~/js/robot-current.js" asp-append-version="true" defer></script>
+    <script src="~/js/catalog-search.js" asp-append-version="true" defer></script>
+    <script src="~/js/lab-home.js" asp-append-version="true" defer></script>
 }

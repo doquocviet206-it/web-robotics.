@@ -1,16 +1,16 @@
 @model List<web_robotics.Models.ProjectItem>
 @{
     ViewData["OffersRelevanceSort"] = true;
-    ViewData["Title"] = "Dự Án Nghiên Cứu Robot & Hệ Thống Tự Hành";
+    ViewData["Title"] = "Dự án nghiên cứu";
 }
 
 <div class="container page-section">
     <!-- Header -->
     <header class="page-heading">
-        <partial name="_PageHeading" model='@(ValueTuple.Create("Các Dự Án Robot Của Phòng Thí Nghiệm", "Tổng hợp các mẫu robot tự hành, cánh tay thao tác, robot phỏng sinh học và drone", "Danh Mục Nghiên Cứu & Phát Triển"))' />
+        <partial name="_PageHeading" model='@(ValueTuple.Create("Dự án nghiên cứu", "Robot tự hành, thị giác máy tính và hệ thống tự động hóa tại RoboLab.", ""))' />
         <div class="page-actions">
             <a asp-action="Completed" class="btn btn-outline-cyan rounded-pill px-3">
-                <i class="bi bi-patch-check-fill me-1"></i> Xem Sản Phẩm Đã Hoàn Thành (@ViewBag.CompletedCount)
+                <i class="bi bi-patch-check-fill me-1"></i> Sản phẩm hoàn thành <span>(@ViewBag.CompletedCount)</span>
             </a>
         </div>
     </header>
@@ -18,13 +18,13 @@
     <!-- Filter & Search Bar -->
     <div class="filter-panel">
         <form role="search" asp-action="Index" method="get" class="row g-2 align-items-center" data-catalog-search data-search-results="project-results">
-            <div class="col-md-4">
+            <div class="col-sm-6 col-lg-4">
                 <partial name="_SearchField" model='@(new SearchField("search", ViewBag.CurrentSearch as string, "Tên dự án, lĩnh vực hoặc mô tả…",
                     "Tìm theo tên dự án, lĩnh vực hoặc mô tả"))' />
             </div>
-            <div class="col-md-3">
+            <div class="col-sm-6 col-lg-3">
                 <select aria-label="Lĩnh vực" name="category" class="form-select bg-darker border-secondary text-light">
-                    <option value="All" selected="@(ViewBag.CurrentCategory == "All")">-- Tất cả lĩnh vực --</option>
+                    <option value="All" selected="@(ViewBag.CurrentCategory == "All")">Tất cả lĩnh vực</option>
                     @foreach (var category in (List<string>)ViewBag.Categories)
                     {
                         <option value="@category" selected="@(ViewBag.CurrentCategory == category)">
@@ -33,14 +33,14 @@
                     }
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-sm-6 col-lg-3">
                 <select aria-label="Trạng thái dự án" name="status" class="form-select bg-darker border-secondary text-light">
-                    <option value="All" selected="@(ViewBag.CurrentStatus == "All")">-- Tất cả trạng thái --</option>
+                    <option value="All" selected="@(ViewBag.CurrentStatus == "All")">Tất cả trạng thái</option>
                     <option value="Đã hoàn thành" selected="@(ViewBag.CurrentStatus == "Đã hoàn thành")">Đã hoàn thành</option>
                     <option value="Đang nghiên cứu" selected="@(ViewBag.CurrentStatus == "Đang nghiên cứu")">Đang nghiên cứu</option>
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-sm-6 col-lg-2">
                 <button type="submit" class="btn btn-cyan w-100 rounded-pill">Lọc kết quả</button>
             </div>
             <partial name="_TimeFilter" model="@((TimeFilter)ViewBag.Time)" />

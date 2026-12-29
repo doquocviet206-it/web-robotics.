@@ -1,0 +1,44 @@
+@using web_robotics.Services
+@model KnowledgeArticle
+@{
+    var cover = Model.CoverImageUrl;
+    var category = ContentChoices.Domain(Model.Category);
+    var hasCover = !string.IsNullOrWhiteSpace(cover) && MarkdownContentHelper.IsSafeUrl(cover);
+}
+<article class="editorial-article-card">
+    @if (hasCover)
+    {
+        <a class="editorial-article-image" asp-controller="Knowledge" asp-action="Detail" asp-route-id="@Model.Slug" aria-label="@Model.Title">
+            <img src="@cover" alt="" width="480" height="300" loading="lazy" />
+        </a>
+    }
+    <div class="article-context">
+        @if (!string.IsNullOrWhiteSpace(category))
+        {
+            <p class="lab-kicker">@category</p>
+        }
+        <p class="editorial-article-date">
+            @if (!string.IsNullOrWhiteSpace(Model.PublishedDate))
+            {
+                <span>@Model.PublishedDate</span><span aria-hidden="true"> · </span>
+            }
+            <span>@Model.ReadTimeMinutes phút đọc</span>
+            @if (!string.IsNullOrWhiteSpace(Model.Level))
+            {
+                <span aria-hidden="true"> · </span><span>@Model.Level</span>
+            }
+        </p>
+    </div>
+    <div class="article-description">
+        <h3><a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@Model.Slug">@Model.Title</a></h3>
+        <partial name="_ContentCredit" model="@(new ContentCredit(Model.Author, Model.AuthorJobTitle, Model.AuthorOrganization))" />
+        @if (!string.IsNullOrWhiteSpace(Model.Summary))
+        {
+            <details>
+                <summary>Xem tóm tắt</summary>
+                <p>@Model.Summary</p>
+            </details>
+        }
+    </div>
+    <a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@Model.Slug" class="lab-link" aria-label="Đọc bài @Model.Title">Đọc bài <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+</article>

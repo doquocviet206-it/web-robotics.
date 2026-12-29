@@ -60,7 +60,7 @@ body {
     background: var(--bg-darker);
     color: var(--text-primary);
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .project-comment-avatar-staff {
@@ -112,7 +112,7 @@ body {
 }
 
 .project-comment-staff-label {
-    border-radius: 999px;
+    border-radius: 6px;
     padding: 0.08rem 0.45rem;
     font-size: 0.68rem;
     font-weight: 600;
@@ -246,7 +246,7 @@ body {
     border-color: var(--cyan-accent);
     background: var(--bg-darker);
     color: var(--text-primary);
-    box-shadow: 0 0 0 0.2rem rgba(0, 229, 255, 0.15);
+    box-shadow: 0 0 0 3px var(--cyan-glow);
 }
 
 [data-bs-theme="light"] .project-comment-avatar-user {
@@ -328,13 +328,6 @@ code, pre, .font-mono {
     background-color: var(--bg-darker) !important;
 }
 
-/* Gradient accents */
-.text-gradient {
-    background: linear-gradient(135deg, #ffffff 20%, var(--lab-cyan) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
 .text-cyan {
     color: var(--cyan-accent) !important;
 }
@@ -360,24 +353,9 @@ code, pre, .font-mono {
     flex-shrink: 0;
 }
 
-/* AI Floating Button */
-.btn-float-ai {
-    position: fixed;
-    bottom: 30px;
-    right: 30px;
-    width: 58px;
-    height: 58px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1040;
-    box-shadow: 0 8px 24px rgba(0, 229, 255, 0.35);
-    border: 2px solid rgba(255, 255, 255, 0.2);
-}
-
 /* Typography Helpers */
 .fs-xs {
-    font-size: 0.75rem !important;
+    font-size: 0.8125rem !important;
 }
 
 .fs-sm {
@@ -404,7 +382,7 @@ code, pre, .font-mono {
 .footer-link {
     color: var(--text-secondary);
     text-decoration: none;
-    transition: color var(--motion), transform var(--motion);
+    transition: color var(--motion);
     display: inline-flex;
     align-items: center;
     min-height: var(--control-height);
@@ -412,7 +390,6 @@ code, pre, .font-mono {
 
 .footer-link:hover {
     color: var(--cyan-accent);
-    transform: translateX(3px);
 }
 
 .social-icon {
@@ -425,13 +402,12 @@ code, pre, .font-mono {
     justify-content: center;
     color: var(--text-secondary);
     text-decoration: none;
-    transition: all 0.25s ease;
+    transition: background-color var(--motion), color var(--motion);
 }
 
 .social-icon:hover {
     background: var(--cyan-accent);
     color: var(--lab-navy-deep);
-    transform: translateY(-2px);
 }
 
 /* Markdown prose rendering */
@@ -445,7 +421,7 @@ code, pre, .font-mono {
     margin-top: 1.8rem;
     margin-bottom: 0.8rem;
     color: var(--cyan-accent);
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .markdown-body pre {
@@ -460,50 +436,6 @@ code, pre, .font-mono {
     width: 100%;
     border-collapse: collapse;
     margin: 1.5rem 0;
-}
-
-.account-center-header {
-    margin-bottom: 1.75rem;
-    padding-bottom: 1.25rem;
-    border-bottom: 1px solid var(--bs-border-color);
-}
-
-.account-center-layout {
-    display: grid;
-    box-shadow: var(--shadow-panel);
-    grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
-    background: var(--bg-card);
-    border: 1px solid var(--bs-border-color);
-    border-radius: var(--radius-panel);
-    overflow: hidden;
-}
-
-.account-center-sidebar {
-    padding: 1.25rem;
-    background: var(--bs-tertiary-bg);
-    border-inline-end: 1px solid var(--bs-border-color);
-}
-
-.account-center-sidebar .nav-link {
-    min-height: var(--control-height);
-    color: var(--bs-body-color);
-    border-radius: var(--radius-control);
-}
-
-.account-center-sidebar .nav-link:hover {
-    background: var(--bs-secondary-bg);
-}
-
-.account-center-sidebar .nav-link.active {
-    background: color-mix(in srgb, var(--cyan-accent) 14%, var(--bg-inset));
-    color: var(--cyan-accent);
-    box-shadow: inset .2rem 0 var(--cyan-accent);
-    font-weight: 600;
-}
-
-.account-center-content {
-    min-width: 0;
-    padding: var(--panel-space);
 }
 
 .account-avatar-panel {
@@ -642,6 +574,7 @@ code, pre, .font-mono {
     padding: .8rem 0;
     border-bottom: 1px solid var(--bs-border-color);
 }
+.account-profile-rows > div[hidden] { display: none; }
 
 .account-profile-rows :is(dt, label, .account-profile-field-label) {
     font-weight: 600;
@@ -658,14 +591,6 @@ code, pre, .font-mono {
     max-width: 34rem;
 }
 
-@media (max-width: 767.98px) {
-    .account-center-layout { grid-template-columns: minmax(0, 1fr); }
-    .account-center-sidebar {
-        border-inline-end: 0;
-        border-bottom: 1px solid var(--bs-border-color);
-        padding: .75rem;
-    }
-}
 
 @media (max-width: 575.98px) {
     .account-profile-rows > div { grid-template-columns: minmax(0, 1fr); }
@@ -800,4 +725,51 @@ code, pre, .font-mono {
     .project-comment { gap: var(--space-2); }
     .project-comment-avatar { flex-basis: 2rem; width: 2rem; height: 2rem; }
     .project-comment-bubble { overflow-wrap: anywhere; }
+}
+
+.account-center {
+    --bs-secondary-color: var(--text-secondary);
+    --bs-border-color: var(--border-color);
+    color: var(--text-primary);
+}
+.account-center .btn-outline-secondary {
+    --bs-btn-color: var(--text-primary);
+    --bs-btn-border-color: var(--control-border);
+    --bs-btn-hover-bg: var(--bg-card-hover);
+    --bs-btn-hover-color: var(--text-primary);
+    --bs-btn-hover-border-color: var(--cyan-accent);
+}
+.account-center .account-profile-rows dt {
+    font-size: .925rem;
+    color: var(--text-secondary);
+}
+.account-center dl > div:last-child { border-bottom: 0; }
+.account-center .card {
+    color: var(--text-primary);
+    background: var(--bg-card);
+    border-color: var(--border-color);
+    border-radius: var(--radius-panel);
+    box-shadow: none;
+}
+.account-center [aria-labelledby="recent-submissions"] .text-break {
+    flex: 1 1 16rem;
+    min-width: 0;
+    font-weight: 600;
+}
+.account-center .submission-status {
+    --status-color: var(--cyan-accent);
+    color: var(--text-primary);
+    background: color-mix(in srgb, var(--status-color) 14%, var(--bg-card));
+    padding: .45rem .75rem;
+    font-size: .8125rem;
+    white-space: normal;
+}
+.account-center .is-published { --status-color: #16b981; }
+.account-center .is-rejected { --status-color: #ef5266; }
+
+@media (max-width: 575.98px) {
+    .account-center .account-avatar-panel { gap: .75rem; }
+    .account-center .account-avatar-panel .account-avatar { width: 76px; height: 76px; }
+    .account-center-content > section > .d-flex > .btn { width: 100%; }
+    .account-center dl.account-profile-rows > div { gap: .25rem; }
 }

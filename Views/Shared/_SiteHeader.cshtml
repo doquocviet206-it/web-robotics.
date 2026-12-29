@@ -1,0 +1,50 @@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@using web_robotics.Data
+@inject AdminAccountDbContext Accounts
+@inject IConfiguration Configuration
+@model (string SiteName, bool IsHome, bool ShowChat, bool Workspace)
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var publicSite = (Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191").TrimEnd('/');
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var accountAction = signedIn ? (Model.Workspace && !User.IsInRole(AdminAccount.User) ? "EditProfile" : "UserHome") : "Login";
+    var accountPath = Url.Action(accountAction, "Account");
+    var headerProfile = signedIn && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)
+        ? await Accounts.Profiles.Where(p => p.AccountId == accountId)
+            .Select(p => new
+            {
+                p.DisplayName,
+                HasAvatar = p.Avatar != null && (p.AvatarType == "image/png" || p.AvatarType == "image/jpeg")
+            })
+            .SingleOrDefaultAsync(Context.RequestAborted)
+        : null;
+    var accountLabel = signedIn ? User.Identity?.Name : "Đăng nhập";
+    if (!string.IsNullOrWhiteSpace(headerProfile?.DisplayName))
+    {
+        accountLabel = headerProfile.DisplayName;
+    }
+    var hasAvatar = headerProfile?.HasAvatar == true;
+    var accountControls = (accountPath, accountLabel, signedIn, hasAvatar);
+}
+@if (Model.Workspace)
+{
+    <header class="lab-sitebar workspace-top">
+        <div class="lab-navbar lab-account-nav">
+            <button class="lab-icon-button workspace-toggle" type="button" hidden aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="workspace-nav">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+            <a class="lab-nav-brand" href="@publicSite" aria-label="@Model.SiteName">
+                <partial name="_RoboLabLogo" model="Model.SiteName" />
+            </a>
+            <div class="lab-nav-tools">
+                <a href="@publicSite" class="workspace-home" target="_blank" rel="noopener">Xem trang chủ <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                <partial name="_AccountHeaderControls" model="accountControls" />
+            </div>
+        </div>
+    </header>
+}
+else
+{
+    <partial name="_LabNavigation" model="@(new LabNavigation(Model.SiteName, controller ?? "", Model.IsHome, accountControls, Model.ShowChat))" />
+}

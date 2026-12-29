@@ -1,32 +1,38 @@
 @model KnowledgeArticle
 @{
-    Layout = "_AdminLayout";
+    Layout = "_WorkspaceLayout";
     ViewData["Title"] = "Duyệt bài viết";
 }
-<main class="admin-main">
-    <header class="admin-header">
-        <div>
-            <a asp-action="ArticleReviews">← Bài viết chờ duyệt</a>
-            <h1>Duyệt bài viết</h1>
-        </div>
-        <partial name="_Preferences" />
-    </header>
-    <article class="admin-panel editor">
-        <h2>@Model.Title</h2>
-        <p>@ContentChoices.Domain(Model.Category) · @Model.Level</p>
-        <partial name="_ContentCredit" model="@(new ContentCredit(Model.Author, Model.AuthorJobTitle, Model.AuthorOrganization))" />
-        <partial name="_ArticleCover" model="Model" />
-        @if (!string.IsNullOrWhiteSpace(Model.Summary))
+<header class="admin-header">
+    <div>
+        <a asp-action="ArticleReviews"><i class="bi bi-arrow-left" aria-hidden="true"></i> Bài viết chờ duyệt</a>
+        <h1>Duyệt bài viết</h1>
+    </div>
+</header>
+<article class="admin-panel editor">
+    <h2>@Model.Title</h2>
+    <p class="review-meta-row">
+        @if (!string.IsNullOrWhiteSpace(Model.Category))
         {
-            <p>@Model.Summary</p>
+            <span>@ContentChoices.Domain(Model.Category)</span>
         }
-        <div class="article-review-content">
-            @Html.Raw(web_robotics.Services.MarkdownContentHelper.RenderWithImages(Model.ContentMarkdown))
-        </div>
-        <partial name="_RelatedDocumentLink" model="@(new RelatedDocumentLink(Model.RelatedDocumentUrl))" />
-        <form class="editor-actions" asp-action="DecideArticleReview" asp-route-id="@Model.Id" method="post">
-            <button class="button primary" type="submit" name="approve" value="true">Duyệt và xuất bản</button>
-            <button class="button action-delete" type="submit" name="approve" value="false" data-confirm="Từ chối bài viết “@Model.Title”?" data-confirm-label="Từ chối bài">Từ chối bài</button>
-        </form>
-    </article>
-</main>
+        @if (!string.IsNullOrWhiteSpace(Model.Level))
+        {
+            <span>@Model.Level</span>
+        }
+    </p>
+    <partial name="_ContentCredit" model="@(new ContentCredit(Model.Author, Model.AuthorJobTitle, Model.AuthorOrganization))" />
+    <partial name="_ArticleCover" model="Model" />
+    @if (!string.IsNullOrWhiteSpace(Model.Summary))
+    {
+        <p>@Model.Summary</p>
+    }
+    <div class="article-review-content">
+        @Html.Raw(web_robotics.Services.MarkdownContentHelper.RenderWithImages(Model.ContentMarkdown))
+    </div>
+    <partial name="_RelatedDocumentLink" model="@(new RelatedDocumentLink(Model.RelatedDocumentUrl))" />
+    <form class="editor-actions" asp-action="DecideArticleReview" asp-route-id="@Model.Id" method="post">
+        <button class="button primary" type="submit" name="approve" value="true">Duyệt và xuất bản</button>
+        <button class="button action-delete" type="submit" name="approve" value="false" data-confirm="Từ chối bài viết “@Model.Title”?" data-confirm-label="Từ chối bài">Từ chối bài</button>
+    </form>
+</article>

@@ -198,6 +198,8 @@
     }
 
     reset.addEventListener('click', () => {
+        const question = 'Xóa cuộc trò chuyện và bản nháp để bắt đầu lại?';
+        if (!window.confirm(window.robolabTranslate?.(question) ?? question)) return;
         active?.abort();
         active = null;
         history = [];

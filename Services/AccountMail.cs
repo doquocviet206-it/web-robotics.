@@ -25,6 +25,7 @@ public sealed class AccountMail(
     private readonly string? sender = config["Smtp:From"]?.Trim();
     private readonly string? user = config["Smtp:Username"];
     private readonly string? password = config["Smtp:Password"];
+    public string? ContactEmail { get; } = ValidEmail(config["LabContact:Email"]);
     private readonly Uri? publicUrl = Uri.TryCreate(config["AdminPortal:PublicUrl"] ?? "http://localhost:5191",
         UriKind.Absolute, out var uri) ? uri : null;
 
@@ -37,10 +38,36 @@ public sealed class AccountMail(
             ? text : null;
     }
 
-    public bool Configured => !string.IsNullOrWhiteSpace(host) && port is > 0 and <= 65535
-        && ValidEmail(sender) != null && string.IsNullOrEmpty(user) == string.IsNullOrEmpty(password)
-        && publicUrl is { UserInfo.Length: 0 } && (publicUrl.Scheme == Uri.UriSchemeHttps ||
+    private bool SmtpConfigured => !string.IsNullOrWhiteSpace(host) && port is > 0 and <= 65535
+        && ValidEmail(sender) != null && string.IsNullOrEmpty(user) == string.IsNullOrEmpty(password);
+
+    public bool ContactConfigured => SmtpConfigured && ContactEmail != null;
+
+    public bool Configured => SmtpConfigured && publicUrl is { UserInfo.Length: 0 } && (publicUrl.Scheme == Uri.UriSchemeHttps ||
             (environment.IsDevelopment() && publicUrl.IsLoopback && publicUrl.Scheme == Uri.UriSchemeHttp));
+
+    public async Task<bool> SendContactAsync(string name, string replyEmail, string text, CancellationToken ct)
+    {
+        if (!ContactConfigured || ValidEmail(replyEmail) == null) return false;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        try
+        {
+            using var message = new MimeMessage();
+            message.From.Add(new MailboxAddress("RoboLab", sender!));
+            message.To.Add(MailboxAddress.Parse(ContactEmail!));
+            message.ReplyTo.Add(MailboxAddress.Parse(replyEmail));
+            message.Subject = "RoboLab · Liên hệ hợp tác";
+            message.Body = new TextPart("plain") { Text = $"{name} ({replyEmail})\n\n{text}" };
+            await SendAsync(message, Transport(), timeout.Token);
+            return true;
+        }
+        catch (Exception exception) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning("Contact email failed ({ErrorType}).", exception.GetType().Name);
+            return false;
+        }
+    }
 
     public bool RequestLink(string username, string email, bool invite = false) =>
         Configured && queue.Writer.TryWrite(new(AdminAccount.Normalize(username), email, Invite: invite));
@@ -113,10 +140,7 @@ public sealed class AccountMail(
             cache.Set(cooldown, true, TimeSpan.FromMinutes(1));
         }
 
-        var localTest = environment.IsDevelopment() && IPAddress.TryParse(host, out var ip) &&
-            IPAddress.IsLoopback(ip) && string.IsNullOrEmpty(user);
-        var transport = localTest ? SecureSocketOptions.None :
-            port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+        var transport = Transport();
         try
         {
             await SendAsync(message, transport, ct);
@@ -128,6 +152,14 @@ public sealed class AccountMail(
             await Task.Delay(TimeSpan.FromSeconds(2), ct);
             await SendAsync(message, transport, ct);
         }
+    }
+
+    private SecureSocketOptions Transport()
+    {
+        var localTest = environment.IsDevelopment() && IPAddress.TryParse(host, out var ip) &&
+            IPAddress.IsLoopback(ip) && string.IsNullOrEmpty(user);
+        return localTest ? SecureSocketOptions.None :
+            port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
     }
 
     private async Task SendAsync(MimeMessage message, SecureSocketOptions transport, CancellationToken ct)

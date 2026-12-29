@@ -37,6 +37,7 @@ public class RoboticsDataService(RoboticsDbContext db)
     {
         var projects = GetProjects();
         var publications = GetPublications();
+        var articles = GetKnowledgeArticles();
         return new LabOverviewViewModel
         {
             TotalProjects = projects.Count,
@@ -44,8 +45,30 @@ public class RoboticsDataService(RoboticsDbContext db)
             ActivePublications = publications.Count,
             Projects = projects,
             RecentPublications = publications.Take(3).ToList(),
-            LatestArticles = GetKnowledgeArticles().Take(3).ToList()
+            ArticleCount = articles.Count,
+            MemberCount = db.Members.Count(),
+            LatestArticles = articles.Take(3).ToList(),
+            LatestIssues = db.MagazineIssues.AsNoTracking().Where(issue => issue.IsPublished)
+                .OrderByDescending(issue => issue.ReleaseDate).ThenByDescending(issue => issue.Id).Take(3).ToList(),
+            ProjectUpdatedDates = GetProjectUpdatedDates()
         };
+    }
+
+    private Dictionary<int, DateTime> GetProjectUpdatedDates()
+    {
+        var updates = db.Changes.AsNoTracking().Where(change => change.Kind == "Dự án" && change.AfterJson != null)
+            .GroupBy(change => change.Target)
+            .Select(group => new { Target = group.Key, UpdatedUtc = group.Max(change => change.CreatedUtc) })
+            .ToList();
+        var dates = new Dictionary<int, DateTime>();
+        foreach (var update in updates)
+        {
+            var marker = update.Target.LastIndexOf('#');
+            if (marker < 0 || !int.TryParse(update.Target.AsSpan(marker + 1), out var id)) continue;
+            if (!dates.TryGetValue(id, out var previous) || update.UpdatedUtc > previous)
+                dates[id] = update.UpdatedUtc;
+        }
+        return dates;
     }
 
     // Keep records edited in the CMS visible, even if they started as example content.

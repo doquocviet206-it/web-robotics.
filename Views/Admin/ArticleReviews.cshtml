@@ -1,25 +1,22 @@
 @model ArticleReviewList
 @{
-    Layout = "_AdminLayout";
+    Layout = "_WorkspaceLayout";
     ViewData["Title"] = "Bài viết chờ duyệt";
 }
-<main class="admin-main">
-    <header class="admin-header review-list-header">
-        <div>
-            <a asp-action="Index" asp-route-tab="articles">← Quản lý bài viết</a>
-            <h1>Bài viết chờ duyệt</h1>
-        </div>
-        <partial name="_Preferences" />
-    </header>
-    <partial name="_FlashMessages" />
-    <section class="admin-panel" aria-label="Danh sách bài viết chờ duyệt">
-        <p class="loading-status" role="status" data-review-loading hidden>Đang cập nhật danh sách…</p>
-        <p class="notice error" role="alert" data-review-error hidden>Không thể cập nhật danh sách. Hãy tải lại trang.</p>
-        <div data-review-list data-review-updates="@Url.Action("ArticleReviewUpdates")">
-            <partial name="_ArticleReviewRows" model="Model" />
-        </div>
-    </section>
-</main>
+<header class="admin-header review-list-header">
+    <div>
+        <a asp-action="Index" asp-route-tab="articles"><i class="bi bi-arrow-left" aria-hidden="true"></i> Quản lý bài viết</a>
+        <h1>Bài viết chờ duyệt</h1>
+    </div>
+</header>
+<partial name="_FlashMessages" />
+<section class="admin-panel" aria-label="Danh sách bài viết chờ duyệt">
+    <p class="loading-status" role="status" data-review-loading hidden>Đang cập nhật danh sách…</p>
+    <p class="notice error" role="alert" data-review-error hidden>Không thể cập nhật danh sách. Hãy tải lại trang.</p>
+    <div data-review-list data-review-updates="@Url.Action("ArticleReviewUpdates")">
+        <partial name="_ArticleReviewRows" model="Model" />
+    </div>
+</section>
 
 @section Scripts {
     <script src="~/js/review-updates.js" asp-append-version="true" defer></script>

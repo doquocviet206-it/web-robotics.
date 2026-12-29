@@ -1,7 +1,10 @@
 .doc-more {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-height);
+    font-size: .9375rem;
     color: var(--cyan-accent);
-    font-weight: 650;
+    font-weight: 600;
     text-decoration: underline;
     text-underline-offset: .2em;
     text-decoration-thickness: 1px;

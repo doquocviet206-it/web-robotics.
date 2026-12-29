@@ -1,0 +1,32 @@
+@model web_robotics.Services.SiteThemeSettings
+@if (!string.IsNullOrEmpty(Model.AccentColor) || !string.IsNullOrEmpty(Model.DarkBackgroundColor) || !string.IsNullOrEmpty(Model.DarkCardColor) || !string.IsNullOrEmpty(Model.LightBackgroundColor) || !string.IsNullOrEmpty(Model.BackgroundImageUrl))
+{
+    <style>
+        :root[data-bs-theme] {
+            @if (!string.IsNullOrEmpty(Model.AccentColor)) { <text>--cyan-accent: @Model.AccentColor;</text> }
+        }
+        :root[data-bs-theme="dark"] {
+            @if (!string.IsNullOrEmpty(Model.DarkBackgroundColor)) { <text>--bg-dark: @Model.DarkBackgroundColor;</text> }
+            @if (!string.IsNullOrEmpty(Model.DarkCardColor)) { <text>--bg-card: @Model.DarkCardColor;</text> }
+        }
+        @if (!string.IsNullOrEmpty(Model.LightBackgroundColor))
+        {
+            <text>[data-bs-theme="light"]:root { --bg-dark: @Model.LightBackgroundColor; --bs-body-bg: @Model.LightBackgroundColor; }</text>
+        }
+        @if (!string.IsNullOrEmpty(Model.BackgroundImageUrl))
+        {
+            var alpha = Model.BackgroundOverlayOpacity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            <text>
+            body.bg-dark {
+                background-image: linear-gradient(rgba(12, 20, 27, @alpha), rgba(12, 20, 27, @alpha)), url('@Model.BackgroundImageUrl') !important;
+                background-size: cover !important;
+                background-attachment: fixed !important;
+                background-position: center !important;
+            }
+            [data-bs-theme="light"] body.bg-dark {
+                background-image: linear-gradient(rgba(245, 248, 248, @alpha), rgba(245, 248, 248, @alpha)), url('@Model.BackgroundImageUrl') !important;
+            }
+            </text>
+        }
+    </style>
+}

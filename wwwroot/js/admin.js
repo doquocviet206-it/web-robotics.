@@ -1,12 +1,3 @@
-const menuTrigger = document.querySelector('.menu-trigger');
-if (menuTrigger) {
-    menuTrigger.hidden = false;
-    menuTrigger.addEventListener('click', () => {
-        const expanded = menuTrigger.getAttribute('aria-expanded') === 'true';
-        menuTrigger.setAttribute('aria-expanded', String(!expanded));
-    });
-}
-
 const editor = document.querySelector('[data-editor]');
 let chooseReviewCover;
 let removeEditorImage;
@@ -60,11 +51,17 @@ if (editor) {
     const coverImage = reviewPanel?.querySelector('[data-review-cover-img]');
     const imgLinePattern = /^!\[(.*)\]\(([^)\s]+)\)$/;
 
-    const reviewModes = document.querySelector('[data-review-modes]');
-    if (reviewModes && reviewPanel && bodyField) {
+    if (reviewPanel && bodyField) {
         const workspace = editor.closest('.article-workspace');
-        const buttons = reviewModes.querySelectorAll('[data-review-mode]');
         const paper = reviewPanel.querySelector('[data-review-paper]');
+        const a4Width = 210 * 96 / 25.4;
+        let panelVisible = false;
+        new ResizeObserver(([entry]) => {
+            const width = entry.contentRect.width;
+            if (width > 0) paper.style.zoom = Math.min(1, width * 0.93 / a4Width);
+            if (width > 0 && !panelVisible && !paper.hidden && bodyField.value !== renderedBody) refreshPaper();
+            panelVisible = width > 0;
+        }).observe(reviewPanel);
         const inlineEditor = reviewPanel.querySelector('[data-review-inline-editor]');
         const editHint = reviewPanel.querySelector('[data-review-edit-hint]');
         const editToggle = reviewPanel.querySelector('[data-review-edit-toggle]');
@@ -109,12 +106,14 @@ if (editor) {
 
         let renderedBody = bodyField.value;
         let pendingRender;
+        let renderTimer;
 
         async function refreshPaper() {
+            clearTimeout(renderTimer);
             const body = bodyField.value;
             pendingRender?.abort();
             status.hidden = body === renderedBody;
-            paperContent.hidden = !status.hidden;
+            paperContent.hidden = false;
             if (status.hidden) return;
 
             const request = new AbortController();
@@ -162,12 +161,12 @@ if (editor) {
             refresh();
         });
 
-        function showMode(mode, editing = false) {
-            workspace.dataset.mode = mode;
-            const reading = mode === 'preview' && !editing;
+        function setPreviewEditing(editing = false) {
+            workspace.dataset.mode = 'edit';
+            const reading = !editing;
             paper.hidden = !reading;
             inlineEditor.hidden = editHint.hidden = reading;
-            editToggle.hidden = mode !== 'preview';
+            editToggle.hidden = false;
             openLabel.hidden = !reading;
             closeLabel.hidden = reading;
             if (reading) {
@@ -175,22 +174,17 @@ if (editor) {
                 refreshDocuments();
                 refreshArticleCover();
             }
-            for (const button of buttons) {
-                button.setAttribute('aria-pressed', String(button.dataset.reviewMode === mode));
-            }
         }
 
-        for (const button of buttons) {
-            button.addEventListener('click', () => showMode(button.dataset.reviewMode));
-        }
-        editToggle.addEventListener('click', () => showMode('preview', !paper.hidden));
+        editToggle.addEventListener('click', () => setPreviewEditing(!paper.hidden));
         retry.addEventListener('click', refreshPaper);
         bodyField.addEventListener('input', () => {
-            if (!paper.hidden) refreshPaper();
+            if (paper.hidden || !reviewPanel.clientWidth) return;
+            pendingRender?.abort();
+            clearTimeout(renderTimer);
+            renderTimer = setTimeout(refreshPaper, 300);
         });
-        editor.addEventListener('invalid', () => showMode('edit'), true);
-        showMode(Number(editor.elements.namedItem('draftRevision')?.value) > 0 ? 'preview' : 'edit');
-        reviewModes.hidden = false;
+        setPreviewEditing(false);
     }
 
     function parseBlocks(text) {

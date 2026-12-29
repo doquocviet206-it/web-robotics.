@@ -1,6 +1,6 @@
 @model List<web_robotics.Models.ProjectItem>
 @{
-    ViewData["Title"] = "Sản Phẩm Đã Hoàn Thành & Chuyển Giao Công Nghệ";
+    ViewData["Title"] = "Sản phẩm hoàn thành";
 }
 
 <div class="container page-section">
@@ -8,12 +8,12 @@
         <ol class="breadcrumb fs-sm">
             <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-cyan text-decoration-none">Trang chủ</a></li>
             <li class="breadcrumb-item"><a asp-controller="Projects" asp-action="Index" class="text-cyan text-decoration-none">Dự án</a></li>
-            <li class="breadcrumb-item active text-secondary" aria-current="page">Sản phẩm hoàn thiện</li>
+            <li class="breadcrumb-item active text-secondary" aria-current="page">Sản phẩm hoàn thành</li>
         </ol>
     </nav>
 
     <header class="page-heading">
-        <partial name="_PageHeading" model='@(ValueTuple.Create("Sản Phẩm Robot Đã Hoàn Thành", "", ""))' />
+        <partial name="_PageHeading" model='@(ValueTuple.Create("Sản phẩm hoàn thành", "", ""))' />
     </header>
     @if (Model.Count == 0)
     {
@@ -23,7 +23,7 @@
         </div>
     }
 
-    <div class="row catalog-grid">
+    <div class="row catalog-grid completed-catalog">
         @foreach (var proj in Model)
         {
             <div class="col-12">
@@ -32,10 +32,10 @@
                         <div class="col-lg-5">
                             <img project-cover="@proj.CoverImageUrl" class="completed-cover w-100 object-fit-cover" alt="@proj.Title">
                         </div>
-                        <div class="col-lg-7 p-4 p-md-5 d-flex flex-column">
+                        <div class="col-lg-7 p-4 d-flex flex-column">
                             <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
-                                <span class="status-pill status-pill-done"><span class="status-dot"></span>Sản phẩm hoàn thiện</span>
-                                <span class="badge bg-darker text-cyan border border-secondary">@ContentChoices.Domain(proj.Category)</span>
+                                <span class="status-pill status-pill-done"><span class="status-dot"></span>Sản phẩm hoàn thành</span>
+                                <span class="text-secondary fs-sm">@ContentChoices.Domain(proj.Category)</span>
                             </div>
 
                             <h3 class="fw-bold text-light mb-2">
@@ -43,25 +43,31 @@
                             </h3>
                             <p class="text-secondary fs-sm leading-relaxed mb-3">@proj.ShortDescription</p>
 
-                            <div class="card bg-darker-subtle p-3 rounded-3 mb-3">
-                                <div class="fs-xs text-muted mb-1 fw-bold text-uppercase"><i class="bi bi-sliders me-1 text-cyan"></i>Thông số kỹ thuật then chốt:</div>
-                                <div class="fs-sm text-light font-mono">@proj.Specifications</div>
-                            </div>
-
-                            <div class="mb-4">
-                                <div class="fs-xs text-cyan fw-bold mb-2">TÍNH NĂNG ĐẶC BIỆT:</div>
-                                <div class="row g-2">
-                                    @foreach (var feat in proj.KeyFeatures)
-                                    {
-                                        <div class="col-md-6">
-                                            <div class="d-flex align-items-center gap-2 fs-xs text-secondary">
-                                                <i class="bi bi-check-circle-fill text-success"></i>
-                                                <span>@feat</span>
-                                            </div>
-                                        </div>
-                                    }
+                            @if (!string.IsNullOrWhiteSpace(proj.Specifications))
+                            {
+                                <div class="card bg-darker-subtle p-3 rounded-3 mb-3">
+                                    <div class="fs-sm text-secondary mb-1 fw-semibold"><i class="bi bi-sliders me-1 text-cyan"></i>Thông số kỹ thuật</div>
+                                    <div class="fs-sm text-light font-mono">@proj.Specifications</div>
                                 </div>
-                            </div>
+                            }
+
+                            @if (proj.KeyFeatures.Any())
+                            {
+                                <div class="mb-4">
+                                    <div class="fs-sm text-light fw-semibold mb-2">Tính năng</div>
+                                    <div class="row g-2">
+                                        @foreach (var feat in proj.KeyFeatures)
+                                        {
+                                            <div class="col-md-6">
+                                                <div class="d-flex align-items-center gap-2 fs-xs text-secondary">
+                                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                                    <span>@feat</span>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
 
                             <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 border-top border-secondary mt-auto">
                                 <div class="fs-xs text-secondary">

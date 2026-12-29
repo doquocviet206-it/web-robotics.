@@ -1,0 +1,50 @@
+@inject IConfiguration Configuration
+@model string
+@{
+    var email = web_robotics.Services.AccountMail.ValidEmail(Configuration["LabContact:Email"]);
+    var address = Configuration["LabContact:Address"];
+    var networks = new[] { "Facebook", "GitHub", "LinkedIn", "YouTube" };
+}
+<footer class="lab-footer lab-frame mt-auto">
+    <div class="container">
+        @if (ViewContext.RouteData.Values["action"]?.ToString() != "Contact")
+        {
+            <div class="lab-footer-call">
+                <h2>Hợp tác nghiên cứu</h2>
+                <a asp-controller="Home" asp-action="Contact" class="lab-button lab-button-primary">Liên hệ RoboLab <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+            </div>
+        }
+        <div class="lab-footer-columns">
+            <div>
+                <a asp-controller="Home" asp-action="Index"><img src="~/images/robolab-rl-admin.png" asp-append-version="true" width="720" height="164" alt="@Model" /></a>
+                <p>Phòng nghiên cứu Robotics và Tự động hóa.</p>
+                @if (email != null) { <p><a href="mailto:@email" translate="no">@email</a></p> }
+                @if (!string.IsNullOrWhiteSpace(address)) { <address translate="no">@address</address> }
+            </div>
+            <div>
+                <h3>Khám phá</h3>
+                <a asp-controller="Projects" asp-action="Index">Dự án</a>
+                <a asp-controller="Research" asp-action="Index">Nghiên cứu</a>
+                <a asp-controller="Projects" asp-action="Completed">Sản phẩm hoàn thành</a>
+            </div>
+            <div>
+                <h3>Tài nguyên</h3>
+                <a asp-controller="Knowledge" asp-action="Index">Kiến thức</a>
+                <a asp-controller="Magazines" asp-action="Index">Tạp chí</a>
+                <a asp-controller="Docs" asp-action="Index">Tài liệu phòng Lab</a>
+            </div>
+            <div>
+                <h3>Kết nối</h3>
+                <a asp-controller="Home" asp-action="Contact">Liên hệ và hợp tác</a>
+                @foreach (var network in networks)
+                {
+                    if (Uri.TryCreate(Configuration[$"LabContact:{network}"], UriKind.Absolute, out var uri) && uri.Scheme == "https")
+                    {
+                        <a href="@uri.AbsoluteUri" target="_blank" rel="noopener noreferrer" translate="no">@network</a>
+                    }
+                }
+            </div>
+        </div>
+        <div class="lab-footer-end"><small>&copy; @DateTime.UtcNow.AddHours(7).Year @Model</small><a href="#main-content">Về đầu trang <i class="bi bi-arrow-up" aria-hidden="true"></i></a></div>
+    </div>
+</footer>

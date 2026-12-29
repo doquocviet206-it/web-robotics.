@@ -11,7 +11,7 @@ namespace web_robotics.Controllers
 {
     public class KnowledgeController(RoboticsDataService data, RoboticsDbContext db) : Controller
     {
-        public IActionResult Index(string? category, string? level, string? search, TimeFilter time, bool resultsOnly = false)
+        public IActionResult Index(string? category, string? level, string? search, TimeFilter time, bool resultsOnly = false, int page = 1)
         {
             var catalog = data.GetKnowledgeArticles();
             IEnumerable<KnowledgeArticle> articles = catalog;
@@ -28,10 +28,10 @@ namespace web_robotics.Controllers
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                var s = search.ToLower();
-                articles = articles.Where(a => a.Title.ToLower().Contains(s) || 
-                                               a.Summary.ToLower().Contains(s) || 
-                                               a.Tags.Any(t => t.ToLower().Contains(s)));
+                var s = ContentChoices.SearchKey(search);
+                articles = articles.Where(a => ContentChoices.SearchKey(a.Title).Contains(s) ||
+                    ContentChoices.SearchKey(a.Summary).Contains(s) ||
+                    a.Tags.Any(tag => ContentChoices.SearchKey(tag).Contains(s)));
             }
 
             ViewBag.CurrentCategory = ContentChoices.Domain(category ?? "All");
@@ -41,7 +41,23 @@ namespace web_robotics.Controllers
 
             ViewBag.Time = time;
             var results = time.Apply(articles, TimeFilter.ArticleDate);
-            return resultsOnly ? PartialView("_ArticleResults", results) : View(results);
+            const int pageSize = 9;
+            var pages = Math.Max(1, (int)Math.Ceiling(results.Count / (double)pageSize));
+            page = Math.Clamp(page, 1, pages);
+            var routes = time.Route;
+            routes["category"] = (string)ViewBag.CurrentCategory;
+            routes["level"] = (string)ViewBag.CurrentLevel;
+            routes["search"] = search ?? "";
+            string? Link(int target)
+            {
+                var values = new Microsoft.AspNetCore.Routing.RouteValueDictionary();
+                foreach (var (key, value) in routes) values[key] = value;
+                values["page"] = target;
+                return Url.Action(nameof(Index), values);
+            }
+            ViewBag.Pagination = (page, pages, Link(page - 1), Link(page + 1));
+            var pageItems = results.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            return resultsOnly ? PartialView("_ArticleResults", pageItems) : View(pageItems);
         }
 
         public async Task<IActionResult> Detail(string id)

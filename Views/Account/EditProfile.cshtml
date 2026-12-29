@@ -4,9 +4,10 @@
     Layout = "_UserAccountLayout";
     ViewData["Title"] = "Chỉnh sửa hồ sơ";
     var usesGoogle = User.HasClaim(AdminAccess.LoginProviderClaim, "google");
+    var savedEmail = ViewBag.SavedEmail as string ?? (Model.ContactEmail?.Trim() ?? "");
+    var savedPhone = ViewBag.SavedPhone as string ?? (Model.Phone?.Trim() ?? "");
 }
-<section aria-labelledby="edit-profile-heading">
-    <h2 id="edit-profile-heading" class="h4 fw-bold mb-4">Chỉnh sửa hồ sơ</h2>
+<div class="workspace-panel">
     @if (TempData["Success"] is string success)
     {
         <p class="alert alert-success" role="status">@success</p>
@@ -44,12 +45,12 @@
             <div><span class="account-profile-field-label">Tên đăng nhập</span><span class="text-break" translate="no">@User.Identity?.Name</span></div>
             <div>
                 <label asp-for="Phone"></label>
-                <div><input asp-for="Phone" autocomplete="tel" maxlength="25" class="form-control" /><span asp-validation-for="Phone" class="text-danger"></span></div>
+                <div><input asp-for="Phone" data-saved-value="@savedPhone" autocomplete="tel" maxlength="25" class="form-control" /><span asp-validation-for="Phone" class="text-danger"></span></div>
             </div>
             <div>
                 <label asp-for="ContactEmail"></label>
                 <div>
-                    <input asp-for="ContactEmail" autocomplete="email" maxlength="254" class="form-control" />
+                    <input asp-for="ContactEmail" data-saved-value="@savedEmail" autocomplete="email" maxlength="254" class="form-control" />
                     <span asp-validation-for="ContactEmail" class="text-danger"></span>
                     @if (!usesGoogle)
                     {
@@ -60,10 +61,13 @@
             @if (!usesGoogle)
             {
                 var passwordError = ViewData.ModelState["currentPassword"]?.Errors.FirstOrDefault()?.ErrorMessage;
-                <div>
+                var showCurrentPassword = passwordError != null
+                    || !string.Equals(Model.ContactEmail?.Trim() ?? "", savedEmail, StringComparison.Ordinal)
+                    || !string.Equals(Model.Phone?.Trim() ?? "", savedPhone, StringComparison.Ordinal);
+                <div id="currentPasswordRow" hidden="@(!showCurrentPassword)">
                     <label for="currentPassword">Mật khẩu hiện tại <span class="text-danger" aria-hidden="true">*</span></label>
                     <div>
-                        <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required
+                        <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required="@showCurrentPassword"
                                class="form-control @(passwordError is null ? null : "is-invalid")"
                                aria-describedby="currentPasswordError" aria-invalid="@(passwordError is null ? "false" : "true")" />
                         <span id="currentPasswordError" class="text-danger" role="alert">@passwordError</span>
@@ -80,7 +84,7 @@
         <div asp-validation-summary="All" role="alert" class="text-danger"></div>
         <div class="editor-actions mt-4"><button type="submit" class="btn btn-primary">Lưu thay đổi</button><a asp-controller="@(User.IsInRole(AdminAccount.User) ? "Account" : "Admin")" asp-action="@(User.IsInRole(AdminAccount.User) ? "UserHome" : "Index")" class="btn btn-outline-secondary">Hủy</a></div>
     </form>
-</section>
+</div>
 
 <dialog id="avatar-editor" class="avatar-editor" aria-labelledby="avatarEditorTitle">
     <header class="avatar-editor-header">
@@ -122,21 +126,48 @@
 @if (!usesGoogle)
 {
     <script>
-        const currentPassword = document.getElementById('currentPassword');
-        const currentPasswordError = document.getElementById('currentPasswordError');
+        (() => {
+            const emailInput = document.getElementById('ContactEmail');
+            const phoneInput = document.getElementById('Phone');
+            const currentPasswordRow = document.getElementById('currentPasswordRow');
+            const currentPassword = document.getElementById('currentPassword');
+            const currentPasswordError = document.getElementById('currentPasswordError');
+            if (!emailInput || !phoneInput || !currentPasswordRow || !currentPassword || !currentPasswordError) return;
 
-        currentPassword.addEventListener('invalid', event => {
-            event.preventDefault();
-            currentPasswordError.textContent = 'Vui lòng nhập mật khẩu hiện tại.';
-            currentPassword.classList.add('is-invalid');
-            currentPassword.setAttribute('aria-invalid', 'true');
-            currentPassword.focus();
-        });
+            const savedEmail = emailInput.dataset.savedValue ?? '';
+            const savedPhone = phoneInput.dataset.savedValue ?? '';
 
-        currentPassword.addEventListener('input', () => {
-            currentPasswordError.textContent = '';
-            currentPassword.classList.remove('is-invalid');
-            currentPassword.setAttribute('aria-invalid', 'false');
-        });
+            function clearPasswordError() {
+                currentPasswordError.textContent = '';
+                currentPassword.classList.remove('is-invalid');
+                currentPassword.setAttribute('aria-invalid', 'false');
+            }
+
+            function syncPasswordRequirement() {
+                const changed = emailInput.value.trim() !== savedEmail || phoneInput.value.trim() !== savedPhone;
+                currentPasswordRow.hidden = !changed;
+                currentPassword.required = changed;
+                if (!changed) {
+                    currentPassword.value = '';
+                    clearPasswordError();
+                }
+            }
+
+            emailInput.addEventListener('input', syncPasswordRequirement);
+            emailInput.addEventListener('change', syncPasswordRequirement);
+            phoneInput.addEventListener('input', syncPasswordRequirement);
+            phoneInput.addEventListener('change', syncPasswordRequirement);
+
+            currentPassword.addEventListener('invalid', event => {
+                event.preventDefault();
+                currentPasswordRow.hidden = false;
+                currentPasswordError.textContent = 'Vui lòng nhập mật khẩu hiện tại.';
+                currentPassword.classList.add('is-invalid');
+                currentPassword.setAttribute('aria-invalid', 'true');
+                currentPassword.focus();
+            });
+
+            currentPassword.addEventListener('input', clearPasswordError);
+        })();
     </script>
 }

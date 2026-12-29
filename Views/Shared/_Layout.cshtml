@@ -1,36 +1,10 @@
-@using System.Security.Claims
-@using Microsoft.EntityFrameworkCore
-@using web_robotics.Data
-@inject web_robotics.Data.AdminAccountDbContext Accounts
 @inject web_robotics.Services.SiteSettingsService SiteSettingsService
 @inject web_robotics.Services.GeminiChatClient GeminiChat
-@inject IConfiguration Configuration
 @{
     var siteTheme = SiteSettingsService.GetSettings();
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var isHome = controller == "Home" && ViewContext.RouteData.Values["action"]?.ToString() == "Index";
-    var accountPage = ViewData["UseAccountNavigation"] is true;
-    var showChat = !accountPage && ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled");
-    var publicSite = (Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191").TrimEnd('/');
-    var signedIn = User.Identity?.IsAuthenticated == true;
-    var accountAction = signedIn ? (accountPage && !User.IsInRole(AdminAccount.User) ? "EditProfile" : "UserHome") : "Login";
-    var accountPath = Url.Action(accountAction, "Account");
-    var headerProfile = signedIn && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId)
-        ? await Accounts.Profiles.Where(p => p.AccountId == accountId)
-            .Select(p => new
-            {
-                p.DisplayName,
-                HasAvatar = p.Avatar != null && (p.AvatarType == "image/png" || p.AvatarType == "image/jpeg")
-            })
-            .SingleOrDefaultAsync(Context.RequestAborted)
-        : null;
-    var accountLabel = signedIn ? User.Identity?.Name : "Đăng nhập";
-    if (!string.IsNullOrWhiteSpace(headerProfile?.DisplayName))
-    {
-        accountLabel = headerProfile.DisplayName;
-    }
-    var hasAvatar = headerProfile?.HasAvatar == true;
-    var accountControls = (accountPath, accountLabel, signedIn, hasAvatar);
+    var showChat = ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled");
 }
 <!DOCTYPE html>
 <html lang="vi" data-bs-theme="dark">
@@ -41,10 +15,13 @@
     <link rel="shortcut icon" type="image/png" href="~/images/robolab-favicon.png" asp-append-version="true" />
     <script src="~/js/site.js" asp-append-version="true"></script>
     <title>@ViewData["Title"] - @siteTheme.SiteName</title>
+    <meta name="description" content="@(ViewData["Description"] ?? "RoboLab – Phòng nghiên cứu Robotics và Tự động hóa. Khám phá dự án, kiến thức và tài liệu kỹ thuật.")" />
+    <meta property="og:title" content="@ViewData["Title"] - @siteTheme.SiteName" />
+    <meta property="og:description" content="@(ViewData["Description"] ?? "Nghiên cứu Robotics và Tự động hóa tại RoboLab.")" />
+    <link rel="stylesheet" href="~/css/magazines.css" asp-append-version="true" />
     
     <!-- Bootstrap 5 CSS & Bootstrap Icons -->
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     
     <!-- KaTeX for Math Equations -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
@@ -52,11 +29,13 @@
     <!-- Custom site styling -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/refinement.css" asp-append-version="true" />
+    <partial name="_ThemeAssets" />
     @if (isHome)
     {
         <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/lib/lenis/lenis.css" asp-append-version="true" />
+        <script src="~/lib/lenis/lenis.min.js" asp-append-version="true" defer></script>
     }
-    <partial name="_ThemeAssets" />
     @if (controller == "Docs")
     {
         <link rel="stylesheet" href="~/css/doc-reader.css" asp-append-version="true" />
@@ -65,131 +44,11 @@
     {
         <link rel="stylesheet" href="~/css/robolab-chat.css" asp-append-version="true" />
     }
-    @if (!string.IsNullOrEmpty(siteTheme.AccentColor) || !string.IsNullOrEmpty(siteTheme.DarkBackgroundColor) || !string.IsNullOrEmpty(siteTheme.DarkCardColor) || !string.IsNullOrEmpty(siteTheme.LightBackgroundColor) || !string.IsNullOrEmpty(siteTheme.BackgroundImageUrl))
-    {
-        <style>
-            :root[data-bs-theme] {
-                @if (!string.IsNullOrEmpty(siteTheme.AccentColor)) { <text>--cyan-accent: @siteTheme.AccentColor;</text> }
-            }
-            :root[data-bs-theme="dark"] {
-                @if (!string.IsNullOrEmpty(siteTheme.DarkBackgroundColor)) { <text>--bg-dark: @siteTheme.DarkBackgroundColor;</text> }
-                @if (!string.IsNullOrEmpty(siteTheme.DarkCardColor)) { <text>--bg-card: @siteTheme.DarkCardColor;</text> }
-            }
-            @if (!string.IsNullOrEmpty(siteTheme.LightBackgroundColor))
-            {
-                <text>[data-bs-theme="light"]:root { --bg-dark: @siteTheme.LightBackgroundColor; --bs-body-bg: @siteTheme.LightBackgroundColor; }</text>
-            }
-            @if (!string.IsNullOrEmpty(siteTheme.BackgroundImageUrl))
-            {
-                var alpha = siteTheme.BackgroundOverlayOpacity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
-                <text>
-                body.bg-dark {
-                    background-image: linear-gradient(rgba(12, 20, 27, @alpha), rgba(12, 20, 27, @alpha)), url('@siteTheme.BackgroundImageUrl') !important;
-                    background-size: cover !important;
-                    background-attachment: fixed !important;
-                    background-position: center !important;
-                }
-                [data-bs-theme="light"] body.bg-dark {
-                    background-image: linear-gradient(rgba(245, 248, 248, @alpha), rgba(245, 248, 248, @alpha)), url('@siteTheme.BackgroundImageUrl') !important;
-                }
-                </text>
-            }
-        </style>
-    }
+    <partial name="_SiteAppearance" model="siteTheme" />
 </head>
-<body class="bg-dark text-light d-flex flex-column min-vh-100" tabindex="-1">
+<body class="bg-dark text-light d-flex flex-column min-vh-100 @(isHome ? "lab-home" : "")" tabindex="-1">
     <a class="skip-link" href="#main-content">Đến nội dung chính</a>
-    <!-- Navbar Header -->
-    @if (accountPage)
-    {
-        <header class="sticky-top border-bottom border-secondary-subtle header-glass">
-            <nav class="navbar site-header-nav py-3" aria-label="Điều hướng tài khoản">
-                <div class="container gap-2">
-                    <a class="navbar-brand d-flex align-items-center me-auto" href="@publicSite">
-                        <partial name="_RoboLabLogo" model="siteTheme.SiteName" />
-                    </a>
-                    <partial name="_AccountHeaderControls" model="accountControls" />
-                </div>
-            </nav>
-        </header>
-    }
-    else
-    {
-    <header class="sticky-top border-bottom border-secondary-subtle header-glass">
-        <nav class="navbar site-header-nav navbar-expand-xxl py-3" aria-label="Điều hướng chính">
-            <div class="container">
-                <a class="navbar-brand d-flex align-items-center" asp-controller="Home" asp-action="Index">
-                    <partial name="_RoboLabLogo" model="siteTheme.SiteName" />
-                </a>
-                
-                <button class="navbar-toggler ms-auto border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở menu điều hướng">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <partial name="_AccountHeaderControls" model="accountControls" />
-                
-                <div class="collapse navbar-collapse" id="mainNavbar">
-                    <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-1 fw-medium">
-                        <li class="nav-item">
-                            <a class="nav-link px-3 @(isHome ? "active" : "")" aria-current="@(isHome ? "page" : null)" asp-controller="Home" asp-action="Index">
-                                <i class="bi bi-house-door me-1"></i> Trang chủ
-                            </a>
-                        </li>
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle px-3 @(controller == "Projects" ? "active" : "")" aria-current="@(controller == "Projects" ? "page" : null)" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-gear-wide-connected me-1"></i> Dự án
-                            </a>
-                            <ul class="dropdown-menu shadow-lg border-secondary">
-                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index"><i class="bi bi-grid me-2 text-info"></i>Tất cả dự án</a></li>
-                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Completed"><i class="bi bi-patch-check-fill me-2 text-success"></i>Sản phẩm đã hoàn thành</a></li>
-                                <li><hr class="dropdown-divider border-secondary"></li>
-                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index" asp-route-category="Autonomous Mobile Robot"><i class="bi bi-truck me-2 text-warning"></i>Robot AGV</a></li>
-                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index" asp-route-category="Tích hợp hệ thống"><i class="bi bi-diagram-3 me-2 text-primary"></i>Platform OIA</a></li>
-                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index" asp-route-category="Robot quay phim"><i class="bi bi-camera-video me-2 text-info"></i>Filmbot</a></li>
-                                <li><a class="dropdown-item" asp-controller="Projects" asp-action="Index" asp-route-category="Tái tạo 3D"><i class="bi bi-headset-vr me-2 text-success"></i>Tái tạo 3D trên kính VR</a></li>
-                            </ul>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3 @(controller == "Knowledge" ? "active" : "")" aria-current="@(controller == "Knowledge" ? "page" : null)" asp-controller="Knowledge" asp-action="Index">
-                                <i class="bi bi-journal-code me-1"></i> Kiến thức
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3 @(controller == "Magazines" ? "active" : "")" aria-current="@(controller == "Magazines" ? "page" : null)" asp-controller="Magazines" asp-action="Index">
-                                <i class="bi bi-journals me-1"></i> Tạp chí
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3 @(controller == "Research" ? "active" : "")" aria-current="@(controller == "Research" ? "page" : null)" asp-controller="Research" asp-action="Index">
-                                <i class="bi bi-mortarboard me-1"></i> Nghiên cứu
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3 @(controller == "Docs" ? "active" : "")" aria-current="@(controller == "Docs" ? "page" : null)" asp-controller="Docs" asp-action="Index">
-                                <i class="bi bi-folder-symlink me-1"></i> Tài liệu
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3" href="@(Url.Action("ShareKnowledge", "Account"))">
-                                <i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Đăng bài
-                            </a>
-                        </li>
-                    </ul>
-                    
-                    <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
-                        <!-- Quick Search Form -->
-                        <form class="d-flex position-relative me-2 search-suggest-wrapper" asp-controller="Search" asp-action="Index" method="get">
-                            <input class="form-control form-control-sm bg-darker text-light border-secondary pe-5 rounded-pill search-input" 
-                                   type="search" name="q" placeholder="Tìm kiếm" aria-label="Tìm kiếm nội dung" autocomplete="off" data-search-suggest="true" />
-                            <button class="search-submit rounded-pill" type="submit">
-                                <i class="bi bi-search text-cyan" aria-hidden="true"></i><span class="visually-hidden">Tìm kiếm</span>
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </nav>
-    </header>
-    }
+    <partial name="_SiteHeader" model="@(ValueTuple.Create(siteTheme.SiteName, isHome, showChat, false))" />
 
     <!-- Main Content Body -->
     <main id="main-content" role="main" class="flex-grow-1">
@@ -198,8 +57,8 @@
 
     @if (showChat)
     {
-        <button type="button" class="btn btn-float-ai rounded-circle" data-bs-toggle="modal" data-bs-target="#aiAssistantModal" aria-label="Mở trợ lý AI RoboLab" aria-haspopup="dialog">
-            <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" class="lab-chat-open" data-bs-toggle="modal" data-bs-target="#aiAssistantModal" aria-label="Mở trợ lý AI RoboLab" aria-haspopup="dialog" title="Mở trợ lý AI RoboLab">
+            <svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <g id="chatRobot">
                     <path d="M16 8V4M14 4h4M3 15v5m26-5v5M10 25l-4 4V14a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6v5a6 6 0 0 1-6 6z" />
                     <path d="M12 15v3m8-3v3" stroke-width="3.2" />
@@ -264,63 +123,9 @@
 
     }
     <!-- Footer -->
-    @if (!accountPage)
-    {
-    <footer class="border-top border-secondary-subtle bg-darker pt-5 pb-4 mt-auto">
-        <div class="container">
-            <div class="row g-4 mb-4">
-                <div class="col-lg-4 col-md-6">
-                    <div class="mb-3">
-                        <partial name="_RoboLabLogo" model="siteTheme.SiteName" />
-                    </div>
-                    <p class="text-secondary fs-sm leading-relaxed mb-3">
-                        Lab Robotics và Tự động hóa nghiên cứu robot di động, tích hợp thiết bị công nghiệp, quay phim tự hành và tái tạo 3D trên kính VR.
-                    </p>
-                </div>
+    <partial name="_LabFooter" model="siteTheme.SiteName" />
 
-                <div class="col-lg-2 col-md-6 col-6">
-                    <h6 class="text-light fw-bold mb-3 border-start border-2 border-cyan ps-2">Dự Án & Sản Phẩm</h6>
-                    <ul class="list-unstyled fs-sm space-y-2">
-                        <li><a class="footer-link" asp-controller="Projects" asp-action="Completed">Sản phẩm hoàn thành</a></li>
-                        <li><a class="footer-link" asp-controller="Projects" asp-action="Index">Tất cả dự án</a></li>
-                    </ul>
-                </div>
-
-                <div class="col-lg-3 col-md-6 col-6">
-                    <h6 class="text-light fw-bold mb-3 border-start border-2 border-cyan ps-2">Kiến Thức & Nghiên Cứu</h6>
-                    <ul class="list-unstyled fs-sm space-y-2">
-                        <li><a class="footer-link" asp-controller="Knowledge" asp-action="Index">Blog tuần của Lab</a></li>
-                        <li><a class="footer-link" asp-controller="Knowledge" asp-action="Index" asp-route-category="SLAM">Thuật toán SLAM</a></li>
-                        <li><a class="footer-link" asp-controller="Knowledge" asp-action="Index" asp-route-category="Giao thức">Giao thức &amp; Tích hợp hệ thống</a></li>
-                        <li><a class="footer-link" asp-controller="Research" asp-action="Index">Công bố khoa học</a></li>
-                    </ul>
-                </div>
-
-                <div class="col-lg-3 col-md-6">
-                    <h6 class="text-light fw-bold mb-3 border-start border-2 border-cyan ps-2">Thông Tin Liên Hệ</h6>
-                    <a asp-controller="Home" asp-action="Contact" class="footer-link fs-sm">Liên hệ và hợp tác</a>
-                </div>
-            </div>
-
-            <hr class="border-secondary mb-3">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center fs-xs text-secondary gap-2">
-                <div>&copy; @DateTime.Now.Year <span>Lab Robotics và Tự động hóa</span></div>
-                <div class="d-flex flex-wrap align-items-center gap-3">
-                    <a asp-controller="Docs" asp-action="Index" class="footer-link">Tài liệu phòng Lab</a>
-                    @if (Context.Connection.LocalPort == 5192 && User.IsInRole("Admin"))
-                    {
-                        <a asp-controller="Admin" asp-action="Index" class="footer-link text-cyan fw-semibold">Quản trị</a>
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-link p-0 footer-link fs-xs text-decoration-none">Đăng xuất</button>
-                        </form>
-                    }
-                </div>
-            </div>
-        </div>
-    </footer>
-    }
-
+    <script src="~/js/lab-navigation.js" asp-append-version="true" defer></script>
     <!-- Bootstrap & KaTeX Scripts -->
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
@@ -333,8 +138,6 @@
     }
 
     @await RenderSectionAsync("Scripts", required: false)
-    <partial name="_BackToTop" />
     <partial name="_ConfirmDialog" />
 </body>
 </html>
-

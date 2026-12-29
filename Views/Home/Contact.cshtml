@@ -1,21 +1,43 @@
+@using web_robotics.Services
+@inject AccountMail Mail
+@inject IConfiguration Configuration
+@model LabContactForm
 @{
     ViewData["Title"] = "Liên hệ và hợp tác";
+    var address = Configuration["LabContact:Address"];
 }
-
-<div class="container page-section">
-    <nav aria-label="breadcrumb" class="mb-4">
-        <ol class="breadcrumb fs-sm">
-            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-cyan text-decoration-none">Trang chủ</a></li>
-            <li class="breadcrumb-item active text-secondary" aria-current="page">Liên hệ và hợp tác</li>
-        </ol>
-    </nav>
-
-    <section class="card bg-dark-card p-4 p-md-5">
-        <h1 class="page-title mb-3">Liên hệ và hợp tác</h1>
-        <p class="text-secondary mb-4">Lab Robotics và Tự động hóa chưa công bố thông tin liên hệ trên website.</p>
-        <div class="d-flex flex-wrap gap-2">
-            <a asp-controller="Projects" asp-action="Index" class="btn btn-outline-cyan rounded-pill">Xem dự án</a>
-            <a asp-controller="Docs" asp-action="Index" class="btn btn-outline-light rounded-pill">Tài liệu phòng Lab</a>
+<div class="container page-section lab-contact">
+    <header class="page-heading">
+        <partial name="_PageHeading" model='@(ValueTuple.Create("Liên hệ và hợp tác", "Trao đổi với RoboLab về đề tài nghiên cứu hoặc ứng dụng robot.", ""))' />
+    </header>
+    <div class="@(Mail.ContactConfigured ? "lab-contact-grid" : "lab-contact-info")">
+        <div>
+            @if (TempData["ContactSent"] is true)
+            {
+                <p class="alert alert-success" role="status">Lời nhắn đã được gửi đến RoboLab.</p>
+            }
+            @if (Mail.ContactConfigured)
+            {
+                <form asp-action="Contact" method="post" class="filter-panel lab-contact-form">
+                    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                    <div><label asp-for="Name">Họ và tên</label><input asp-for="Name" class="form-control" required maxlength="100" autocomplete="name" /><span asp-validation-for="Name" class="text-danger"></span></div>
+                    <div><label asp-for="Email">Email</label><input asp-for="Email" type="email" class="form-control" required maxlength="254" autocomplete="email" /><span asp-validation-for="Email" class="text-danger"></span></div>
+                    <div><label asp-for="Message">Lời nhắn</label><textarea asp-for="Message" class="form-control" rows="6" required minlength="10" maxlength="2000"></textarea><span asp-validation-for="Message" class="text-danger"></span></div>
+                    <button type="submit" class="lab-button lab-button-primary">Gửi lời nhắn <i class="bi bi-arrow-up-right" aria-hidden="true"></i></button>
+                </form>
+            }
+            else if (Mail.ContactEmail == null)
+            {
+                <p>RoboLab chưa công bố thông tin liên hệ.</p>
+            }
         </div>
-    </section>
+        <aside class="lab-contact-details">
+            @if (Mail.ContactEmail is string email) { <p><a class="lab-link" href="mailto:@email" translate="no">@email</a></p> }
+            @if (!string.IsNullOrWhiteSpace(address)) { <address translate="no">@address</address> }
+            <div class="lab-actions">
+                <a asp-controller="Projects" asp-action="Index" class="btn btn-outline-cyan rounded-pill">Xem dự án</a>
+                <a asp-controller="Docs" asp-action="Index" class="btn btn-outline-secondary rounded-pill">Tài liệu phòng Lab</a>
+            </div>
+        </aside>
+    </div>
 </div>

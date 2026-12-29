@@ -2,7 +2,6 @@
 @{
     ViewData["Title"] = "Tạp chí";
 }
-<link rel="stylesheet" href="~/css/magazines.css" asp-append-version="true" />
 <section class="container page-section">
     <header class="page-heading">
         <partial name="_PageHeading" model='@(ValueTuple.Create("Tạp chí RoboLab", "", ""))' />
@@ -14,12 +13,7 @@
     <div class="magazine-grid">
         @foreach (var issue in Model)
         {
-            <article class="magazine-card position-relative card-hover-effect">
-                <img src="@Url.Action("Cover", new { id = issue.Id })" alt="" loading="lazy" />
-                <p>Số @issue.Number · @issue.ReleaseDate.ToString("dd/MM/yyyy")</p>
-                <h2><a asp-action="Read" asp-route-id="@issue.Id" class="stretched-link" aria-label="Đọc @issue.Name số @issue.Number">@issue.Name</a></h2>
-                <p>@issue.Topic</p>
-            </article>
+            <partial name="_MagazineCard" model="issue" />
         }
     </div>
 </section>

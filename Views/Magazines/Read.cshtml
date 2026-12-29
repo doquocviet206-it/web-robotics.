@@ -1,22 +1,35 @@
 @model MagazineReading
 @{
     ViewData["Title"] = Model.Issue.Name;
-    if (Model.IsPreview) Layout = "_AdminLayout";
+    if (Model.IsPreview) Layout = "_WorkspaceLayout";
 }
-<link rel="stylesheet" href="~/css/magazines.css" asp-append-version="true" />
-<article class="magazine-reader">
+@if (Model.IsPreview)
+{
+    <link rel="stylesheet" href="~/css/magazines.css" asp-append-version="true" />
+}
+<article class="magazine-reader" data-reading-area="@(!Model.IsPreview ? "" : null)">
     <div class="magazine-actions">
         @if (Model.IsPreview)
         {
-            <a class="button" asp-controller="AdminMagazines" asp-action="Edit" asp-route-id="@Model.Issue.Id">← Về trang biên tập</a>
+            <a class="button" asp-controller="AdminMagazines" asp-action="Edit" asp-route-id="@Model.Issue.Id"><i class="bi bi-arrow-left" aria-hidden="true"></i> Về trang biên tập</a>
             <strong>Bản xem trước</strong>
-            <partial name="_Preferences" />
         }
         else
         {
             <a asp-action="Index">← Tất cả số tạp chí</a>
-            <a class="btn btn-outline-cyan" asp-action="Pdf" asp-route-id="@Model.Issue.Id">Tải toàn bộ PDF</a>
+            <div class="lab-actions">
+                <a href="#muc-luc" class="btn btn-outline-cyan">Mục lục</a>
+                <a class="btn btn-outline-cyan" asp-action="Pdf" asp-route-id="@Model.Issue.Id">Tải toàn bộ PDF</a>
+                <button type="button" class="btn btn-outline-cyan" data-reading-fullscreen aria-pressed="false" hidden>Đọc toàn màn hình</button>
+            </div>
         }
     </div>
     <partial name="~/Views/Magazines/_IssueContent.cshtml" model="Model" />
 </article>
+
+@section Scripts {
+    @if (!Model.IsPreview)
+    {
+        <script src="~/js/lab-reading.js" asp-append-version="true" defer></script>
+    }
+}

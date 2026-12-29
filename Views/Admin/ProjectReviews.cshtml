@@ -1,42 +1,39 @@
 @model ProjectReviewList
 @{
-    Layout = "_AdminLayout";
+    Layout = "_WorkspaceLayout";
     ViewData["Title"] = "Dự án chờ duyệt";
 }
-<main class="admin-main">
-    <header class="admin-header review-list-header">
-        <div><a asp-action="Index" asp-route-tab="projects">← Quản lý dự án</a><h1>Dự án chờ duyệt</h1></div>
-        <div class="admin-header-actions">
-            <a class="button primary" asp-action="Index" asp-route-tab="projects" asp-route-edit="0">Thêm dự án</a>
-            <partial name="_Preferences" />
-        </div>
-    </header>
-    <partial name="_FlashMessages" />
-    <section class="admin-panel" aria-label="Danh sách bản nháp">
-        <form class="review-filters" method="get" asp-action="ProjectReviews" role="search" aria-label="Tìm bản nháp">
-            <label for="review-query">Tên dự án
-                <input id="review-query" name="q" type="search" value="@Model.Query" />
-            </label>
-            <label for="review-category">Loại bản nháp
-                <select id="review-category" name="category">
-                    <option value="" selected="@(Model.Category == "")">Tất cả</option>
-                    <option value="new" selected="@(Model.Category == "new")">Dự án mới</option>
-                    <option value="update" selected="@(Model.Category == "update")">Bản cập nhật</option>
-                </select>
-            </label>
-            <button class="button primary" type="submit">Tìm kiếm</button>
-            @if (Model.Query.Length > 0 || Model.Category.Length > 0)
-            {
-                <a class="button" asp-action="ProjectReviews">Xóa bộ lọc</a>
-            }
-        </form>
-        <p class="loading-status" role="status" data-review-loading hidden>Đang cập nhật danh sách…</p>
-        <p class="notice error" role="alert" data-review-error hidden>Không thể cập nhật danh sách. Hãy tải lại trang.</p>
-        <div data-review-list data-review-updates="@Url.Action("ProjectReviewUpdates")">
-            <partial name="_ProjectReviewRows" model="Model" />
-        </div>
-    </section>
-</main>
+<header class="admin-header review-list-header">
+    <div><a asp-action="Index" asp-route-tab="projects"><i class="bi bi-arrow-left" aria-hidden="true"></i> Quản lý dự án</a><h1>Dự án chờ duyệt</h1></div>
+    <div class="admin-header-actions">
+        <a class="button primary" asp-action="Index" asp-route-tab="projects" asp-route-edit="0">Thêm dự án</a>
+    </div>
+</header>
+<partial name="_FlashMessages" />
+<section class="admin-panel" aria-label="Danh sách bản nháp">
+    <form class="review-filters" method="get" asp-action="ProjectReviews" role="search" aria-label="Tìm bản nháp">
+        <label for="review-query">Tên dự án
+            <input id="review-query" name="q" type="search" value="@Model.Query" />
+        </label>
+        <label for="review-category">Loại bản nháp
+            <select id="review-category" name="category">
+                <option value="" selected="@(Model.Category == "")">Tất cả</option>
+                <option value="new" selected="@(Model.Category == "new")">Dự án mới</option>
+                <option value="update" selected="@(Model.Category == "update")">Bản cập nhật</option>
+            </select>
+        </label>
+        <button class="button primary" type="submit">Tìm kiếm</button>
+        @if (Model.Query.Length > 0 || Model.Category.Length > 0)
+        {
+            <a class="button" asp-action="ProjectReviews">Xóa bộ lọc</a>
+        }
+    </form>
+    <p class="loading-status" role="status" data-review-loading hidden>Đang cập nhật danh sách…</p>
+    <p class="notice error" role="alert" data-review-error hidden>Không thể cập nhật danh sách. Hãy tải lại trang.</p>
+    <div data-review-list data-review-updates="@Url.Action("ProjectReviewUpdates")">
+        <partial name="_ProjectReviewRows" model="Model" />
+    </div>
+</section>
 
 @section Scripts {
     <script src="~/js/review-updates.js" asp-append-version="true" defer></script>

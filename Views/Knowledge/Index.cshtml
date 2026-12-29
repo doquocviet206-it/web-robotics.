@@ -1,13 +1,13 @@
 @model List<web_robotics.Models.KnowledgeArticle>
 @inject IConfiguration Configuration
 @{
-    ViewData["Title"] = "Cộng đồng Robotics và AI";
+    ViewData["Title"] = "Kiến thức về robot và AI";
 }
 
 <div class="container page-section">
     <!-- Header -->
     <header class="page-heading">
-        <partial name="_PageHeading" model='@(ValueTuple.Create("Cộng đồng Robotics và AI", "Khám phá bài viết về robot và AI, chia sẻ hướng dẫn thực hành hoặc những gì bạn học được từ dự án của mình.", ""))' />
+        <partial name="_PageHeading" model='@(ValueTuple.Create("Kiến thức về robot và AI", "Đọc hướng dẫn thực hành và chia sẻ kinh nghiệm từ các dự án.", ""))' />
         <div class="page-actions">
             <a class="btn btn-cyan rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2" href="@(Url.Action("ShareKnowledge", "Account"))">
                 <i class="bi bi-pencil-square" aria-hidden="true"></i> Chia sẻ kiến thức
@@ -15,7 +15,7 @@
             @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
             {
                 <button class="btn btn-outline-secondary rounded-pill px-3 py-2" data-bs-toggle="modal" data-bs-target="#aiAssistantModal">
-                    <i class="bi bi-robot me-1" aria-hidden="true"></i> Hỏi AI Kiến Thức Nhanh
+                    <i class="bi bi-robot me-1" aria-hidden="true"></i> Hỏi trợ lý RoboLab
                 </button>
             }
         </div>
@@ -24,10 +24,10 @@
     <!-- Search Form -->
     <div class="filter-panel">
         <form role="search" asp-action="Index" method="get" class="row g-2" data-catalog-search data-search-results="knowledge-search-results">
-            <div class="col-md-4">
+            <div class="col-sm-6 col-lg-4">
                 <partial name="_SearchField" model='@(new SearchField("search", ViewBag.CurrentSearch as string, "Tìm bài viết, ROS 2, SLAM…"))' />
             </div>
-            <div class="col-md-3">
+            <div class="col-sm-6 col-lg-3">
                 <select name="category" aria-label="Lĩnh vực" class="form-select bg-darker border-secondary text-light">
                     <option value="All">Tất cả lĩnh vực</option>
                     @foreach (var category in (List<string>)ViewBag.Categories)
@@ -36,17 +36,17 @@
                     }
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-sm-6 col-lg-3">
                 <select name="level" aria-label="Cấp độ" class="form-select bg-darker border-secondary text-light">
-                    <option value="All" selected="@(ViewBag.CurrentLevel == "All")">-- Tất cả cấp độ --</option>
+                    <option value="All" selected="@(ViewBag.CurrentLevel == "All")">Tất cả cấp độ</option>
                     <option value="Cơ bản" selected="@(ViewBag.CurrentLevel == "Cơ bản")">Cơ bản</option>
                     <option value="Trung cấp" selected="@(ViewBag.CurrentLevel == "Trung cấp")">Trung cấp</option>
                     <option value="Nâng cao" selected="@(ViewBag.CurrentLevel == "Nâng cao")">Nâng cao</option>
                     <option value="Chuyên sâu" selected="@(ViewBag.CurrentLevel == "Chuyên sâu")">Chuyên sâu</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-cyan w-100 rounded-pill">Tra cứu bài viết</button>
+            <div class="col-sm-6 col-lg-2">
+                <button type="submit" class="btn btn-cyan w-100 rounded-pill">Tìm bài viết</button>
             </div>
             <partial name="_TimeFilter" model="@((TimeFilter)ViewBag.Time)" />
         </form>
@@ -54,7 +54,7 @@
     </div>
 
     <p data-search-loading class="loading-status" role="status" hidden>Đang tải bài viết…</p>
-    <div id="knowledge-search-results" aria-live="polite">
+    <div id="knowledge-search-results" aria-live="polite" tabindex="-1">
         <partial name="_ArticleResults" model="Model" />
     </div>
 </div>

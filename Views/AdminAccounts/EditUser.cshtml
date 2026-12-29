@@ -1,26 +1,26 @@
 @model web_robotics.Controllers.AdminAccountsController.UserRow
 @{
-    Layout = "_AdminLayout";
-    ViewData["Title"] = "Chỉnh sửa tài khoản người dùng";
+    Layout = "_WorkspaceLayout";
+    ViewData["Title"] = "Chỉnh sửa tài khoản";
 }
 
-<main class="admin-main">
-    <partial name="_ManagementHeader" />
-    <section class="admin-panel editor">
-        <form asp-action="EditUser" asp-route-id="@Model.Id" method="post">
-            <div>
-                <label for="username">Tên đăng nhập</label>
-                <input id="username" name="username" value="@Model.Username" minlength="3" maxlength="80" required />
-            </div>
-            <div>
-                <label for="role">Vai trò</label>
-                <select id="role" name="role">
-                    <option value="User">Người dùng</option>
-                    <option value="Admin">Admin (toàn quyền quản trị)</option>
-                </select>
-            </div>
+<partial name="_ManagementHeader" />
+<section class="admin-panel editor">
+    <form class="staff-edit" asp-action="EditUser" asp-route-id="@Model.Id" method="post">
+        <div>
+            <label for="username">Tên đăng nhập</label>
+            <input id="username" name="username" value="@Model.Username" minlength="3" maxlength="80" required />
+        </div>
+        <div>
+            <label for="role">Vai trò</label>
+            <select id="role" name="role">
+                <option value="User">Người dùng</option>
+                <option value="Admin">Admin (toàn quyền quản trị)</option>
+            </select>
+        </div>
+        <div class="editor-actions">
             <button class="button primary" type="submit">Lưu thay đổi</button>
             <a class="button quiet" asp-action="Lookup">Quay lại tra cứu</a>
-        </form>
-    </section>
-</main>
+        </div>
+    </form>
+</section>

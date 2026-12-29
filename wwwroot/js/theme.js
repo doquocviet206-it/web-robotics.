@@ -5,6 +5,7 @@
     const key = 'robolab-theme';
     function apply(theme) {
         root.dataset[attribute] = theme === 'light' ? 'light' : 'dark';
+        if (root.hasAttribute('data-workspace')) root.dataset.bsTheme = root.dataset[attribute];
     }
 
     try { apply(localStorage.getItem(key)); } catch { /* Use the layout default. */ }

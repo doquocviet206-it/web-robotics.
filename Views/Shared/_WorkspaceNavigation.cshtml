@@ -1,0 +1,91 @@
+@using web_robotics.Data
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var member = User.IsInRole(AdminAccount.User);
+    var admin = User.IsInRole(AdminAccount.Administrator);
+    var tab = ViewData["WorkspaceTab"] as string;
+    var composing = member && tab == "articles" && ViewData["WritingArticle"] is true;
+    string? Current(bool selected) => selected ? "page" : null;
+    var modules = AdminAccess.Modules.Where(item => User.Allows(item.Key, ContentAccess.Read)).ToList();
+    string Icon(string key) => key switch
+    {
+        "projects" => "folder2-open",
+        "articles" => "journal-text",
+        "publications" => "mortarboard",
+        _ => "files"
+    };
+}
+<nav class="workspace-nav" id="workspace-nav" aria-label="Điều hướng tài khoản">
+    @if (member || modules.Count > 0)
+    {
+        <div class="workspace-group">
+            <h2>Nội dung</h2>
+            @if (member)
+            {
+                <a asp-controller="Account" asp-action="ShareKnowledge" aria-current="@Current(composing)">
+                    <i class="bi bi-pencil-square" aria-hidden="true"></i>Viết bài mới
+                </a>
+            }
+            @foreach (var item in modules)
+            {
+                <a asp-controller="Admin" asp-action="Index" asp-route-tab="@item.Key"
+                   aria-current="@Current(!composing && tab == item.Key)">
+                    <i class="bi bi-@Icon(item.Key)" aria-hidden="true"></i>@item.Label
+                </a>
+            }
+            @if (User.Allows("articles", ContentAccess.Edit))
+            {
+                <a asp-controller="AdminMagazines" asp-action="Index" aria-current="@Current(controller is "AdminMagazines" or "Magazines")">
+                    <i class="bi bi-book" aria-hidden="true"></i>Tạp chí
+                </a>
+            }
+        </div>
+    }
+    @if (admin || User.Allows("projects", ContentAccess.Edit))
+    {
+        <div class="workspace-group">
+            <h2>Quản trị</h2>
+            @if (User.Allows("projects", ContentAccess.Edit))
+            {
+                <a asp-controller="Admin" asp-action="ProjectReviews" aria-current="@Current(controller == "Admin" && action == "ProjectReviews")">
+                    <i class="bi bi-clipboard-check" aria-hidden="true"></i>Dự án chờ duyệt
+                </a>
+            }
+            @if (admin)
+            {
+                <a asp-controller="Admin" asp-action="ArticleReviews" aria-current="@Current(controller == "Admin" && action is "ArticleReviews" or "ReviewArticle")">
+                    <i class="bi bi-file-earmark-check" aria-hidden="true"></i>Bài viết chờ duyệt
+                </a>
+                <a asp-controller="AdminAccounts" asp-action="Invite" aria-current="@Current(controller == "AdminAccounts" && action == "Invite")">
+                    <i class="bi bi-person-plus" aria-hidden="true"></i>Mời nhân sự
+                </a>
+                <a asp-controller="AdminAccounts" asp-action="Lookup" aria-current="@Current(controller == "AdminAccounts" && action != "Invite")">
+                    <i class="bi bi-people" aria-hidden="true"></i>Tra cứu tài khoản
+                </a>
+                <a asp-controller="Admin" asp-action="History" aria-current="@Current(controller == "Admin" && action == "History")">
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>Lịch sử thay đổi
+                </a>
+                <a asp-controller="AdminSite" asp-action="Index" aria-current="@Current(controller == "AdminSite")">
+                    <i class="bi bi-layout-text-window" aria-hidden="true"></i>Giao diện web
+                </a>
+            }
+        </div>
+    }
+    <div class="workspace-group">
+        <h2>Tài khoản</h2>
+        <a asp-controller="Account" asp-action="@(member ? "UserHome" : "EditProfile")"
+           aria-current="@Current(controller == "Account" && action is "UserHome" or "EditProfile")">
+            <i class="bi bi-person-circle" aria-hidden="true"></i>Hồ sơ cá nhân
+        </a>
+        @if (!User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
+        {
+            <a asp-controller="Account" asp-action="ChangePassword" aria-current="@Current(controller == "Account" && action == "ChangePassword")">
+                <i class="bi bi-key" aria-hidden="true"></i>Đổi mật khẩu
+            </a>
+        }
+        <form asp-controller="Account" asp-action="Logout" method="post">
+            <button type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Đăng xuất</button>
+        </form>
+    </div>
+</nav>

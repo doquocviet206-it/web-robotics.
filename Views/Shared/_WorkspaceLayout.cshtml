@@ -1,0 +1,43 @@
+@inject web_robotics.Services.SiteSettingsService SiteSettingsService
+@{
+    Layout = null;
+    var account = ViewContext.RouteData.Values["controller"]?.ToString() == "Account";
+    var site = SiteSettingsService.GetSettings();
+}
+<!doctype html>
+<html lang="vi" data-workspace data-admin data-admin-theme="dark" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · @site.SiteName</title>
+    <link rel="icon" href="~/images/robolab-favicon.png" asp-append-version="true" />
+    @if (account)
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+        <link rel="stylesheet" href="~/css/refinement.css" asp-append-version="true" />
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true" defer></script>
+    }
+    else
+    {
+        <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    }
+    <partial name="_ThemeAssets" />
+    <link rel="stylesheet" href="~/css/workspace.css" asp-append-version="true" />
+    <partial name="_SiteAppearance" model="site" />
+    <script src="~/js/workspace.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</head>
+<body class="bg-dark" tabindex="-1">
+    <a class="skip-link" href="#workspace-main">Đến nội dung chính</a>
+    <partial name="_SiteHeader" model="@(ValueTuple.Create(site.SiteName, false, false, true))" />
+    <div class="workspace">
+        <partial name="_WorkspaceNavigation" />
+        <main id="workspace-main" class="@(account ? "account-center" : "admin-main") @(ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "history" : "")" tabindex="-1">
+            @RenderBody()
+        </main>
+    </div>
+    <partial name="_ConfirmDialog" />
+    <partial name="_BackToTop" />
+</body>
+</html>
