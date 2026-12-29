@@ -168,11 +168,14 @@
                                 <i class="bi bi-folder-symlink me-1"></i> Tài liệu
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link px-3" href="@(Url.Action("ShareKnowledge", "Account"))">
-                                <i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Đăng bài
-                            </a>
-                        </li>
+                        @if (!User.IsInRole(AdminAccount.Administrator))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link px-3" href="@(Url.Action("ShareKnowledge", "Account"))">
+                                    <i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Đăng bài
+                                </a>
+                            </li>
+                        }
                     </ul>
                     
                     <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
