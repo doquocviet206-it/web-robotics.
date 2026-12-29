@@ -2,6 +2,7 @@
 @using web_robotics.Data
 @inject IConfiguration Configuration
 @{
+    var showPostLinks = !User.IsInRole(AdminAccount.Administrator);
     var menu = new[]
     {
         (Name: "Trang chủ", Controller: "Home", Action: "Index", Anchor: "", Image: "/images/robolab-studio.webp"),
@@ -30,7 +31,7 @@
                 <a asp-controller="Magazines" asp-action="Index" aria-current="@(Model.Controller == "Magazines" ? "page" : null)">Tạp chí</a>
             </div>
             <a asp-controller="Search" asp-action="Index" class="lab-icon-button lab-nav-search" aria-label="Tìm kiếm nội dung" title="Tìm kiếm nội dung"><i class="bi bi-search" aria-hidden="true"></i></a>
-            @if (User.CanWriteArticle())
+            @if (showPostLinks && User.CanWriteArticle())
             {
                 <a class="lab-button lab-write" asp-controller="Account" asp-action="ShareKnowledge" title="Thêm bài viết">
                     <i class="bi bi-pencil-square" aria-hidden="true"></i>
@@ -50,7 +51,10 @@
                 <a asp-controller="@item.Controller" asp-action="@item.Action" asp-fragment="@item.Anchor">@item.Name</a>
             }
             <a asp-controller="Research" asp-action="Index">Nghiên cứu</a>
-            <a asp-controller="Account" asp-action="ShareKnowledge">Đăng bài</a>
+            @if (showPostLinks)
+            {
+                <a asp-controller="Account" asp-action="ShareKnowledge">Đăng bài</a>
+            }
         </details>
     </noscript>
 </header>
@@ -84,7 +88,10 @@
             <div class="lab-actions">
                 <a asp-controller="Research" asp-action="Index">Công bố khoa học</a>
                 <a asp-controller="Projects" asp-action="Completed">Sản phẩm hoàn thành</a>
-                <a asp-controller="Account" asp-action="ShareKnowledge">Đăng bài</a>
+                @if (showPostLinks)
+                {
+                    <a asp-controller="Account" asp-action="ShareKnowledge">Đăng bài</a>
+                }
             </div>
             @if (email != null) { <a href="mailto:@email" translate="no">@email</a> }
             else { <a asp-controller="Home" asp-action="Contact">Liên hệ và hợp tác</a> }
