@@ -57,6 +57,10 @@
         <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
     }
     <partial name="_ThemeAssets" />
+    @if (controller == "Docs")
+    {
+        <link rel="stylesheet" href="~/css/doc-reader.css" asp-append-version="true" />
+    }
     @if (showChat)
     {
         <link rel="stylesheet" href="~/css/robolab-chat.css" asp-append-version="true" />

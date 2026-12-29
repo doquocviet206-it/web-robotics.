@@ -1,5 +1,11 @@
 # web-robotics
 
+## Đọc tài liệu tại /Docs
+
+Nút **… Xem thêm** mở tài liệu trong trang. Với tệp PDF trong `wwwroot`, dùng đường dẫn công khai của chính tệp, bắt đầu bằng `/`. Với Word hoặc PowerPoint, xuất toàn bộ tài liệu thành PDF rồi đặt cạnh tệp gốc, giữ cả đuôi gốc trong tên. Ví dụ, đặt `robot-agv.docx.pdf` cạnh `robot-agv.docx` và `robot-agv.pptx.pdf` cạnh `robot-agv.pptx`. Khi sửa bản gốc, xuất lại PDF cùng lúc. Chỉ đưa nội dung công khai vào `wwwroot`.
+
+Trình đọc dùng PDF.js 5.6.205 (Apache-2.0, xem `wwwroot/lib/pdfjs/LICENSE`). Máy chủ không cần Office. Đường dẫn tải xuống vẫn trỏ đến tệp gốc, kể cả khi chưa có bản đọc.
+
 ## Email và mật khẩu tài khoản
 
 Người dùng đổi mật khẩu của chính mình tại `/tai-khoan/doi-mat-khau` bằng mật khẩu hiện tại. Các phiên khác sẽ hết hiệu lực. Khi quên mật khẩu, mở `/tai-khoan/quen-mat-khau` trên website công khai và nhập tên đăng nhập kèm email. Hệ thống chỉ gửi đến địa chỉ đã lưu trong hồ sơ. Tài khoản cũ chỉ có số điện thoại cần đăng nhập và bổ sung email trước khi có thể tự khôi phục. Tài khoản Google dùng trang khôi phục của Google.
