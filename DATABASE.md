@@ -16,7 +16,7 @@ Khi khởi động, ứng dụng áp dụng migration còn thiếu và nhập d�
 | Bảng | Nội dung |
 | --- | --- |
 | thanh_vien | Thành viên và các điểm nổi bật |
-| du_an | Dự án, thông số, công nghệ, trạng thái và tính năng |
+| du_an | Dự án, thông số, công nghệ, trạng thái, tính năng, ghim trang chủ, ẩn và thùng rác |
 | binh_luan_du_an | Bình luận và câu trả lời theo dự án |
 | cong_bo_khoa_hoc | Công bố khoa học, tác giả, DOI và năm |
 | bai_viet | Bài viết Markdown, phân loại, cấp độ và thẻ |
@@ -31,6 +31,16 @@ Khi khởi động, ứng dụng áp dụng migration còn thiếu và nhập d�
 | lich_su_khoi_tao | Trạng thái nhập dữ liệu mẫu |
 
 Các bảng nội dung có khóa chính `Id`. Slug dự án và bài viết có chỉ mục duy nhất. Có chỉ mục phân loại và năm công bố. `Highlights`, `KeyFeatures`, `Tags` được lưu dạng mảng JSON và ánh xạ về `List<string>`.
+
+Trang công khai chỉ lấy dự án có `IsHidden = 0`, `DeletedUtc IS NULL` và không có lịch hoặc đã đến giờ công khai. Trong số đó, dự án có `IsPinned = 1` xuất hiện ở mục nổi bật trên trang chủ. Khi chuyển vào thùng rác, hệ thống ghi thời điểm UTC vào `DeletedUtc` và giữ lại bản nháp, bình luận, tệp cùng trạng thái ghim và ẩn. Khôi phục sẽ đặt `DeletedUtc` về `NULL`.
+
+### Quản lý dự án
+
+- Lịch công khai nhận giờ Việt Nam (UTC+7) và lưu vào `PublishUtc` theo UTC. Trang công khai kiểm tra thời điểm khi truy vấn nên không cần chạy tác vụ nền. Hủy lịch sẽ giữ dự án ở trạng thái ẩn.
+- `Progress` là phần trăm nguyên từ 0 đến 100. Đổi trạng thái sang hoàn thành đặt tiến độ ở 100%. Mở lại dự án đã hoàn thành đặt tiến độ về 0%. `LeadResearcher` lưu tên chủ nhiệm và `ResearchTeam` lưu mỗi thành viên trên một dòng. Phân công không cấp quyền tài khoản.
+- `ViewCount` bắt đầu từ 0. Mỗi lần GET trang chi tiết công khai hợp lệ tăng một lượt, kể cả tải lại trang. Thao tác này không ghi lịch sử sửa nội dung.
+- Nhân bản tạo một bản nháp mới. Khi duyệt, dự án có đường dẫn riêng và dùng lại các tệp đã đính kèm. Khôi phục phiên bản từ `lich_su_noi_dung` giữ nguyên đường dẫn, lịch công khai, trạng thái ẩn, ghim và lượt xem. `ContentVersion` giúp phát hiện các thay đổi sau khi mở biểu mẫu.
+- Báo cáo Excel và PDF dùng toàn bộ kết quả theo bộ lọc và thứ tự hiện tại. PDF dùng Playwright với `MagazinePdf:BrowserChannel`. Nếu chưa cấu hình, máy chủ Windows dùng Microsoft Edge và hệ điều hành khác dùng Chromium của Playwright.
 
 Tên người phụ trách, tác giả và danh mục hiện được giữ dưới dạng chuỗi theo dữ liệu gốc; chưa thiết lập quan hệ khóa ngoại cho các trường này. `PublishedDate` giữ định dạng `dd/MM/yyyy` để tương thích giao diện.
 

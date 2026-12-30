@@ -7,21 +7,21 @@
 .lab-home {
     --home-ink: var(--midnight);
     --home-blue: var(--primary);
-    --hero-bg: var(--home-ink);
+    --hero-bg: var(--site-background, var(--home-ink));
     --hero-field: linear-gradient(110deg, #031026 9%, #062147 57%, #071a40 100%);
-    --hero-aura: #47ebff 0%, #008ad5 27%, #0846aab3 53%, transparent 86%;
+    --hero-aura: #47ebff 0%, #008ad5 27%, var(--site-background, #0846aab3) 53%, transparent 86%;
     --dial-line: #38bfff;
     --dial-ice: #c8ffff;
     --dial-glow: #00eaff;
     --dial-grid: #68baff22;
-    --feature-bg: #03162c;
+    --feature-bg: var(--site-card, #03162c);
     --feature-accent: #49e7ff;
     --font-display: var(--font-body);
 }
-[data-bs-theme="light"] .lab-home {
-    --hero-bg: #f3f8ff;
+[data-bs-theme="light"] > .lab-home, .lab-home[data-mode="light"] {
+    --hero-bg: var(--site-background, #f3f8ff);
     --hero-field: linear-gradient(110deg, #f8fcff 8%, #e7f3ff 45%, #b9dcff 78%, #d6efff);
-    --hero-aura: #eaffff 0%, #7eedff 26%, #509dff9c 56%, transparent 88%;
+    --hero-aura: #eaffff 0%, #7eedff 26%, var(--site-background, #509dff9c) 56%, transparent 88%;
     --dial-line: #166de2;
     --dial-ice: #fff;
     --dial-glow: #007bff;
@@ -49,7 +49,9 @@
     z-index: -1;
     overflow: clip;
     pointer-events: none;
-    background: radial-gradient(ellipse 35% 96% at var(--hero-axis) 48%, var(--hero-aura)), var(--hero-field);
+    /* The selected color replaces only the base behind the glow and animated artwork. */
+    background: radial-gradient(ellipse 35% 96% at var(--hero-axis) 48%, var(--hero-aura)),
+        var(--site-background, var(--hero-field));
 }
 .lab-hero-backdrop {
     position: absolute;
@@ -172,7 +174,7 @@
     padding: .7em 1.4em;
 }
 .lab-hero .lab-button-primary:is(:hover,:focus-visible), .lab-feature-link:is(:hover,:focus-visible) .lab-button-primary {
-    background: #004dc1;
+    background: var(--site-hover, #004dc1);
 }
 .lab-about-link {
     display: inline-flex;
@@ -190,7 +192,7 @@
 .lab-feature {
     color: var(--text-primary);
     background: var(--feature-bg);
-    border-top: 2px solid var(--feature-accent);
+    border-top: 2px solid var(--site-accent, var(--feature-accent));
     border-bottom: 1px solid var(--border-color);
 }
 /* Keep the next project button clear of the floating chat launcher as the page scrolls. */
@@ -220,7 +222,7 @@
     mask-image: linear-gradient(90deg, transparent, black 9%, black 93%, transparent);
 }
 [data-bs-theme="light"] .lab-feature-link img { mask-image: none; border-radius: var(--radius-card); }
-.lab-feature-label { color: var(--feature-accent); font: 700 clamp(.95rem, 1.45vw, 1.6rem)/1.4 var(--font-body); }
+.lab-feature-label { color: var(--site-link, var(--feature-accent)); font: 700 clamp(.95rem, 1.45vw, 1.6rem)/1.4 var(--font-body); }
 .lab-feature-link strong {
     display: block;
     margin: .16em 0 .72em;
@@ -268,7 +270,7 @@
 .lab-glass { color: #fff; background: #04162de8; }
 [data-bs-theme="light"] .lab-glass { color: var(--text-primary); background: #fffffff2; }
 .lab-fields { padding-top: clamp(2rem, 3vw, 3.5rem); background: var(--home-ink); }
-[data-bs-theme="light"] .lab-fields { background: var(--bg-inset); }
+[data-bs-theme="light"] .lab-fields { background: var(--site-background, var(--bg-inset)); }
 .lab-about-grid .lab-link { margin: .5rem 1.5rem 0 0; }
 .lab-section .lab-kicker { font: 600 .93rem/1.5 var(--font-body); letter-spacing: 0; text-transform: none; }
 .lab-about-slides { width: min(100%, 39rem); margin-inline: auto; }
@@ -347,7 +349,7 @@
 .lab-home .lab-field-row:not([href]) { color: var(--text-primary); background: none; }
 .lab-home .lab-field-row:not([href]) i { visibility: hidden; }
 .lab-magazines { margin-bottom: var(--frame-gap); }
-[data-bs-theme="light"] .lab-magazines { background: var(--bg-inset); }
+[data-bs-theme="light"] .lab-magazines { background: var(--bg-card); }
 .lab-magazines .magazine-card { color: var(--text-primary); }
 .lab-magazines .magazine-card :is(a, .lab-kicker) { color: var(--cyan-accent); }
 

@@ -2,6 +2,19 @@ const editor = document.querySelector('[data-editor]');
 let chooseReviewCover;
 let removeEditorImage;
 if (editor) {
+    const progress = editor.querySelector('#field-Progress');
+    const status = editor.querySelector('#field-Status');
+    if (progress && status) {
+        status.addEventListener('change', () => {
+            if (status.value === 'Đã hoàn thành') progress.value = 100;
+            else if (progress.valueAsNumber === 100) progress.value = 0;
+        });
+        progress.addEventListener('input', () => {
+            if (!progress.validity.valid) return;
+            status.value = progress.valueAsNumber === 100 ? 'Đã hoàn thành' : 'Đang nghiên cứu';
+            status.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    }
     const initial = new URLSearchParams(new FormData(editor)).toString();
     const warnOnLeave = event => {
         if (!editor.querySelector('[name="imageFile"]')?.files.length &&
@@ -50,6 +63,7 @@ if (editor) {
     const coverWrap = reviewPanel?.querySelector('[data-review-cover-wrap]');
     const coverImage = reviewPanel?.querySelector('[data-review-cover-img]');
     const imgLinePattern = /^!\[(.*)\]\(([^)\s]+)\)$/;
+    let studio;
 
     if (reviewPanel && bodyField) {
         const workspace = editor.closest('.article-workspace');
@@ -59,7 +73,7 @@ if (editor) {
         new ResizeObserver(([entry]) => {
             const width = entry.contentRect.width;
             if (width > 0) paper.style.zoom = Math.min(1, width * 0.93 / a4Width);
-            if (width > 0 && !panelVisible && !paper.hidden && bodyField.value !== renderedBody) refreshPaper();
+            if (width > 0 && !panelVisible && !paper.hidden && currentBody() !== renderedBody) refreshPaper();
             panelVisible = width > 0;
         }).observe(reviewPanel);
         const inlineEditor = reviewPanel.querySelector('[data-review-inline-editor]');
@@ -104,13 +118,20 @@ if (editor) {
         articleCoverField?.addEventListener('input', refreshArticleCover);
         documentField?.addEventListener('input', refreshDocuments);
 
+        const currentBody = () => studio?.value() ?? bodyField.value;
         let renderedBody = bodyField.value;
+        studio = window.createLayoutStudio?.(editor, bodyField, parseBlocks, serializeBlocks, () => {
+            setPreviewEditing(false);
+            reviewPanel.querySelector('[data-layout-applied]').hidden = false;
+            const contentTop = paperContent.getBoundingClientRect().top - reviewPanel.getBoundingClientRect().top;
+            reviewPanel.scrollTop += contentTop - reviewPanel.querySelector('header').offsetHeight - 16;
+        });
         let pendingRender;
         let renderTimer;
 
         async function refreshPaper() {
             clearTimeout(renderTimer);
-            const body = bodyField.value;
+            const body = currentBody();
             pendingRender?.abort();
             status.hidden = body === renderedBody;
             paperContent.hidden = false;
@@ -166,7 +187,7 @@ if (editor) {
             const reading = !editing;
             paper.hidden = !reading;
             inlineEditor.hidden = editHint.hidden = reading;
-            editToggle.hidden = false;
+            editToggle.hidden = reading;
             openLabel.hidden = !reading;
             closeLabel.hidden = reading;
             if (reading) {
@@ -580,7 +601,7 @@ if (editor) {
             const start = bodyField.selectionStart ?? bodyField.value.length;
             const end = bodyField.selectionEnd ?? bodyField.value.length;
             bodyField.value = bodyField.value.slice(0, start) + snippet + bodyField.value.slice(end);
-            renderReviewBlocks();
+            bodyField.dispatchEvent(new Event('input', { bubbles: true }));
         };
 
         const addTrayTile = (url) => {
@@ -691,6 +712,7 @@ if (editor) {
                     wSummaryField.dispatchEvent(new Event('input', { bubbles: true }));
                 }
                 if (data.body && wBodyField) {
+                    studio?.reset();
                     wBodyField.value = data.body;
                     wBodyField.dispatchEvent(new Event('input', { bubbles: true }));
                 }

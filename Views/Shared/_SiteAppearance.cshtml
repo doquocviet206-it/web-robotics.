@@ -1,30 +1,79 @@
 @model web_robotics.Services.SiteThemeSettings
-@if (!string.IsNullOrEmpty(Model.AccentColor) || !string.IsNullOrEmpty(Model.DarkBackgroundColor) || !string.IsNullOrEmpty(Model.DarkCardColor) || !string.IsNullOrEmpty(Model.LightBackgroundColor) || !string.IsNullOrEmpty(Model.BackgroundImageUrl))
+@if (!string.IsNullOrEmpty(Model.AccentColor) || !string.IsNullOrEmpty(Model.DarkBackgroundColor) || !string.IsNullOrEmpty(Model.DarkCardColor) || !string.IsNullOrEmpty(Model.LightBackgroundColor))
 {
     <style>
-        :root[data-bs-theme] {
-            @if (!string.IsNullOrEmpty(Model.AccentColor)) { <text>--cyan-accent: @Model.AccentColor;</text> }
+        @if (Model.AccentColor is { Length: 7 } accent && accent[0] == '#' && accent.Skip(1).All(Uri.IsHexDigit))
+        {
+            var rgb = Convert.FromHexString(accent[1..]);
+            double Linear(byte value) => value <= 10 ? value / 3294.6 : Math.Pow((value / 255d + .055) / 1.055, 2.4);
+            var luminance = .2126 * Linear(rgb[0]) + .7152 * Linear(rgb[1]) + .0722 * Linear(rgb[2]);
+            var ink = luminance > .179 ? "#000" : "#fff";
+            <text>
+            :root[data-bs-theme] {
+                --primary: @accent;
+                --bs-primary-rgb: @string.Join(", ", rgb);
+                --site-accent: var(--primary);
+                --site-link: var(--cyan-accent);
+                --site-ink: @ink;
+                --site-hover: color-mix(in srgb, var(--primary) 86%, @(ink == "#fff" ? "black" : "white"));
+                --primary-dark: var(--site-hover);
+                --cyan-accent: var(--primary);
+                --accent-ink: var(--site-ink);
+                --accent-hover: var(--site-hover);
+            }
+            :root[data-bs-theme] .lab-sitebar { --nav-accent: var(--cyan-accent); }
+            :root[data-bs-theme] :is(.lab-button-primary, .btn-primary, .btn-cyan, .ai-chat-action:enabled, .button.primary) {
+                color: var(--site-ink);
+            }
+            </text>
+            @* Keep small accent text legible on the opposite theme without changing the button fill. *@
+            @if (luminance < .25)
+            {
+                <text>
+                :root[data-bs-theme="dark"] {
+                    --cyan-accent: color-mix(in srgb, var(--primary) 42%, white);
+                    --accent-hover: color-mix(in srgb, var(--primary) 25%, white);
+                    --accent-ink: #000;
+                }
+                </text>
+            }
+            @if (luminance > .14)
+            {
+                <text>
+                :root[data-bs-theme="light"] {
+                    --cyan-accent: color-mix(in srgb, var(--primary) 43%, black);
+                    --accent-hover: color-mix(in srgb, var(--primary) 32%, black);
+                    --accent-ink: #fff;
+                }
+                </text>
+            }
         }
         :root[data-bs-theme="dark"] {
-            @if (!string.IsNullOrEmpty(Model.DarkBackgroundColor)) { <text>--bg-dark: @Model.DarkBackgroundColor;</text> }
-            @if (!string.IsNullOrEmpty(Model.DarkCardColor)) { <text>--bg-card: @Model.DarkCardColor;</text> }
+            @if (!string.IsNullOrEmpty(Model.DarkBackgroundColor))
+            {
+                <text>
+                --site-background: @Model.DarkBackgroundColor;
+                --bg-dark: var(--site-background);
+                --midnight: var(--site-background);
+                </text>
+            }
+            @if (!string.IsNullOrEmpty(Model.DarkCardColor))
+            {
+                <text>
+                --site-card: @Model.DarkCardColor;
+                --bg-card: var(--site-card);
+                --bg-card-hover: color-mix(in srgb, var(--bg-card) 92%, white);
+                </text>
+            }
         }
         @if (!string.IsNullOrEmpty(Model.LightBackgroundColor))
         {
-            <text>[data-bs-theme="light"]:root { --bg-dark: @Model.LightBackgroundColor; --bs-body-bg: @Model.LightBackgroundColor; }</text>
-        }
-        @if (!string.IsNullOrEmpty(Model.BackgroundImageUrl))
-        {
-            var alpha = Model.BackgroundOverlayOpacity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
             <text>
-            body.bg-dark {
-                background-image: linear-gradient(rgba(12, 20, 27, @alpha), rgba(12, 20, 27, @alpha)), url('@Model.BackgroundImageUrl') !important;
-                background-size: cover !important;
-                background-attachment: fixed !important;
-                background-position: center !important;
-            }
-            [data-bs-theme="light"] body.bg-dark {
-                background-image: linear-gradient(rgba(245, 248, 248, @alpha), rgba(245, 248, 248, @alpha)), url('@Model.BackgroundImageUrl') !important;
+            :root[data-bs-theme="light"] {
+                --site-background: @Model.LightBackgroundColor;
+                --bg-dark: var(--site-background);
+                --bg-darker: color-mix(in srgb, var(--bg-dark) 96%, black);
+                --bg-inset: color-mix(in srgb, var(--bg-dark) 65%, white);
             }
             </text>
         }

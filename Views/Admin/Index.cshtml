@@ -20,6 +20,7 @@
     var listUrl = Model.DraftRevision > 0
         ? Url.Action("ProjectReviews", new { q = Model.Query, category = Model.Category, page = Model.Page })
         : communityUser ? Url.Action("UserHome", "Account")
+            : Model.ProjectFilters != null ? Url.Action("Index", Model.ProjectFilters.Route())
             : Url.Action("Index", new { tab = Model.Tab, q = Model.Query, category = Model.Category, page = Model.Page });
     ViewData["Title"] = communityUser && Model.Editor != null ? "Chia sẻ kiến thức" : current.Label;
     ViewData["WorkspaceTab"] = Model.Tab;
@@ -33,6 +34,15 @@
         <script src="~/js/admin-selection.js" asp-append-version="true" defer></script>
     }
     <script src="~/js/project-features.js" asp-append-version="true" defer></script>
+    @if (Model.Editor is KnowledgeArticle or ProjectItem)
+    {
+        <link rel="stylesheet" href="~/css/layout-studio.css" asp-append-version="true" />
+        <script src="~/js/layout-studio.js" asp-append-version="true" defer></script>
+    }
+    @if (Model.Editor is KnowledgeArticle)
+    {
+        <script src="~/js/article-tags.js" asp-append-version="true" defer></script>
+    }
     <script src="~/js/admin.js" asp-append-version="true" defer></script>
 }
 <header class="admin-header">

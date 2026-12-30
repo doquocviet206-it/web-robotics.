@@ -44,7 +44,11 @@ public static class DatabaseInitializer
     {
         var projects = LabProjectContent.GetProjects();
         var projectSlugs = db.Projects.Select(x => x.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        db.Projects.AddRange(projects.Where(x => !projectSlugs.Contains(x.Slug)));
+        foreach (var project in projects.Where(x => !projectSlugs.Contains(x.Slug)))
+        {
+            project.IsPinned = true;
+            db.Projects.Add(project);
+        }
 
         var articleSlugs = db.Articles.IgnoreQueryFilters().Select(x => x.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
         db.Articles.AddRange(LabBlogContent.GetArticles().Where(x => !articleSlugs.Contains(x.Slug)));

@@ -16,6 +16,17 @@ namespace web_robotics.Models
     public class ProjectItem
     {
         public int Id { get; set; }
+        // Publication controls belong to the live record, never to an editor's draft.
+        public bool IsPinned { get; internal set; }
+        public bool IsHidden { get; internal set; }
+        public DateTime? DeletedUtc { get; internal set; }
+        public DateTime? PublishUtc { get; internal set; }
+        public long ViewCount { get; internal set; }
+        public bool IsScheduled => PublishUtc > DateTime.UtcNow;
+        public int Progress { get; set; }
+        public string? ResearchTeam { get; set; }
+        public int ContentVersion { get; set; }
+        internal bool RestoringVersion { get; set; }
         public string Title { get; set; } = string.Empty;
         public string Slug { get; set; } = string.Empty;
         public string Category { get; set; } = string.Empty; // Autonomous Mobile Robot, Manipulator, Humanoid, Drone/UAV, AI Vision
@@ -107,6 +118,16 @@ namespace web_robotics.Models
 
     public class LabOverviewViewModel
     {
+        public static List<ProjectItem> SelectFeatured(IReadOnlyList<ProjectItem> projects)
+        {
+            var preferred = new Dictionary<string, int> {
+                ["lab-robot-agv"] = 0, ["lab-filmbot"] = 1, ["lab-platform-oia"] = 2, ["lab-tai-tao-3d-vr"] = 3
+            };
+            return projects.Where(p => p.IsPinned && !p.IsHidden && !p.IsScheduled && p.DeletedUtc == null)
+                .OrderBy(p => preferred.GetValueOrDefault(p.Slug, int.MaxValue))
+                .ThenBy(p => p.Id).ToList();
+        }
+
         public int TotalProjects { get; set; }
         public int CompletedProducts { get; set; }
         public int ActivePublications { get; set; }

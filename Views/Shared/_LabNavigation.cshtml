@@ -30,7 +30,10 @@
                 <a asp-controller="Knowledge" asp-action="Index" aria-current="@(Model.Controller == "Knowledge" ? "page" : null)">Kiến thức</a>
                 <a asp-controller="Magazines" asp-action="Index" aria-current="@(Model.Controller == "Magazines" ? "page" : null)">Tạp chí</a>
             </div>
-            <a asp-controller="Search" asp-action="Index" class="lab-icon-button lab-nav-search" aria-label="Tìm kiếm nội dung" title="Tìm kiếm nội dung"><i class="bi bi-search" aria-hidden="true"></i></a>
+            <form role="search" aria-label="Tìm kiếm toàn trang" class="lab-nav-search search-suggest-wrapper" asp-controller="Search" asp-action="Index" method="get">
+                <input type="search" name="q" aria-label="Tìm kiếm nội dung" placeholder="Tìm kiếm…" autocomplete="off" data-search-suggest="true" />
+                <button type="submit" aria-label="Tìm kiếm"><i class="bi bi-search" aria-hidden="true"></i></button>
+            </form>
             @if (showPostLinks && User.CanWriteArticle())
             {
                 <a class="lab-button lab-write" asp-controller="Account" asp-action="ShareKnowledge" title="Thêm bài viết">

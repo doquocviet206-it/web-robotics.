@@ -15,10 +15,10 @@ public class RoboticsDataService(RoboticsDbContext db)
     public List<string> GetContentDomains() => ContentChoices.DomainOptions(GetStoredContentDomains());
 
     public IEnumerable<string> GetStoredContentDomains() =>
-        db.Projects.Select(item => item.Category).Distinct().AsEnumerable()
+        db.PublicProjects.Select(item => item.Category).Distinct().AsEnumerable()
             .Concat(db.Articles.Select(item => item.Category).Distinct().AsEnumerable());
 
-    public List<ProjectItem> GetProjects() => db.Projects.AsNoTracking().OrderBy(x => x.Id).AsEnumerable()
+    public List<ProjectItem> GetProjects() => db.PublicProjects.AsNoTracking().OrderBy(x => x.Id).AsEnumerable()
         .Where(x => !IsExample(x)).ToList();
 
     public List<ResearchPublication> GetPublications() => db.Publications.AsNoTracking().OrderByDescending(x => x.Year).ThenBy(x => x.Id)
@@ -58,7 +58,7 @@ public class RoboticsDataService(RoboticsDbContext db)
         };
     }
 
-    private Dictionary<int, DateTime> GetProjectUpdatedDates()
+    public Dictionary<int, DateTime> GetProjectUpdatedDates()
     {
         var updates = db.Changes.AsNoTracking().Where(change => change.Kind == "Dự án" && change.AfterJson != null)
             .GroupBy(change => change.Target)

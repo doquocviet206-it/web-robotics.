@@ -10,6 +10,7 @@
 @section Scripts {
     <link rel="stylesheet" href="~/css/magazines.css" asp-append-version="true" />
     <script src="~/js/magazines.js" asp-append-version="true" defer></script>
+    <script src="~/js/magazine-cover.js" asp-append-version="true" defer></script>
 }
 <header class="admin-header">
     <div>
@@ -40,13 +41,52 @@ else
             <label>Chủ đề <input asp-for="Topic" required maxlength="200" /></label>
             <label>Ngày phát hành <input asp-for="ReleaseDate" type="date" required /></label>
             <label>Người biên tập <input asp-for="Editor" required maxlength="150" /></label>
-            <label>Ảnh bìa <input asp-for="Cover" type="file" accept="image/jpeg,image/png,image/webp" /></label>
         </div>
-        @if (Model.HasCover)
-        {
-            <label><input asp-for="RemoveCover" /> Xóa ảnh bìa hiện tại</label>
-        }
-        <label>Giới thiệu <textarea asp-for="Introduction" rows="5" maxlength="10000" required></textarea></label>
+        <div class="issue-spread">
+        <fieldset class="issue-cover" data-issue-cover>
+            <legend>Ảnh bìa</legend>
+            <div class="issue-cover-layout" tabindex="0" aria-label="Ảnh bìa" aria-describedby="cover-hint">
+                <img data-cover-preview src="@(Model.HasCover ? Url.Action("Cover", new { id = Model.Id }) : null)"
+                     hidden="@(!Model.HasCover)" alt="Ảnh bìa tạp chí" />
+                <canvas hidden tabindex="0" aria-label="Khung cắt ảnh bìa" aria-describedby="crop-hint"></canvas>
+                <div class="issue-cover-tools">
+                    <div data-cover-actions>
+                        <div class="attachment-toolbar">
+                            <input asp-for="Cover" type="file" class="attachment-picker" accept="image/jpeg,image/png,image/webp" aria-describedby="cover-hint" />
+                            <label asp-for="Cover" class="button primary attachment-add">@(Model.HasCover ? "Thay ảnh bìa" : "Chọn ảnh bìa")</label>
+                            <button type="button" class="button" data-crop hidden><i class="bi bi-crop" aria-hidden="true"></i> Cắt ảnh</button>
+                            <button type="button" class="button" data-undo hidden><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Hoàn tác</button>
+                            @if (Model.HasCover)
+                            {
+                                <label class="issue-cover-remove"><input asp-for="RemoveCover" /> Xóa ảnh bìa hiện tại</label>
+                            }
+                        </div>
+                        <p id="cover-hint">JPG, PNG, WebP · Tối đa 5 MB</p>
+                        <div data-import hidden>
+                            <p>Thả ảnh hoặc nhấn Ctrl + V để dán.</p>
+                            <details>
+                                <summary>Dùng đường dẫn ảnh</summary>
+                                <div class="attachment-toolbar">
+                                    <input type="text" inputmode="url" aria-label="Đường dẫn ảnh bìa" placeholder="https://…" />
+                                    <button type="button" class="button" data-load>Nhập ảnh</button>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                    <div data-crop-actions hidden>
+                        <label>Thu phóng <input type="range" min="100" max="300" value="100" step="1" /></label>
+                        <p id="crop-hint">Kéo ảnh hoặc dùng phím mũi tên để căn bìa theo tỷ lệ 3:4.</p>
+                        <div class="attachment-toolbar">
+                            <button type="button" class="button primary" data-apply>Áp dụng</button>
+                            <button type="button" class="button" data-cancel>Hủy</button>
+                        </div>
+                    </div>
+                    <p role="status" data-cover-status></p>
+                </div>
+            </div>
+        </fieldset>
+        <label>Giới thiệu <textarea asp-for="Introduction" rows="7" maxlength="10000" required></textarea></label>
+        </div>
         <fieldset data-magazine-picker>
             <legend>Bài viết đã phê duyệt</legend>
             <label for="available-articles">Chọn một hoặc nhiều bài viết</label>

@@ -535,3 +535,26 @@ div.review-drag-thumbnail { padding: .5rem; overflow-wrap: anywhere; }
         white-space: normal;
     }
 }
+
+.article-tags [data-selected-tags], .article-tags [data-suggested-tags] div {
+    display: flex;
+    gap: .4rem;
+    flex-wrap: wrap;
+}
+.article-tags [data-selected-tags]:not(:empty) { margin-bottom: .5rem; }
+.article-tags [data-suggested-tags] span { display: block; margin: .6rem 0 .3rem; font-size: .85rem; color: var(--muted); }
+.article-tags button {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: .45rem;
+    padding: .35rem .65rem;
+    min-height: 36px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font: 500 .875rem/1.4 var(--font-body);
+    cursor: pointer;
+}
+.article-tags [data-selected-tags] button { background: var(--workspace-tint); color: var(--accent); }
+.article-tags button:is(:hover,:focus-visible) { border-color: var(--accent); }
+@media (pointer: coarse) { .article-tags button { min-height: 44px; } }

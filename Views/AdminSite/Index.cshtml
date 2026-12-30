@@ -7,54 +7,22 @@
 <partial name="_ManagementHeader" />
 
 <section class="admin-panel editor" aria-labelledby="site-style-title">
-    <h2 id="site-style-title">Cấu hình hiển thị toàn website</h2>
-    <p>Chỉ tài khoản Admin mới có quyền thay đổi màu nền, ảnh nền, màu nhấn và nội dung đầu trang của website.</p>
+    <form asp-action="Save" method="post">
+        <partial name="_ColorEditor" model="Model" />
 
-    <form asp-action="Save" method="post" enctype="multipart/form-data">
+        <h2 id="site-style-title">Thông tin website</h2>
         <div class="editor-grid">
             <div>
-                <label for="SiteName">Tên thương hiệu (Header)</label>
+                <label for="SiteName">Tên website</label>
                 <input id="SiteName" name="SiteName" value="@Model.SiteName" maxlength="40" />
             </div>
             <div>
-                <label for="SiteTagline">Nhãn phụ thương hiệu</label>
-                <input id="SiteTagline" name="SiteTagline" value="@Model.SiteTagline" maxlength="50" />
-            </div>
-            <div>
-                <label for="AccentColor">Màu nhấn chính (Hex, để trống dùng mặc định)</label>
-                <input id="AccentColor" name="AccentColor" value="@Model.AccentColor" placeholder="#77e5cf" />
-            </div>
-            <div>
-                <label for="DarkBackgroundColor">Màu nền chế độ Tối (Hex)</label>
-                <input id="DarkBackgroundColor" name="DarkBackgroundColor" value="@Model.DarkBackgroundColor" placeholder="#0c141b" />
-            </div>
-            <div>
-                <label for="DarkCardColor">Màu nền thẻ chế độ Tối (Hex)</label>
-                <input id="DarkCardColor" name="DarkCardColor" value="@Model.DarkCardColor" placeholder="#131f29" />
-            </div>
-            <div>
-                <label for="LightBackgroundColor">Màu nền chế độ Sáng (Hex)</label>
-                <input id="LightBackgroundColor" name="LightBackgroundColor" value="@Model.LightBackgroundColor" placeholder="#f5f8f8" />
+                <label for="HeroTitle">Tiêu đề trang chủ</label>
+                <input id="HeroTitle" name="HeroTitle" value="@Model.HeroTitle" placeholder="@web_robotics.Services.SiteThemeSettings.DefaultHeroTitle" />
             </div>
             <div class="field-wide">
-                <label for="BackgroundImageUrl">Đường dẫn ảnh nền toàn trang (hoặc tải ảnh mới bên dưới)</label>
-                <input id="BackgroundImageUrl" name="BackgroundImageUrl" value="@Model.BackgroundImageUrl" placeholder="https://... hoặc /uploads/site/..." />
-            </div>
-            <div>
-                <label for="bgFile">Tải ảnh nền từ máy (JPG/PNG/WebP, tối đa 5 MB)</label>
-                <input id="bgFile" name="bgFile" type="file" accept=".jpg,.jpeg,.png,.webp" />
-            </div>
-            <div>
-                <label for="BackgroundOverlayOpacity">Độ phủ nền lên ảnh (0.20 – 0.98)</label>
-                <input id="BackgroundOverlayOpacity" name="BackgroundOverlayOpacity" type="number" step="0.02" min="0.2" max="0.98" value="@Model.BackgroundOverlayOpacity.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
-            </div>
-            <div class="field-wide">
-                <label for="HeroTitle">Tiêu đề lớn trang chủ (để trống giữ mặc định)</label>
-                <input id="HeroTitle" name="HeroTitle" value="@Model.HeroTitle" placeholder="Từ ý tưởng đến robot của tương lai." />
-            </div>
-            <div class="field-wide">
-                <label for="HeroSubtitle">Mô tả đầu trang chủ (để trống giữ mặc định)</label>
-                <textarea id="HeroSubtitle" name="HeroSubtitle" rows="3">@Model.HeroSubtitle</textarea>
+                <label for="HeroSubtitle">Mô tả trang chủ</label>
+                <textarea id="HeroSubtitle" name="HeroSubtitle" rows="3" placeholder="@web_robotics.Services.SiteThemeSettings.DefaultHeroSubtitle">@Model.HeroSubtitle</textarea>
             </div>
         </div>
 
@@ -67,3 +35,9 @@
         <button class="button" type="submit">Khôi phục mặc định</button>
     </form>
 </section>
+
+@section Scripts {
+    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site-colors.css" asp-append-version="true" />
+    <script src="~/js/site-colors.js" asp-append-version="true" defer></script>
+}

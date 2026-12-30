@@ -10,7 +10,9 @@
             new("Category", "Lĩnh vực", p.Category, "domain", Required: true),
             new("Status", "Trạng thái", p.Status, Options: ["Đang nghiên cứu", "Đã hoàn thành"]),
             new("Year", "Năm", p.Year, "number"),
+            new("Progress", "Tiến độ (%)", p.Progress, "progress"),
             new("LeadResearcher", "Chủ nhiệm đề tài", p.LeadResearcher, Required: true),
+            new("ResearchTeam", "Thành viên nghiên cứu (mỗi dòng một tên)", p.ResearchTeam, "textarea"),
             new("AuthorJobTitle", "Chức vụ", p.AuthorJobTitle, "job-title"),
             new("AuthorOrganization", "Đơn vị", p.AuthorOrganization),
             new("RelatedDocumentUrl", "Liên kết tài liệu", p.RelatedDocumentUrl, "link"),
@@ -31,7 +33,7 @@
             new("CoverImageUrl", "Đường dẫn ảnh bìa", a.CoverImageUrl, "link"),
             new("RelatedDocumentUrl", "Liên kết tài liệu", a.RelatedDocumentUrl, "link"),
             new("PublishedDate", "Ngày đăng (dd/mm/yyyy)", a.PublishedDate),
-            new("tagsText", "Từ khóa (phân cách bằng dấu phẩy)", string.Join(", ", a.Tags)),
+            new("tagsText", "Từ khóa (không bắt buộc)", string.Join(", ", a.Tags), "tags"),
             new("Summary", "Tóm tắt", a.Summary, "textarea"),
             new("ContentMarkdown", "Nội dung bài viết", a.ContentMarkdown, "long")
         }),
@@ -74,6 +76,7 @@
         {
             <input type="hidden" name="draftId" value="@Model.DraftId" />
             <input type="hidden" name="draftRevision" value="@Model.DraftRevision" />
+            <input type="hidden" name="ContentVersion" value="@(((ProjectItem)Model.Editor).ContentVersion)" />
             <p class="editor-note">@(Model.DraftRevision > 0 ? "Đang duyệt bản nháp. Chỉnh sửa trong biểu mẫu hoặc bảng xem trước." : "Lưu bản nháp để xem lại và duyệt trước khi xuất bản.")</p>
         }
         <partial name="_ListState" model="Model" />
@@ -95,7 +98,7 @@
             @foreach (var field in fields)
             {
                 var multiline = field.Kind is "textarea" or "long";
-                var full = multiline || field.Kind is "required" or "image" or "features";
+                var full = multiline || field.Kind is "required" or "image" or "features" or "tags";
                 var required = field.Required || field.Kind == "required";
                 <div class="@(full ? "field-wide" : null)">
                     @if (field.Kind == "domain")
@@ -153,6 +156,21 @@
                             </div>
                             <input class="attachment-url" id="field-@field.Name" name="@field.Name" type="text" value="@url" placeholder="Hoặc nhập đường dẫn ảnh bìa https://…" />
                         }
+                        else if (field.Kind == "progress")
+                        {
+                            <input id="field-Progress" name="Progress" type="number" min="0" max="100" value="@field.Value" required />
+                        }
+                        else if (field.Kind == "tags")
+                        {
+                            <div class="article-tags">
+                                <div data-selected-tags translate="no"></div>
+                                <input id="field-tagsText" name="tagsText" value="@field.Value" autocomplete="off" placeholder="Phân cách bằng dấu phẩy" />
+                                <div data-suggested-tags hidden>
+                                    <span>Gợi ý từ bài viết</span>
+                                    <div translate="no"></div>
+                                </div>
+                            </div>
+                        }
                         else if (multiline)
                         {
                             <textarea id="field-@field.Name" name="@field.Name" rows="@(field.Kind == "long" ? 8 : 3)">@field.Value</textarea>
@@ -204,10 +222,17 @@
                     <p class="paper-size">A4 · 210 × 297 mm</p>
                     <p data-review-edit-hint>Chọn tiêu đề, tóm tắt hoặc đoạn văn để sửa trực tiếp. <span>Kéo ảnh để đổi vị trí.</span></p>
                 </div>
-                <button type="button" class="button" data-review-edit-toggle aria-controls="review-paper review-inline-editor" hidden>
-                    <span data-open-review-editor>Chỉnh sửa trực tiếp</span>
-                    <span data-close-review-editor hidden>Về trang xem trước</span>
-                </button>
+                <div class="review-modes">
+                    <button type="button" class="button" data-review-edit-toggle aria-controls="review-paper review-inline-editor" hidden>
+                        <span data-open-review-editor>Chỉnh sửa trực tiếp</span>
+                        <span data-close-review-editor hidden>Về trang xem trước</span>
+                    </button>
+                    <button type="button" class="button primary" data-layout-open aria-haspopup="dialog" hidden>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 10h18M11 10v11"/></svg>
+                        Dàn trang
+                    </button>
+                </div>
+                <p data-layout-applied role="status" hidden>Đã áp dụng bố cục. Lưu biểu mẫu để giữ thay đổi.</p>
             </header>
             <article class="review-paper" id="review-paper" data-review-paper hidden>
                 @if (article != null)
@@ -324,10 +349,11 @@
                     <h4 class="review-body-label">Bố cục nội dung</h4>
                     <button type="button" class="button" data-review-add-text>Thêm ô văn bản</button>
                 </div>
-                <p class="review-body-help">Kéo trực tiếp ảnh đến ô đích. Bấm Lưu bản nháp để giữ thứ tự mới.</p>
+                <p class="review-body-help">Kéo để đổi thứ tự hoặc chọn Dàn trang để đặt từng ô trên trang.</p>
                 <div class="review-blocks" data-review-blocks></div>
             </div>
         </aside>
+        <partial name="_LayoutStudio" />
     }
     </div>
         <div class="editor-actions">
@@ -339,6 +365,10 @@
             })</button>
             @if (Model.Editor is ProjectItem && Model.DraftRevision > 0 && User.Allows("projects", ContentAccess.Manage))
             {
+                <div>
+                    <label for="publish-at">Lên lịch khi duyệt (giờ Việt Nam, tùy chọn)</label>
+                    <input id="publish-at" type="datetime-local" name="publishAt" form="content-editor" />
+                </div>
                 <button class="button" form="content-editor" type="submit" name="publish" value="true">Duyệt và xuất bản</button>
             }
             @if (Model.Editor is ProjectItem && Model.DraftRevision > 0)

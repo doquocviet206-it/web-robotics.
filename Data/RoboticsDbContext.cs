@@ -8,6 +8,14 @@ public class RoboticsDbContext(DbContextOptions options) : DbContext(options)
     public DbSet<ContentChange> Changes => Set<ContentChange>();
     public DbSet<LabMember> Members => Set<LabMember>();
     public DbSet<ProjectItem> Projects => Set<ProjectItem>();
+    public IQueryable<ProjectItem> PublicProjects
+    {
+        get
+        {
+            var now = DateTime.UtcNow;
+            return Projects.Where(p => !p.IsHidden && p.DeletedUtc == null && (p.PublishUtc == null || p.PublishUtc <= now));
+        }
+    }
     public DbSet<ProjectComment> ProjectComments => Set<ProjectComment>();
     public DbSet<ProjectDraft> ProjectDrafts => Set<ProjectDraft>();
     public DbSet<ResearchPublication> Publications => Set<ResearchPublication>();
@@ -22,6 +30,11 @@ public class RoboticsDbContext(DbContextOptions options) : DbContext(options)
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<ProjectItem>().HasIndex(x => x.Slug).IsUnique();
+        modelBuilder.Entity<ProjectItem>().Property(x => x.DeletedUtc).IsConcurrencyToken();
+        modelBuilder.Entity<ProjectItem>().Property(x => x.IsHidden).IsConcurrencyToken();
+        modelBuilder.Entity<ProjectItem>().Property(x => x.IsPinned).IsConcurrencyToken();
+        modelBuilder.Entity<ProjectItem>().Property(x => x.PublishUtc).IsConcurrencyToken();
+        modelBuilder.Entity<ProjectItem>().Property(x => x.ContentVersion).IsConcurrencyToken();
         modelBuilder.Entity<ProjectDraft>().HasOne<ProjectItem>().WithOne()
             .HasForeignKey<ProjectDraft>(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<ProjectDraft>().Property(x => x.Revision).IsConcurrencyToken();

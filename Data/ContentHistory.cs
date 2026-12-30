@@ -51,6 +51,15 @@ public partial class MySqlRoboticsDbContext
                 {
                     EntityState.Added => "Tạo mới",
                     EntityState.Deleted => "Xóa",
+                    _ when entry.Entity is ProjectItem { RestoringVersion: true } => "Khôi phục phiên bản",
+                    _ when entry.Entity is ProjectItem project && entry.Property(nameof(project.DeletedUtc)).IsModified
+                        => project.DeletedUtc.HasValue ? "Chuyển vào thùng rác" : "Khôi phục",
+                    _ when entry.Entity is ProjectItem { PublishUtc: not null } && entry.Property(nameof(ProjectItem.PublishUtc)).IsModified
+                        => "Lên lịch công khai",
+                    _ when entry.Entity is ProjectItem project && entry.Property(nameof(project.IsHidden)).IsModified
+                        => project.IsHidden ? "Ẩn dự án" : "Công khai dự án",
+                    _ when entry.Entity is ProjectItem project && entry.Property(nameof(project.IsPinned)).IsModified
+                        => project.IsPinned ? "Ghim lên trang chủ" : "Bỏ ghim",
                     _ when entry.Entity is KnowledgeArticle article && entry.Property(nameof(article.ReviewStatus)).IsModified
                         => article.ReviewStatus switch
                         {

@@ -1,0 +1,95 @@
+@using web_robotics.Services
+@inject RoboticsDataService Data
+@model SiteThemeSettings
+@{
+    var project = LabOverviewViewModel.SelectFeatured(Data.GetProjects()).FirstOrDefault();
+    var fields = new[]
+    {
+        (Key: nameof(Model.AccentColor), Label: "Màu nhấn chính", Mode: "", Value: Model.AccentColor,
+            Choices: new[] { "#0961db", "#008572", "#7544cf", "#d94c10", "#ca2654" }),
+        (Key: nameof(Model.LightBackgroundColor), Label: "Màu nền chế độ Sáng", Mode: "light", Value: Model.LightBackgroundColor,
+            Choices: new[] { "#f3f7fa", "#e1f4ed", "#f0eafb", "#fff0df", "#ffffff" }),
+        (Key: nameof(Model.DarkBackgroundColor), Label: "Màu nền chế độ Tối", Mode: "dark", Value: Model.DarkBackgroundColor,
+            Choices: new[] { "#0b1523", "#082622", "#201633", "#2e1c16", "#161719" }),
+        (Key: nameof(Model.DarkCardColor), Label: "Màu nền thẻ chế độ Tối", Mode: "dark", Value: Model.DarkCardColor,
+            Choices: new[] { "#131f2f", "#123b34", "#362553", "#492e24", "#2c2d31" })
+    };
+    string[] tones = ["Xanh dương", "Xanh ngọc", "Tím", "Cam"];
+}
+<section class="site-colors" aria-labelledby="colors-title">
+    <div class="color-editor">
+        <div class="color-fields">
+            <div class="color-heading">
+                <h2 id="colors-title">Màu sắc website</h2>
+                <button type="submit" class="button primary">Lưu giao diện</button>
+            </div>
+            @foreach (var field in fields)
+            {
+                var custom = !string.IsNullOrEmpty(field.Value);
+                var current = custom ? field.Value : field.Choices[0];
+                <div class="color-field" role="group" aria-labelledby="label-@field.Key" data-mode="@field.Mode">
+                    <label id="label-@field.Key" for="@field.Key">@field.Label</label>
+                    <div class="color-options">
+                        <div class="color-swatches">
+                            @for (var i = 0; i < field.Choices.Length; i++)
+                            {
+                                var tone = i < tones.Length ? tones[i] : field.Mode switch { "" => "Hồng", "light" => "Trắng", _ => "Xám" };
+                                var choice = field.Choices[i];
+                                <button type="button" class="color-choice" style="--swatch:@choice" data-color="@choice"
+                                        aria-label="@tone" title="@tone" aria-pressed="@(current.Equals(choice, StringComparison.OrdinalIgnoreCase) ? "true" : "false")"></button>
+                            }
+                        </div>
+                        <label class="color-custom" title="Tùy chỉnh">
+                            <input type="color" id="@field.Key" value="@current" />
+                            <span>Tùy chỉnh</span>
+                        </label>
+                        <button type="button" class="color-reset" title="Mặc định" disabled="@(!custom)">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8" />
+                            </svg>
+                            <span>Mặc định</span>
+                        </button>
+                        <input type="hidden" name="@field.Key" value="@field.Value" />
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="color-preview">
+            <div class="color-heading">
+                <h3>Xem trước trang chủ</h3>
+                <div class="preview-modes">
+                    <button type="button" data-preview="light" aria-pressed="false">Sáng</button>
+                    <button type="button" data-preview="dark" aria-pressed="true">Tối</button>
+                </div>
+            </div>
+            <div class="preview-page lab-home" data-mode="dark">
+                <div class="preview-hero">
+                    <partial name="~/Views/Home/_HeroArtwork.cshtml" />
+                    <strong data-copy="HeroTitle" data-default="@SiteThemeSettings.DefaultHeroTitle" translate="no">@(string.IsNullOrWhiteSpace(Model.HeroTitle) ? SiteThemeSettings.DefaultHeroTitle : Model.HeroTitle)</strong>
+                    <p data-copy="HeroSubtitle" data-default="@SiteThemeSettings.DefaultHeroSubtitle">@(string.IsNullOrWhiteSpace(Model.HeroSubtitle) ? SiteThemeSettings.DefaultHeroSubtitle : Model.HeroSubtitle)</p>
+                    <span class="preview-action">Khám phá dự án</span>
+                </div>
+                @if (project != null)
+                {
+                    <div class="preview-card">
+                        <img project-cover="@project.CoverImageUrl" width="180" height="76" alt="" />
+                        <div>
+                            <span>Dự án nổi bật</span>
+                            <strong>@project.Title</strong>
+                            <span class="preview-action">Xem dự án</span>
+                        </div>
+                    </div>
+                }
+                <strong class="preview-fields">Lĩnh vực nghiên cứu</strong>
+                @if (project == null)
+                {
+                    <div class="preview-card">
+                        <img src="~/lab/projects/agv/demo-agv.jpg" width="180" height="76" alt="" />
+                        <strong>Bên trong RoboLab</strong>
+                    </div>
+                }
+            </div>
+            <p class="color-warning" role="status" hidden>Màu nền và chữ gần giống nhau. Hãy chọn màu nền có độ tương phản cao hơn.</p>
+        </div>
+    </div>
+</section>

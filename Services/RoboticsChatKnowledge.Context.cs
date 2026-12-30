@@ -143,7 +143,8 @@ public partial class RoboticsChatKnowledge
         var position = Position(query);
         var fact = AsksProjectFact(query);
         var comparison = IsComparison(query);
-        var follow = position != 0 || fact || Has(query, "du an nay", "du an do", "bai nay", "bai do", "cai nay", "cai do",
+        var configuredFollowUp = _topics.IsFollowUp(query);
+        var follow = configuredFollowUp || position != 0 || fact || Has(query, "du an nay", "du an do", "bai nay", "bai do", "cai nay", "cai do",
             "no", "noi them", "chi tiet hon", "giai thich them", "tai o dau", "tac gia", "lien quan", "it", "that project") ||
             terms.Length == 0 && Has(query, "giai thich", "dung de lam gi", "chi tiet", "nguyen ly", "hoat dong", "su dung");
 
@@ -163,7 +164,7 @@ public partial class RoboticsChatKnowledge
             @"\b(chi tiet hon|noi them|cho biet|du an|do|no|nay|cai|muc|bai viet|bai|ben|ai|chu nhiem|trang thai|tien do|vay|con|chua|hon|it|that|one|tell me more about)\b",
             " ", RegexOptions.NonBacktracking);
         var technicalFollowUp = IsLabTopic(residual) && Has(query, "no", "du an nay", "du an do", "cai nay", "cai do", "it", "that project");
-        if (Terms(residual, query).Length != 0 && !technicalFollowUp) return result;
+        if (!configuredFollowUp && Terms(residual, query).Length != 0 && !technicalFollowUp) return result;
 
         var previous = history.LastOrDefault(t => t.Role == "model");
         // An intervening list of documents or posts about "this project" does not

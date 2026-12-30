@@ -59,7 +59,8 @@
 
             <partial name="_RelatedDocumentLink" model="@(new RelatedDocumentLink(Model.RelatedDocumentUrl))" />
 
-            <!-- Article Tags -->
+            @if (Model.Tags.Count > 0)
+            {
             <div class="pt-3 border-top border-secondary mb-4">
                 <span class="fs-sm text-secondary me-2">Từ khóa liên quan:</span>
                 @foreach (var tag in Model.Tags)
@@ -70,6 +71,7 @@
                 }
             </div>
 
+            }
             @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
             {
                 <!-- Feedback / AI Assistant Box -->

@@ -1,0 +1,111 @@
+@using web_robotics.Services
+@model ProjectPanel
+@{
+    var project = Model.Project;
+    var filter = Model.Filter;
+    string? HistoryUrl(int page)
+    {
+        var route = filter.Route();
+        route["id"] = project.Id.ToString();
+        route["mode"] = "history";
+        route["historyPage"] = page.ToString();
+        return Url.Action("ProjectTools", route);
+    }
+}
+<section class="project-tools">
+    <h3>@project.Title</h3>
+    @if (Model.Mode == "history")
+    {
+        <p>Giờ Việt Nam (UTC+7). Khôi phục nội dung sẽ giữ nguyên đường dẫn, lượt xem, trạng thái hiển thị và lịch công khai.</p>
+        @if (Model.History.Count == 0)
+        {
+            <p>Chưa có lịch sử chỉnh sửa.</p>
+        }
+        @foreach (var change in Model.History)
+        {
+            var details = new HistoryPage([], change, 0, 1, 1, null, null, null, [], []);
+            var fields = details.Fields().Where(x => x.Changed && x.Label is not ("Phiên bản nội dung" or "Lượt xem")).ToList();
+            <details class="project-revision">
+                <summary>
+                    <strong>@change.Operation</strong>
+                    <span>@change.Actor · @change.CreatedUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</span>
+                </summary>
+                <dl>
+                    @foreach (var field in fields)
+                    {
+                        <dt>@field.Label</dt>
+                        <dd><del>@field.Before</del><ins>@field.After</ins></dd>
+                    }
+                </dl>
+                <form asp-action="ProjectAction" asp-all-route-data="@filter.Route()" method="post"
+                      data-confirm="Khôi phục nội dung dự án từ phiên bản đã chọn?" data-confirm-label="Khôi phục">
+                    <input type="hidden" name="ids" value="@project.Id" />
+                    <input type="hidden" name="operation" value="revision" />
+                    <input type="hidden" name="ExpectedVersion" value="@project.ContentVersion" />
+                    <input type="hidden" name="ChangeId" value="@change.Id" />
+                    @if (change.BeforeJson != null)
+                    {
+                        <button class="button" type="submit" name="Before" value="true">Khôi phục trước lần sửa này</button>
+                    }
+                    @if (change.AfterJson != null && (Model.HistoryPage > 1 || change != Model.History[0]))
+                    {
+                        <button class="button" type="submit" name="Before" value="false">Khôi phục phiên bản này</button>
+                    }
+                </form>
+            </details>
+        }
+        <div class="tool-actions">
+            @if (Model.HistoryPage > 1) { <button type="button" class="button" data-tools-url="@HistoryUrl(Model.HistoryPage - 1)">Trang trước</button> }
+            @if (Model.More) { <button type="button" class="button" data-tools-url="@HistoryUrl(Model.HistoryPage + 1)">Trang sau</button> }
+        </div>
+    }
+    else
+    {
+        <form asp-action="ProjectAction" asp-all-route-data="@filter.Route()" method="post" class="project-settings">
+            <input type="hidden" name="ids" value="@project.Id" />
+            <input type="hidden" name="ExpectedVersion" value="@project.ContentVersion" />
+            @if (Model.Mode == "team")
+            {
+                <div>
+                    <label for="team-progress">Tiến độ (%)</label>
+                    <input id="team-progress" name="Percent" type="number" value="@project.Progress" min="0" max="100" required />
+                    <small>Đạt 100% sẽ chuyển dự án sang Hoàn thành.</small>
+                </div>
+                <div>
+                    <label for="team-lead">Chủ nhiệm đề tài</label>
+                    <input id="team-lead" type="text" name="LeadName" value="@project.LeadResearcher" list="team-names" maxlength="200" required />
+                    <datalist id="team-names">
+                        @foreach (var name in Model.Names) { <option value="@name"></option> }
+                    </datalist>
+                </div>
+                <div>
+                    <label for="team-add">Thành viên nghiên cứu</label>
+                    <div class="team-add">
+                        <input id="team-add" type="text" list="team-names" maxlength="200" placeholder="Chọn hoặc nhập tên" />
+                        <button type="button" class="button" data-add-person>Thêm</button>
+                    </div>
+                    <label for="team-members">Danh sách thành viên (mỗi dòng một tên)</label>
+                    <textarea id="team-members" name="Team" rows="4" maxlength="10000">@project.ResearchTeam</textarea>
+                </div>
+                <button type="submit" class="button primary" name="operation" value="team">Lưu thay đổi</button>
+            }
+            else
+            {
+                <p>Dự án sẽ được ẩn ngay và tự công khai vào thời điểm đã chọn.</p>
+                <div>
+                    <label for="project-publish">Thời gian công khai (giờ Việt Nam, UTC+7)</label>
+                    <input id="project-publish" type="datetime-local" name="PublishAt" required
+                           value="@(project.IsScheduled ? project.PublishUtc?.AddHours(7).ToString("yyyy-MM-ddTHH:mm") : "")" />
+                </div>
+                <div class="tool-actions">
+                    <button type="submit" name="operation" value="schedule" class="button primary">Lưu lịch</button>
+                    @if (project.IsScheduled)
+                    {
+                        <button type="submit" name="operation" value="cancel-schedule" class="button" formnovalidate>Hủy lịch và giữ ẩn</button>
+                        <button type="submit" name="operation" value="show" class="button">Công khai ngay</button>
+                    }
+                </div>
+            }
+        </form>
+    }
+</section>

@@ -21,7 +21,7 @@ public sealed class MagazinesController(RoboticsDbContext db) : Controller
         var issue = await Published.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (issue is null) return NotFound();
         var articles = await MagazineContent.Articles(db, id).ToListAsync(cancellationToken);
-        return View(new MagazineReading(issue, articles, Url.Action(nameof(Cover), new { id })));
+        return View(new MagazineReading(issue, articles, Url.Action(nameof(Cover), new { id, v = issue.Version })));
     }
 
     [HttpGet("{id:int}/bia")]

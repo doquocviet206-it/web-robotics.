@@ -39,6 +39,7 @@ public class RoboticsAssistantService(
                 return new ChatbotResponse { Reply = reply, Mode = "fixed" };
         }
 
+        history = knowledge.FilterHistory(history);
         if (!string.IsNullOrWhiteSpace(pendingQuestion))
             message = knowledge.ResolveChoice(message, pendingQuestion, history);
         var answer = knowledge.Search(message, history);

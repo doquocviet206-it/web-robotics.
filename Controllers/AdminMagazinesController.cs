@@ -141,6 +141,16 @@ public sealed class AdminMagazinesController(RoboticsDbContext db) : Controller
             MagazineContent.EmbeddedCover(issue.Cover), IsPreview: true));
     }
 
+    [HttpGet("{id:int}/bia")]
+    [RequireContentAccess("articles", ContentAccess.Edit)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Cover([FromRoute] int id, CancellationToken cancellationToken)
+    {
+        var cover = await db.MagazineCovers.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.MagazineIssueId == id, cancellationToken);
+        return cover is null ? NotFound() : File(cover.Bytes, cover.ContentType);
+    }
+
     private async Task<IActionResult> Editor(MagazineEdit input, CancellationToken cancellationToken)
     {
         input.HasCover = input.Id > 0 && await db.MagazineCovers.AnyAsync(x => x.MagazineIssueId == input.Id, cancellationToken);
