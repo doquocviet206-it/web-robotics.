@@ -19,8 +19,7 @@
     min-height: calc(var(--bar-height) - 1px);
     padding-inline: 28px var(--workspace-gutter);
 }
-.workspace-top .lab-nav-brand .rl-brand-logo { display: block; width: 164px; max-width: 100%; }
-.workspace-top .lab-nav-brand .rl-logo-light { display: none; }
+.workspace-top .lab-nav-brand .rl-brand-logo { width: 164px; max-width: 100%; }
 .workspace-top .lab-nav-tools, .workspace-top .header-account-controls, .workspace-top .header-account-link,
 .workspace-home {
     display: inline-flex;
@@ -37,9 +36,9 @@
     flex-shrink: 0;
     width: 36px;
     height: 36px;
-    color: #d8e8ff;
-    background: #19334e;
-    border: 1px solid #34516e;
+    color: var(--cyan-accent);
+    background: var(--bg-card-hover);
+    border: 1px solid var(--border-color);
     border-radius: 50%;
     overflow: hidden;
 }
@@ -51,7 +50,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.workspace-home { min-height: 44px; padding: 0 12px; color: #d3e0ef; }
+.workspace-home { min-height: 44px; padding: 0 12px; color: var(--text-primary); }
 .workspace-home:hover { color: var(--nav-accent); }
 .workspace-home i { font-size: .8125rem; }
 .workspace-top .workspace-toggle { display: none; border: 0; }
@@ -106,6 +105,7 @@
 .workspace-group i { width: 18px; flex: none; color: var(--text-secondary); font-size: 1.125rem; line-height: 1; }
 .workspace-group :is(a, button):is(:hover, :focus-visible) { background: var(--bg-card-hover); }
 .workspace-group a[aria-current] { background: var(--workspace-tint); color: var(--cyan-accent); font-weight: 600; }
+[data-bs-theme="light"] .workspace-group a[aria-current] { color: var(--primary-dark); }
 .workspace-group a[aria-current] i { color: currentColor; }
 .workspace > main {
     width: 100%;
@@ -146,6 +146,7 @@
 .workspace .password-panel { width: min(100%, 36rem); }
 .workspace .password-panel label { font-size: .875rem; font-weight: 600; margin-bottom: 6px; }
 .workspace .required-mark { color: #e66572; }
+[data-bs-theme="light"] .workspace .required-mark { color: #a32632; }
 .workspace :is(.button, .btn) { font-size: .9375rem; border-radius: var(--radius-control); }
 .workspace .btn-outline-secondary {
     color: var(--text-primary);

@@ -469,7 +469,3 @@ h5 { line-height: 1.55; }
     height: auto;
     border-radius: 5px;
 }
-
-.rl-brand-logo.rl-logo-light,
-[data-bs-theme="light"] .rl-brand-logo.rl-logo-dark { display: none; }
-[data-bs-theme="light"] .rl-brand-logo.rl-logo-light { display: block; }

@@ -9,6 +9,7 @@
     const stop = document.getElementById('chatStop');
     const reset = document.getElementById('chatReset');
     let history = [];
+    let pendingQuestion = null;
     let active = null;
 
     function element(tag, className, text = '') {
@@ -56,11 +57,11 @@
         const sources = data.sources?.length
             ? data.sources
             : (data.relatedLinks ?? []).map(url => ({ url, title: labels[url] || url }));
-        const links = element('div', 'chat-sources');
+        const links = element('div', data.mode === 'browse' ? 'chat-sources chat-browse' : 'chat-sources');
         const linked = new Set();
         for (const { url, title } of sources) {
             if (typeof url !== 'string' || !url.startsWith('/') || url.startsWith('//') || linked.has(url)) continue;
-            const link = element('a', '', labels[url] || title || url);
+            const link = element('a', '', title || labels[url] || url);
             link.href = url;
             if (link.origin !== location.origin) continue;
             linked.add(url);
@@ -69,7 +70,7 @@
             links.append(link);
         }
         if (links.childElementCount) {
-            links.prepend(element('strong', '', 'Nguồn tham khảo'));
+            if (data.mode !== 'browse') links.prepend(element('strong', '', 'Nguồn tham khảo'));
             bubble.append(links);
         }
     }
@@ -150,7 +151,7 @@
             const response = await fetch(form.action, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-                body: JSON.stringify({ message, history }),
+                body: JSON.stringify({ message, history, pendingQuestion }),
                 signal: controller.signal
             });
             if (response.status === 429) errorMessage = 'Bạn gửi câu hỏi quá nhanh. Hãy đợi một lát rồi thử lại.';
@@ -164,13 +165,22 @@
             if (!data.reply?.trim()) throw new Error('Empty reply');
 
             updateReply(() => {
-                label.textContent = data.mode === 'gemini' ? 'RoboLab AI · Gemini' : 'RoboLab · Tra cứu trực tiếp';
+                if (data.mode === 'gemini') label.textContent = 'RoboLab AI · Gemini';
+                else if (data.mode === 'local' || data.mode === 'browse') label.textContent = 'RoboLab · Tra cứu trực tiếp';
                 renderText(content, data.reply);
                 bubble.replaceChildren(content);
                 addSources(bubble, data);
                 addSuggestions(answer, data.suggestions);
             }, data.mode === 'gemini' && content.parentNode ? null : answer);
-            history.push({ role: 'user', text: message }, { role: 'model', text: clip(data.reply) });
+            pendingQuestion = data.mode === 'clarify' && data.suggestions?.length ? message : null;
+            if (['fixed', 'out_of_scope', 'clarify'].includes(data.mode)) return;
+            // Keep displayed order for "the second one", without keeping private
+            // links, role-specific replies or contact details in the next prompt.
+            const references = [...new Set((data.sources ?? []).map(source => source.url)
+                .filter(url => typeof url === 'string' && url.length <= 320 &&
+                    /^\/(?:Projects\/Detail\/|Knowledge\/Detail\/|Docs#doc-|Research#paper-|tap-chi\/\d+)/.test(url)))].slice(0, 4);
+            const text = data.mode === 'browse' ? 'Đã hiển thị hướng dẫn hoặc danh sách.' : clip(data.reply);
+            history.push({ role: 'user', text: message }, { role: 'model', text, references });
             history = history.slice(-8);
         } catch {
             if (active !== controller) return;
@@ -203,6 +213,7 @@
         active?.abort();
         active = null;
         history = [];
+        pendingQuestion = null;
         log.replaceChildren();
         input.value = '';
         welcome.hidden = false;

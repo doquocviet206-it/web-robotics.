@@ -3,8 +3,9 @@ using System.Text.Json;
 
 namespace web_robotics.Services;
 
-public record ChatTurn(string Role, string Text);
+public record ChatTurn(string Role, string Text, string[]? References = null);
 public record ChatSource(string Title, string Url, string Excerpt);
+internal record ChatOption(string Label, Func<ChatbotResponse> Resolve);
 
 public class ChatbotResponse
 {
@@ -13,6 +14,9 @@ public class ChatbotResponse
     public List<string> Suggestions { get; set; } = [];
     public List<ChatSource> Sources { get; set; } = [];
     public string Mode { get; set; } = "local";
+    internal bool AllowGeneration { get; init; }
+    internal bool UsesHistory { get; init; }
+    internal IReadOnlyList<ChatOption> Options { get; init; } = [];
 }
 
 public class RoboticsAssistantService(
@@ -22,19 +26,40 @@ public class RoboticsAssistantService(
     ILogger<RoboticsAssistantService> logger)
 {
     public async Task<ChatbotResponse> ReplyAsync(string message, IReadOnlyList<ChatTurn> history,
-        Func<string, Task>? onDelta, CancellationToken cancellationToken)
+        Func<string, Task>? onDelta, CancellationToken cancellationToken, string? pendingQuestion = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        // Match only the current question, before searching the catalog or contacting Gemini.
+        var question = RoboticsChatKnowledge.Normalize(message);
+        foreach (var rule in configuration.GetSection("Chatbot:FixedReplies").GetChildren())
+        {
+            if (rule["Reply"] is not { Length: > 0 } reply) continue;
+            if (rule.GetSection("Questions").GetChildren().Any(item =>
+                item.Value is { } text && RoboticsChatKnowledge.Normalize(text) == question))
+                return new ChatbotResponse { Reply = reply, Mode = "fixed" };
+        }
+
+        if (!string.IsNullOrWhiteSpace(pendingQuestion))
+            message = knowledge.ResolveChoice(message, pendingQuestion, history);
         var answer = knowledge.Search(message, history);
-        if (!gemini.IsConfigured) return answer;
+        if (!gemini.IsConfigured || (!answer.AllowGeneration && answer.Options.Count == 0)) return answer;
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(
-            configuration.GetValue("Chatbot:Gemini:TimeoutSeconds", 25), 1, 90)));
+        var seconds = configuration.GetValue("Chatbot:Gemini:TimeoutSeconds", 25);
+        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(seconds, 1, answer.Options.Count > 0 ? 8 : 90)));
         var text = new StringBuilder();
         try
         {
-            await foreach (var delta in gemini.StreamAsync(message, history, answer.Sources, timeout.Token))
+            // Ambiguous website requests get a bounded choice, never generated
+            // instructions. Permissions, public data and links stay server-side.
+            if (answer.Options.Count > 0)
+            {
+                var selected = await gemini.ChooseAsync(message, answer.Options, timeout.Token);
+                if (selected == 0) return RoboticsChatKnowledge.OutOfScope();
+                return selected > 0 ? answer.Options[selected - 1].Resolve() : answer;
+            }
+            var context = answer.UsesHistory ? history : [];
+            await foreach (var delta in gemini.StreamAsync(message, context, answer.Sources, timeout.Token))
             {
                 text.Append(delta);
                 if (onDelta != null) await onDelta(delta);
@@ -42,6 +67,7 @@ public class RoboticsAssistantService(
 
             if (text.ToString().Trim() is { Length: > 0 } reply)
             {
+                if (reply == RoboticsChatKnowledge.ScopeReply) return RoboticsChatKnowledge.OutOfScope();
                 answer.Reply = reply;
                 answer.Mode = "gemini";
             }

@@ -133,7 +133,22 @@ body:has(.ai-corner-chat.show) .lab-chat-open { visibility: hidden; }
     font-size: .83rem;
     font-weight: 500;
 }
-.chat-sources a::after { content: " ↗"; }
+.chat-sources a::after { content: "\00a0↗"; }
+.chat-browse { gap: .5rem; }
+.chat-browse a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .6rem;
+    align-items: center;
+    padding-block: .15rem;
+    text-decoration: none;
+}
+.chat-browse a:is(:hover, :focus-visible) { text-decoration: underline; }
+.chat-browse a:last-child:not(:only-child) {
+    border-top: 1px solid var(--ai-line);
+    padding-top: .6rem;
+}
+.chat-browse a:last-child { font-weight: 700; }
 .chat-retry { border: 0; background: transparent; text-decoration: underline; }
 .chat-options { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
 .chat-options .quick-chip {
@@ -168,7 +183,7 @@ body:has(.ai-corner-chat.show) .lab-chat-open { visibility: hidden; }
     background: var(--bg-inset);
 }
 .ai-chat-compose:focus-within { border-color: var(--cyan-accent); box-shadow: 0 0 0 3px var(--cyan-glow); }
-.ai-chat-compose textarea {
+.ai-corner-chat .ai-chat-compose textarea {
     min-width: 0;
     flex: 1;
     max-height: min(8rem, 24dvh);

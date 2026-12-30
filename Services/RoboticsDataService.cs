@@ -33,6 +33,11 @@ public class RoboticsDataService(RoboticsDbContext db)
     public static bool IsExample(ProjectItem item) => MatchesExample(ExampleProjects, item.Id, item);
     public static bool IsExample(KnowledgeArticle item) => MatchesExample(ExampleArticles, item.Id, item);
 
+    public List<MagazineIssue> GetLatestIssues() => db.MagazineIssues.AsNoTracking().Where(issue => issue.IsPublished)
+        .OrderByDescending(issue => issue.ReleaseDate).ThenByDescending(issue => issue.Id).Take(3).ToList();
+
+    public int GetMemberCount() => db.Members.Count();
+
     public LabOverviewViewModel GetLabOverview()
     {
         var projects = GetProjects();
@@ -46,10 +51,9 @@ public class RoboticsDataService(RoboticsDbContext db)
             Projects = projects,
             RecentPublications = publications.Take(3).ToList(),
             ArticleCount = articles.Count,
-            MemberCount = db.Members.Count(),
+            MemberCount = GetMemberCount(),
             LatestArticles = articles.Take(3).ToList(),
-            LatestIssues = db.MagazineIssues.AsNoTracking().Where(issue => issue.IsPublished)
-                .OrderByDescending(issue => issue.ReleaseDate).ThenByDescending(issue => issue.Id).Take(3).ToList(),
+            LatestIssues = GetLatestIssues(),
             ProjectUpdatedDates = GetProjectUpdatedDates()
         };
     }

@@ -61,7 +61,9 @@
 <dialog id="lab-menu" class="lab-menu" data-lab-menu data-lenis-prevent aria-label="Menu điều hướng">
     <div class="lab-menu-shell">
         <header class="lab-menu-header">
-            <a asp-controller="Home" asp-action="Index" aria-label="@Model.SiteName"><img src="~/images/robolab-rl-admin.png" asp-append-version="true" width="720" height="164" alt="" /></a>
+            <a asp-controller="Home" asp-action="Index" aria-label="@Model.SiteName">
+                <partial name="_RoboLabLogo" model="Model.SiteName" />
+            </a>
             <form method="dialog"><button type="submit" class="lab-icon-button" aria-label="Đóng menu" autofocus><i class="bi bi-x-lg" aria-hidden="true"></i></button></form>
         </header>
         <div class="lab-menu-main">

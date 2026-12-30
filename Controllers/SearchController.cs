@@ -32,11 +32,12 @@ namespace web_robotics.Controllers
     public class ChatRequest
     {
         public string Message { get; set; } = string.Empty;
+        public string? PendingQuestion { get; set; }
         public List<ChatTurn> History { get; set; } = [];
 
         public bool IsValid()
         {
-            if (string.IsNullOrWhiteSpace(Message) || Message.Length > 1200 ||
+            if (string.IsNullOrWhiteSpace(Message) || Message.Length > 1200 || PendingQuestion?.Length > 1200 ||
                 History is null || History.Count > 8 || History.Count % 2 != 0)
                 return false;
 
@@ -47,6 +48,11 @@ namespace web_robotics.Controllers
                 if (turn is null || turn.Role != (i % 2 == 0 ? "user" : "model") ||
                     string.IsNullOrWhiteSpace(turn.Text) || turn.Text.Length > 1200)
                     return false;
+                // References are ordering hints only. The assistant resolves them
+                // against public entries and never requests a supplied URL.
+                if (turn.References is { } refs && (turn.Role != "model" || refs.Length > 4 ||
+                    refs.Any(url => string.IsNullOrEmpty(url) || url.Length > 320 || !url.StartsWith('/') ||
+                        url.StartsWith("//", StringComparison.Ordinal)))) return false;
             }
             return true;
         }
@@ -245,7 +251,7 @@ namespace web_robotics.Controllers
             }
 
             var result = await _assistantService.ReplyAsync(request.Message.Trim(), request.History,
-                stream ? text => WriteEvent(new { type = "delta", text }) : null, cancellationToken);
+                stream ? text => WriteEvent(new { type = "delta", text }) : null, cancellationToken, request.PendingQuestion);
             var response = new
             {
                 type = "done",

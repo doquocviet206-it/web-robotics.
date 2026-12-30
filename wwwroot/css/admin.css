@@ -259,8 +259,6 @@ textarea { resize: vertical; }
 .auth-brand .header-preferences { margin-inline-start: auto; }
 .auth-brand { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1.4rem; font-size: 1.15rem; font-weight: 600; color: var(--accent-dark); }
 .auth-brand img { width: min(136px, 51%); height: auto; }
-[data-admin-theme="dark"] .auth-brand .rl-logo-light,
-[data-admin-theme="light"] .auth-brand .rl-logo-dark { display: none; }
 .auth-panel h1 { font-size: 1.625rem; }
 @media (max-width: 359px) {
     .auth-page { padding: 12px; }

@@ -1,0 +1,104 @@
+@* The dial shares the portrait's centre. The traces extend beyond the square viewBox. *@
+<div class="lab-hero-backdrop">
+    <svg class="lab-hero-dial" viewBox="-300 -300 600 600" fill="none" focusable="false" aria-hidden="true">
+        <defs>
+            <linearGradient id="dial-rim" x1="0" y1="0" x2=".9" y2="1">
+                <stop stop-color="var(--dial-ice)" />
+                <stop offset=".48" stop-color="var(--dial-line)" />
+                <stop offset="1" stop-color="var(--dial-ice)" />
+            </linearGradient>
+            <g id="dial-terminal">
+                <circle r="10" stroke="currentColor" opacity=".65" />
+                <circle r="4" fill="var(--dial-ice)" />
+            </g>
+            <g id="dial-cross" stroke="currentColor" stroke-width="1.5">
+                <path d="M-6 0H6M0 -6V6" />
+            </g>
+            <g id="dial-ticks" stroke="currentColor">
+                <circle r="290" stroke-width="7" pathLength="240" stroke-dasharray=".16 .84" />
+                <circle r="292" stroke-width="14" pathLength="48" stroke-dasharray=".055 .945" />
+            </g>
+            <g id="dial-wires" stroke-linejoin="round">
+                <path d="M-910 -254H-505L-425 -174H-344L-296 -126" />
+                <path d="M-690 -200H-482L-431 -149H-363L-318 -104" />
+                <path d="M-568 -124H-500L-421 -45H-334" />
+                <path d="M-790 -63H-483L-447 -27H-386" />
+                <path d="M-830 137H-573L-457 21H-314" />
+                <path d="M-524 111L-452 39H-366" />
+                <path d="M-920 245H-589L-430 86H-315" />
+                <path d="M-740 268H-584L-424 108H-374L-324 158H-280" />
+                <path d="M-517 282L-406 171H-374" />
+            </g>
+            <g id="dial-ports">
+                <use href="#dial-terminal" x="-344" y="-174" />
+                <use href="#dial-terminal" x="-421" y="-45" />
+                <use href="#dial-terminal" x="-366" y="39" />
+                <use href="#dial-terminal" x="-430" y="86" />
+                <use href="#dial-terminal" x="-324" y="158" />
+                <g fill="currentColor">
+                    <circle cx="-296" cy="-126" r="3" />
+                    <circle cx="-318" cy="-104" r="3" />
+                    <circle cx="-334" cy="-45" r="3" />
+                    <circle cx="-386" cy="-27" r="3" />
+                    <circle cx="-314" cy="21" r="4" />
+                    <circle cx="-315" cy="86" r="3" />
+                    <circle cx="-374" cy="171" r="4" />
+                    <circle cx="-524" cy="111" r="3" />
+                    <circle cx="-568" cy="-124" r="4" />
+                </g>
+            </g>
+            <g id="dial-pulses">
+                <path pathLength="100" d="M-690 -200H-482L-431 -149H-363L-318 -104" />
+                <path pathLength="100" d="M-830 137H-573L-457 21H-314" />
+                <path pathLength="100" d="M-740 268H-584L-424 108H-374L-324 158H-280" />
+            </g>
+        </defs>
+
+        <g stroke="currentColor" stroke-width="1.3" opacity=".52">
+            <use href="#dial-wires" />
+            <use href="#dial-wires" transform="scale(-1 -1)" />
+        </g>
+        <use href="#dial-ports" />
+        <use href="#dial-ports" transform="scale(-1 -1)" />
+        <g class="dial-pulses" stroke="var(--dial-ice)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <use href="#dial-pulses" />
+            <use href="#dial-pulses" transform="scale(-1 -1)" />
+        </g>
+
+        <g stroke="currentColor">
+            <circle r="384" opacity=".22" />
+            <circle r="343" opacity=".5" stroke-dasharray="2 8" />
+            <circle r="314" opacity=".52" />
+            <circle r="306" opacity=".26" />
+            <circle r="269" opacity=".52" />
+            <circle r="221" opacity=".55" stroke-width="2" stroke-dasharray="1 6" />
+            <circle r="193" opacity=".5" />
+        </g>
+        <use href="#dial-ticks" opacity=".78" />
+        <g class="dial-rotor" stroke="url(#dial-rim)">
+            <circle r="258" pathLength="360" stroke-width="7" stroke-dasharray="38 4 7 3 2 6 63 57" />
+            <circle r="253" pathLength="360" stroke-dasharray="108 18 35 19" />
+            <circle r="301" pathLength="360" stroke-width="3" stroke-dasharray="14 1 3 1 3 43 29 26" />
+            <circle r="314" pathLength="360" stroke-width="4" stroke-dasharray="1 119" />
+        </g>
+        <g class="dial-light" stroke="var(--dial-ice)">
+            <circle r="239" stroke-width="2" />
+            <circle r="241" stroke-width="5" opacity=".26" />
+            <circle r="235" opacity=".75" />
+        </g>
+        <g class="dial-orbit">
+            <circle r="278" stroke="currentColor" opacity=".6" />
+            <use href="#dial-terminal" x="-278" />
+            <use href="#dial-terminal" x="278" />
+            <circle cx="-239" r="4" fill="var(--dial-ice)" class="dial-light" />
+            <circle cx="239" r="4" fill="var(--dial-ice)" class="dial-light" />
+        </g>
+        <g opacity=".8">
+            <use href="#dial-cross" x="-402" y="-255" />
+            <use href="#dial-cross" x="-494" y="-148" />
+            <use href="#dial-cross" x="-445" y="206" />
+            <use href="#dial-cross" x="305" y="-211" />
+            <use href="#dial-cross" x="363" y="140" />
+        </g>
+    </svg>
+</div>

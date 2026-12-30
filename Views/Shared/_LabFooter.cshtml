@@ -16,7 +16,7 @@
         }
         <div class="lab-footer-columns">
             <div>
-                <a asp-controller="Home" asp-action="Index"><img src="~/images/robolab-rl-admin.png" asp-append-version="true" width="720" height="164" alt="@Model" /></a>
+                <a asp-controller="Home" asp-action="Index"><partial name="_RoboLabLogo" model="Model" /></a>
                 <p>Phòng nghiên cứu Robotics và Tự động hóa.</p>
                 @if (email != null) { <p><a href="mailto:@email" translate="no">@email</a></p> }
                 @if (!string.IsNullOrWhiteSpace(address)) { <address translate="no">@address</address> }

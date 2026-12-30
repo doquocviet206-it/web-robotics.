@@ -53,13 +53,19 @@ Tệp JSON thử nghiệm cần có dạng sau, với tên đăng nhập và m�
 
 Mở biểu tượng robot ở góc dưới trang, hỏi “Robot AGV hoạt động thế nào?” rồi hỏi tiếp “Ai phụ trách?”. Trợ lý tìm trong dự án, bài đã xuất bản, tài liệu và công bố của Lab. Nút **Cuộc trò chuyện mới** xóa lịch sử trên trang. Tải lại trang cũng bắt đầu một cuộc trò chuyện mới.
 
+Máy chủ kiểm tra chủ đề trước khi gọi Gemini. Trợ lý hỗ trợ RoboLab, robot, tự động hóa và cách dùng website. Máy chủ phân biệt xem, tạo, sửa, duyệt, chuyển giao và liên hệ trước khi tìm nội dung. Hướng dẫn và liên kết được tạo theo quyền hiện tại. Email liên hệ lấy từ trang Liên hệ và hợp tác. Với chủ đề mới, trợ lý đối chiếu từ khóa với tiêu đề và thẻ của nội dung công khai.
+
+Khi thao tác chưa rõ, Gemini có thể chọn một chức năng trong danh sách do máy chủ cung cấp. Máy chủ kiểm tra lựa chọn và tự tạo hướng dẫn. Nếu thiếu khóa, lựa chọn không hợp lệ hoặc quá thời gian chờ phân loại (tối đa 8 giây), trợ lý đưa ra các lựa chọn để người dùng xác nhận. Trong lượt kế tiếp, giao diện gửi riêng câu hỏi đang chờ làm rõ. Người dùng có thể bấm nút hoặc gõ số thứ tự.
+
+Riêng câu “Ai là GOAT của bóng đá?” có câu trả lời cố định trong `Chatbot:FixedReplies`. Máy chủ so khớp toàn bộ câu sau khi chuẩn hóa dấu và chữ hoa thường. Giao diện bỏ qua lượt trả lời cố định, từ chối hoặc hỏi lại khi lưu ngữ cảnh. Với hướng dẫn và danh sách, giao diện chỉ giữ câu hỏi, một thông báo ngắn và thứ tự liên kết công khai. Máy chủ đối chiếu liên kết với dữ liệu đang công khai để hiểu các câu như “dự án thứ hai” và “ai phụ trách?”.
+
 Khi chưa có khóa Gemini, trợ lý tra cứu trực tiếp trên RoboLab. Để bật Gemini trên máy phát triển, vào **Manage User Secrets** của dự án trong Visual Studio, thêm khóa `Chatbot:Gemini:ApiKey` vào cấu hình hiện có và khởi động lại ứng dụng. Khi triển khai, đặt biến môi trường `Chatbot__Gemini__ApiKey` hoặc `GEMINI_API_KEY` trên máy chủ. Không ghi khóa vào mã nguồn, JavaScript hoặc `appsettings.json`.
 
-Máy chủ gửi cho Gemini câu hỏi, tối đa bốn cặp hỏi đáp trước đó và tối đa bốn trích đoạn công khai. Không nhập thông tin cá nhân vào chat. Mô hình mặc định là [Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite). Có thể đổi `Chatbot:Gemini:Model` và `Chatbot:Gemini:TimeoutSeconds` trong cấu hình. Nếu API lỗi hoặc quá thời gian chờ mặc định 25 giây, trợ lý thay phần trả lời dở bằng kết quả tra cứu trực tiếp.
+Khi cần tạo câu trả lời, máy chủ gửi cho Gemini câu hỏi và tối đa bốn trích đoạn công khai. Chỉ câu hỏi nối tiếp mới kèm lịch sử, tối đa bốn cặp hỏi đáp. Không nhập thông tin cá nhân vào chat. Mô hình mặc định là [Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite). Có thể đổi `Chatbot:Gemini:Model` và `Chatbot:Gemini:TimeoutSeconds` trong cấu hình. Nếu API lỗi hoặc quá thời gian chờ mặc định 25 giây, trợ lý thay phần trả lời dở bằng kết quả tra cứu trực tiếp.
 
 Đặt `Chatbot:Enabled` thành `false` để tắt giao diện và API. `POST /Search/Chat` nhận tin nhắn dài tối đa 1.200 ký tự, giới hạn 20 lượt mỗi phút theo địa chỉ IP. Phản hồi mặc định là JSON. Khi trình duyệt yêu cầu `text/event-stream`, mỗi sự kiện `delta` nối thêm văn bản và sự kiện `done` trả về toàn bộ câu trả lời cùng nguồn tham khảo.
 
-Chạy `dotnet run --file tests/GeminiChecks.cs` để kiểm tra xử lý luồng với phản hồi mô phỏng. Kiểm tra này không cần khóa Gemini hoặc MySQL.
+Chạy `dotnet run --file tests/GeminiChecks.cs` để kiểm tra cách diễn đạt, phạm vi chủ đề, phân quyền, hội thoại nhiều lượt, nguồn công khai và phản hồi Gemini mô phỏng. Kiểm tra này không cần khóa Gemini hoặc MySQL.
 
 ## Liên hệ phòng Lab
 
