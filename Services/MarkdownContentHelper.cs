@@ -12,12 +12,48 @@ public static partial class MarkdownContentHelper
     [GeneratedRegex(@"^\[(?<label>[^\]]+)\]\((?<url>[^)\s]+)\)$")]
     private static partial Regex LinkLineRegex();
 
+    // Layout coordinates are in an 800-unit page. Only bounded integers enter CSS.
+    [GeneratedRegex(@"^<!--rl1:(?<x>[0-9]{1,3}),(?<y>[0-9]{1,6}),(?<w>[0-9]{1,3}),(?<size>[0-9]{2}),(?<align>[012]),(?<bold>[01])-->\n", RegexOptions.Multiline)]
+    private static partial Regex LayoutMarker();
+
     public static string RenderWithImages(string? content, bool includeImageContent = false, string? localImageOrigin = null)
     {
         if (string.IsNullOrEmpty(content)) return string.Empty;
 
+        content = content.Replace("\r\n", "\n");
+        if (!content.StartsWith("<!--rl1:", StringComparison.Ordinal))
+            return RenderBlock(content, includeImageContent, localImageOrigin);
+
+        var markers = LayoutMarker().Matches(content);
+        if (markers.Count == 0 || markers[0].Index != 0)
+            return RenderBlock(content, includeImageContent, localImageOrigin);
+
+        var blocks = new List<(int Y, int X, string Html)>();
+        for (var i = 0; i < markers.Count; i++)
+        {
+            var marker = markers[i];
+            var start = marker.Index + marker.Length;
+            var end = i + 1 < markers.Count ? markers[i + 1].Index : content.Length;
+            var html = RenderBlock(content[start..end].TrimEnd('\n'), includeImageContent, localImageOrigin);
+            int Number(string name) => int.Parse(marker.Groups[name].Value);
+            var width = Math.Clamp(Number("w"), 96, 800);
+            var x = Math.Min(Number("x"), 800 - width);
+            var y = Math.Min(Number("y"), 100000);
+            var size = Math.Clamp(Number("size"), 12, 64);
+            var align = Number("align") switch { 1 => "center", 2 => "right", _ => "left" };
+            var weight = Number("bold") == 1 ? 700 : 400;
+            var style = $"--lx:{x};--ly:{y};--lw:{width};--ls:{size};text-align:{align};font-weight:{weight};z-index:{i}";
+            blocks.Add((y, x, $"<div class=\"layout-object\" style=\"{style}\">{html}</div>"));
+        }
+        // Narrow screens and print use reading order, independently of layer order.
+        return "<div class=\"content-layout\">" +
+            string.Concat(blocks.OrderBy(b => b.Y).ThenBy(b => b.X).Select(b => b.Html)) + "</div>";
+    }
+
+    private static string RenderBlock(string content, bool includeImageContent, string? localImageOrigin)
+    {
         var sb = new StringBuilder();
-        var lines = content.Replace("\r\n", "\n").Split('\n');
+        var lines = content.Split('\n');
         for (var i = 0; i < lines.Length; i++)
         {
             var trimmed = lines[i].Trim();

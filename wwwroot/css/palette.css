@@ -103,3 +103,16 @@
     --bg-inset: #121922;
     --border-color: #303b49;
 }
+
+/* Daylight surfaces share the same ink and paper across both portals. */
+:root:is([data-bs-theme="light"], [data-admin-theme="light"]) {
+    --lab-paper: #f3f7fa;
+    --lab-paper-tint: #e7eff6;
+    --foreground: #102940;
+    --text-secondary: #475f75;
+    --bg-inset: #f8fafc;
+    --border: #d5e1ea;
+    --control-border: #849aae;
+    --shadow-overlay: 0 10px 32px #18395421;
+    color-scheme: light;
+}

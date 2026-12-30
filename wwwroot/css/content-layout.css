@@ -1,0 +1,58 @@
+/* Shared coordinates for the design surface, A4 preview and published content. */
+.content-layout {
+    container-type: inline-size;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: 100%;
+    align-items: start;
+    min-width: 0;
+    text-indent: 0;
+}
+.content-layout > .layout-object {
+    grid-area: 1 / 1;
+    position: relative;
+    box-sizing: border-box;
+    width: calc(var(--lw) * .125cqw);
+    margin: calc(var(--ly) * .125cqw) 0 0 calc(var(--lx) * .125cqw);
+    font-family: var(--font-body);
+    font-size: calc(var(--ls) * .125cqw);
+    line-height: 1.5;
+    letter-spacing: normal;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.content-layout .layout-object > figure,
+.content-layout .layout-object > p {
+    margin: 0 !important;
+    font: inherit;
+    text-align: inherit !important;
+}
+.content-layout .layout-object figure img {
+    display: block;
+    width: 100%;
+    max-height: 60cqw !important;
+    object-fit: contain;
+    height: auto;
+    margin: 0;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}
+.content-layout .layout-object figure figcaption {
+    font: inherit;
+    color: inherit !important;
+    margin: .35em 0 0 !important;
+}
+@container (width < 540px) {
+    .content-layout:not(.studio-canvas) > .layout-object {
+        grid-area: auto;
+        margin: 0 0 1rem;
+        width: 100%;
+        font-size: clamp(1rem, calc(var(--ls) * .05rem), 2rem);
+    }
+}
+@media print {
+    .content-layout { display: block; }
+    .content-layout > .layout-object { margin: 0 0 1rem; width: auto; font-size: 1rem; }
+}

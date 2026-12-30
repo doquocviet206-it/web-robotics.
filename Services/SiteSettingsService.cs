@@ -5,14 +5,14 @@ namespace web_robotics.Services;
 
 public sealed class SiteThemeSettings
 {
+    public const string DefaultHeroTitle = "Robotics Lab";
+    public const string DefaultHeroSubtitle = "RoboLab nghiên cứu, thiết kế và thử nghiệm các hệ thống robot, trí tuệ nhân tạo và tự động hóa.";
+
     public string SiteName { get; set; } = "RoboLab";
-    public string SiteTagline { get; set; } = "PHÒNG THÍ NGHIỆM";
     public string AccentColor { get; set; } = "";
     public string DarkBackgroundColor { get; set; } = "";
     public string DarkCardColor { get; set; } = "";
     public string LightBackgroundColor { get; set; } = "";
-    public string BackgroundImageUrl { get; set; } = "";
-    public double BackgroundOverlayOpacity { get; set; } = 0.86;
     public string HeroTitle { get; set; } = "";
     public string HeroSubtitle { get; set; } = "";
 }
@@ -38,13 +38,10 @@ public sealed class SiteSettingsService
             return new SiteThemeSettings
             {
                 SiteName = _cached.SiteName,
-                SiteTagline = _cached.SiteTagline,
                 AccentColor = _cached.AccentColor,
                 DarkBackgroundColor = _cached.DarkBackgroundColor,
                 DarkCardColor = _cached.DarkCardColor,
                 LightBackgroundColor = _cached.LightBackgroundColor,
-                BackgroundImageUrl = _cached.BackgroundImageUrl,
-                BackgroundOverlayOpacity = _cached.BackgroundOverlayOpacity,
                 HeroTitle = _cached.HeroTitle,
                 HeroSubtitle = _cached.HeroSubtitle
             };

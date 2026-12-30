@@ -53,6 +53,7 @@ namespace web_robotics
             builder.Services.AddSingleton<Services.SiteSettingsService>();
             builder.Services.AddScoped<Services.RoboticsDataService>();
             builder.Services.AddScoped<Services.RoboticsChatKnowledge>();
+            builder.Services.AddScoped<Services.ChatTopicFilter>();
             builder.Services.AddScoped<Services.RoboticsAssistantService>();
             builder.Services.AddHttpClient<Services.GeminiChatClient>()
                 .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });

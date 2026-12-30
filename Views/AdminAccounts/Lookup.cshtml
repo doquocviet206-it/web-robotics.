@@ -29,11 +29,6 @@
                         <input type="hidden" name="enabled" value="@(account.Enabled ? "false" : "true")" />
                         <button type="submit" class="button">@(account.Enabled ? "Khóa tài khoản" : "Mở khóa tài khoản")</button>
                     </form>
-                <form asp-action="DeleteUser" method="post"
-                          data-confirm="Xóa vĩnh viễn tài khoản “@account.Username”?" data-confirm-label="Xóa tài khoản">
-                        <input type="hidden" name="id" value="@account.Id" />
-                        <button class="button action-delete" type="submit" disabled>Xóa</button>
-                    </form>
                 </div>
             </div>
         }
@@ -51,11 +46,6 @@
                 <span><strong translate="no">@account.Username</strong> · @(account.Role == AdminAccount.Administrator ? "Admin" : "Nhân viên")</span>
                 <div class="staff-account-actions">
                     <button type="button" class="button" aria-expanded="false" aria-controls="edit-@account.Id">Sửa quyền</button>
-                    <form asp-action="Delete" method="post"
-                          data-confirm="Xóa vĩnh viễn tài khoản “@account.Username”?" data-confirm-label="Xóa tài khoản">
-                        <input type="hidden" name="id" value="@account.Id" />
-                        <button class="button action-delete" type="submit" disabled>Xóa</button>
-                    </form>
                 </div>
             </div>
             <div id="edit-@account.Id" hidden>

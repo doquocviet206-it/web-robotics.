@@ -1,7 +1,8 @@
 @inject web_robotics.Services.SiteSettingsService SiteSettingsService
 @{
     Layout = null;
-    var account = ViewContext.RouteData.Values["controller"]?.ToString() == "Account";
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var account = controller == "Account";
     var site = SiteSettingsService.GetSettings();
 }
 <!doctype html>
@@ -24,7 +25,11 @@
     }
     <partial name="_ThemeAssets" />
     <link rel="stylesheet" href="~/css/workspace.css" asp-append-version="true" />
-    <partial name="_SiteAppearance" model="site" />
+    @* Keep the color controls readable even when saved colors have poor contrast. *@
+    @if (controller != "AdminSite")
+    {
+        <partial name="_SiteAppearance" model="site" />
+    }
     <script src="~/js/workspace.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </head>

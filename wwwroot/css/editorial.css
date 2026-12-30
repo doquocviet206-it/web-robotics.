@@ -73,6 +73,46 @@
 .lab-nav-links, .lab-nav-tools { display: flex; align-items: center; gap: var(--nav-space); }
 .lab-nav-tools { gap: 4px; }
 .lab-nav-resources { margin-right: 16px; }
+.lab-nav-search {
+    display: flex;
+    width: clamp(156px, 14vw, 240px);
+    align-items: center;
+    background: #ffffff0d;
+    border: 1px solid #54708c;
+    border-radius: 12px;
+}
+.lab-nav-search:focus-within { border-color: var(--nav-accent); box-shadow: 0 0 0 2px #58d7fb33; }
+.lab-nav-search input {
+    min-width: 0;
+    flex: 1;
+    padding: 0 0 0 14px;
+    height: 44px;
+    color: white;
+    color-scheme: dark;
+    background: transparent;
+    border: 0;
+    font-size: 1rem;
+}
+.lab-navbar .lab-nav-search input:focus-visible { outline: none; }
+.lab-nav-search input::placeholder { color: #b9cadd; }
+.lab-nav-search button { width: 44px; height: 44px; border: 0; background: transparent; color: inherit; }
+.lab-nav-search button:hover { color: var(--nav-accent); }
+.lab-nav-search .search-suggest-menu {
+    left: auto;
+    width: 340px;
+    max-height: 50dvh;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+@media (min-width: 1180px) and (max-width: 1350px) {
+    [data-lab-sitebar] { --nav-space: 14px; }
+}
+@media (max-width: 767px) {
+    [data-lab-sitebar] .lab-navbar { flex-wrap: wrap; }
+    [data-lab-sitebar] .lab-nav-tools { display: contents; }
+    .lab-nav-search { order: 1; width: 100%; }
+    .lab-nav-search .search-suggest-menu { width: 100%; }
+}
 .lab-nav-links a {
     position: relative;
     display: inline-grid;
@@ -208,7 +248,6 @@ html:has(.lab-menu[open], .lab-gallery-dialog[open], .lab-loader:not([hidden])) 
     .lab-footer-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 540px) {
-    .lab-nav-tools .lab-nav-search { display: none; }
     .lab-nav-tools { gap: 0; }
     .lab-navbar { padding-inline: 12px; gap: 4px; }
     .lab-menu-header .header-preferences { gap: 4px; }
@@ -338,3 +377,47 @@ html { scroll-padding-top: 6rem; }
 
 .lab-doc-search { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .lab-doc-search .search-suggest-wrapper { flex: 1 1 14rem; }
+
+/* Light navigation, menu and footer */
+:root[data-bs-theme="light"] {
+    .lab-sitebar, .lab-menu {
+        --nav-accent: var(--primary);
+        color-scheme: light;
+        color: var(--text-primary);
+        background: white;
+        border-color: var(--border-color);
+    }
+    .lab-sitebar .lab-nav-brand .rl-logo-dark { display: none; }
+    .lab-sitebar .lab-nav-brand .rl-logo-light { display: block; }
+    .lab-nav-search, .lab-menu-search input {
+        background: var(--bg-dark);
+        border-color: #bcceda;
+        color: var(--text-primary);
+    }
+    .lab-nav-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px #0961db1a; }
+    .lab-nav-search input { color: inherit; color-scheme: light; }
+    :is(.lab-nav-search,.lab-menu-search) input::placeholder { color: var(--text-secondary); }
+    .lab-navbar .lab-nav-tools .header-account-controls > .btn { color: var(--primary-dark); border-color: #99b6d6; }
+    .lab-navbar .lab-nav-tools :is(.lab-icon-button,.lab-write,.header-preference-button,.header-account-link,.header-account-controls > .btn):is(:hover,:focus-visible) {
+        color: var(--primary-dark);
+        background: var(--bg-darker);
+    }
+    .lab-menu-header .header-preference-button, .workspace-top .workspace-home { color: var(--text-primary); }
+    .lab-menu-main nav a, .lab-menu-footer, .lab-footer-call, .lab-footer-end { border-color: #cad9e5; }
+    .lab-menu-main nav a:is(:hover,:focus-visible), .lab-menu-footer a:hover, .lab-footer a:not(.lab-button):hover { color: var(--primary-dark); }
+    .lab-footer { background: var(--bg-darker); border-top: 1px solid var(--border-color); }
+    .lab-footer, .lab-footer-call h2, .lab-footer-columns h3 { color: var(--text-primary); }
+    .lab-menu-footer a, .lab-footer a:not(.lab-button), .lab-footer-columns :is(p,address) { color: #345069; }
+    .lab-footer-call, .lab-footer-end { padding-right: 4rem; }
+    .lab-footer { padding-bottom: 4rem; }
+}
+:root[data-admin-theme="light"] .auth-page {
+    background: linear-gradient(110deg,#f6fafded,#e5f1fabd), url("../images/robolab-studio.webp") center/cover;
+}
+:root[data-admin-theme="light"] .auth-panel { background: white; box-shadow: 0 16px 50px #10294019; }
+:root[data-bs-theme="light"] .lab-menu-open .bi-list { font-size: 1.45rem; color: #173753; }
+@media (min-width: 768px) and (max-width: 1560px) {
+    :root[data-bs-theme="light"] body:has(.lab-chat-open) .editorial-results .lab-link {
+        margin-inline-end: 4rem;
+    }
+}

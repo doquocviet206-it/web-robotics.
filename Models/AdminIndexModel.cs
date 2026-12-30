@@ -21,6 +21,7 @@ public class AdminIndexModel
     public int Pages => Math.Max(1, (int)Math.Ceiling(Total / (double)PageSize));
     public IReadOnlyList<AdminRow> Rows { get; init; } = [];
     public IReadOnlyList<string> Categories { get; init; } = [];
+    public ProjectFilters? ProjectFilters { get; init; }
     public object? Editor { get; init; }
     public Guid DraftId { get; init; }
     public int DraftRevision { get; init; }

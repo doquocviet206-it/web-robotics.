@@ -8,6 +8,7 @@
 .magazine-card img {
     display: block;
     width: 100%;
+    height: auto;
     aspect-ratio: 3 / 4;
     object-fit: cover;
     border-radius: var(--radius-panel);
@@ -45,8 +46,91 @@
     font-weight: 400;
 }
 .magazine-form select { margin-bottom: .8rem; }
-.magazine-form fieldset { padding: var(--space-4); min-width: 0; border: 1px solid var(--border-color); border-radius: var(--radius-control); }
-.magazine-form legend { padding-inline: .4rem; }
+.magazine-form { container-type: inline-size; }
+[data-admin-theme="light"] .workspace > main:has(> .magazine-form) {
+    background:
+        linear-gradient(to bottom, transparent 5rem, #edf4f8 19rem),
+        linear-gradient(105deg, #f8fbfd 12%, #f1f8fcef 40%, #e7f4fb70),
+        #edf4f8 url("../images/robolab-studio.webp") right top / auto 24rem no-repeat;
+}
+@media (max-width: 767px) {
+    [data-admin-theme="light"] .workspace > main:has(> .magazine-form) {
+        background-position: center, center, 65% top;
+        background-size: auto, auto, auto 19rem;
+    }
+}
+[data-admin-theme="light"] .workspace .admin-header:has(~ .magazine-form) {
+    max-width: 64rem;
+    color: #102944;
+}
+[data-admin-theme="light"] .magazine-form {
+    background: #fff;
+    border-color: #d7e3ec;
+    box-shadow: 0 8px 28px #1839520a;
+}
+[data-admin-theme="light"] .magazine-form .issue-spread {
+    margin-inline: calc(-1 * var(--panel-space));
+    padding-inline: var(--panel-space);
+    background: #f3f8fc;
+    border-color: #dae6ef;
+}
+[data-admin-theme="light"] .issue-spread textarea { background: white; }
+.magazine-form fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
+.magazine-form legend { padding: 0; margin-bottom: .65rem; font-size: .95rem; font-weight: 600; }
+.issue-spread {
+    display: grid;
+    gap: 1.5rem;
+    padding-block: 1.5rem;
+    border-block: 1px solid var(--line);
+}
+.issue-spread > label { display: flex; flex-direction: column; margin: 0; font-size: .95rem; }
+.issue-spread textarea { flex: 1; min-height: 12rem; line-height: 1.6; }
+@container (min-width: 54rem) {
+    .issue-spread:not(:has(canvas:not([hidden]))) { grid-template-columns: 1.35fr 1fr; }
+    .magazine-fields { grid-template-columns: 2fr 1fr 1.5fr; }
+    .magazine-fields label:last-child { grid-column: span 2; }
+}
+.issue-cover .attachment-toolbar { display: flex; flex-wrap: wrap; gap: .25rem .6rem; }
+.issue-cover .button { font-size: .875rem; }
+.issue-cover .button:is([data-crop], [data-undo]) {
+    border-color: transparent;
+    padding-inline: .25rem;
+    font-weight: 500;
+}
+.issue-cover .issue-cover-remove { flex-basis: 100%; font-weight: 400; margin: 0; }
+.issue-cover [data-cover-status]:not(.is-error) { color: var(--accent-dark); }
+.issue-cover [hidden] { display: none !important; }
+.issue-cover-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+}
+.issue-cover-layout:focus-visible, .issue-cover canvas:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+.issue-cover.is-dragging { outline: 2px dashed var(--accent); background: var(--canvas); }
+.issue-cover img, .issue-cover canvas {
+    display: block;
+    width: min(100%, 8.25rem);
+    aspect-ratio: 3 / 4;
+    object-fit: contain;
+    border-radius: 3px;
+    background: var(--canvas);
+}
+.issue-cover canvas { width: min(100%, 18rem); touch-action: none; cursor: grab; }
+.issue-cover canvas:active { cursor: grabbing; }
+.issue-cover-tools { flex: 1 1 15rem; min-width: 0; overflow-wrap: anywhere; font-size: .875rem; }
+.issue-cover p { margin: .5rem 0 0; font-size: .875rem; color: var(--muted); }
+.issue-cover p:empty { display: none; }
+.issue-cover p.is-error { color: var(--danger); }
+.issue-cover .issue-cover-remove { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+.issue-cover .attachment-picker[type=file] { width: 1px; margin: 0; }
+.issue-cover summary { margin-top: .5rem; cursor: pointer; color: var(--accent-dark); }
+.issue-cover details .attachment-toolbar, .issue-cover [data-crop-actions] .attachment-toolbar { margin-top: .75rem; }
+.issue-cover details input[type=text] { flex: 1 1 12rem; min-width: 0; margin: 0; }
+.issue-cover input[type=range] { padding: 0; accent-color: var(--accent); cursor: pointer; }
 .magazine-form .validation-summary-valid { display: none; }
 .magazine-order { padding-inline-start: 1.5rem; }
 .magazine-order li {

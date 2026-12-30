@@ -7,8 +7,9 @@ using web_robotics.Models;
 namespace web_robotics.Services;
 
 public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfiguration configuration,
-    IHttpContextAccessor? httpContext = null)
+    IHttpContextAccessor? httpContext = null, ChatTopicFilter? topics = null)
 {
+    private readonly ChatTopicFilter _topics = topics ?? new(configuration);
     private readonly ClaimsPrincipal? _user = httpContext?.HttpContext?.User;
     private readonly string? _contactEmail = AccountMail.ValidEmail(configuration["LabContact:Email"]);
     private readonly bool _hasContactAddress = !string.IsNullOrWhiteSpace(configuration["LabContact:Address"]);
@@ -58,8 +59,17 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
         @"(?: la gi| la j| (?:dang )?lam gi| nghien cuu gi| co (?:nhung )?gi| la noi nhu the nao)?(?: vay)?$",
         RegexOptions.NonBacktracking);
 
+    internal IReadOnlyList<ChatTurn> FilterHistory(IReadOnlyList<ChatTurn> history) =>
+        _topics.FilterHistory(history, (question, answer) =>
+        {
+            var query = NormalizeQuestion(question);
+            return query.Any(char.IsLetter) && (IsLabTopic(query) || WebsiteHelp(query, []) is { Mode: "browse" } ||
+                MatchesPublicTopic(query, question) ||
+                answer.References is { Length: > 0 } refs && PreviousItems(refs, query).Count > 0);
+        });
+
     // Whole phrases only. In Vietnamese "ai" also means "who", so it cannot authorize a request.
-    private static bool IsLabTopic(string query) => Has(query,
+    private bool IsLabTopic(string query) => _topics.Allows(query, false) || Has(query,
         "robolab", "robo lab", "lab", "robot", "robots", "robotics", "ro bot", "tu dong hoa", "automation",
         "agv", "amr", "filmbot", "oia", "tai tao 3d", "thuc te ao", "xe tu hanh", "drone", "uav",
         "slam", "lap ban do", "ros", "ros2", "middleware", "nav2", "lidar", "aruco", "apriltag",
@@ -78,19 +88,13 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
         var query = NormalizeQuestion(message);
         // The one configured football question has already been handled by the assistant.
         // Check arithmetic on the original text because normalization strips operators.
-        if (query.Length == 0 || Has(query, "goat", "bong da", "football", "soccer", "ronaldo", "cr7", "messi") ||
-            (Has(query, "tinh", "bang may", "bang bao nhieu", "calculate", "what is") &&
+        if (!query.Any(char.IsLetter) || Has(query, "goat", "bong da", "football", "soccer", "ronaldo", "cr7", "messi") ||
+            ((!IsLabTopic(query) || Has(query, "tinh", "bang may", "bang bao nhieu", "calculate", "what is")) &&
              Regex.IsMatch(message, @"\d\s*[-+*/×÷^−]\s*\d", RegexOptions.NonBacktracking)))
             return OutOfScope();
 
-        if (query is "xin chao" or "xin chao ban" or "chao" or "chao ban" or "hello" or "hi" or "help" or "tro giup" or "ban co the lam gi" or "ban la ai")
-            return new()
-            {
-                Reply = "Chào bạn! Mình có thể tìm dự án, bài viết, tài liệu và công bố của RoboLab. Bạn muốn tìm hiểu chủ đề nào?",
-                Suggestions = ["Các dự án của Lab", "Bài viết mới nhất", "Tài liệu phòng Lab"]
-            };
-        if (query is "cam on" or "cam on ban" or "thanks")
-            return new() { Reply = "Rất vui được giúp bạn!", Suggestions = ["Các dự án", "Kiến thức"] };
+        if (SmallTalk(query) is { } greeting) return greeting;
+        if (history.Count == 0 && _topics.IsFollowUp(query)) return OutOfScope();
 
         if (LabIntroduction.IsMatch(query) || query is "what is robolab" or "what does robolab do" or "tell me about robolab")
             return new()
@@ -374,7 +378,20 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
             .Distinct().Take(16).ToArray();
     }
 
-    private static bool Has(string text, params string[] phrases)
+    internal static ChatbotResponse? SmallTalk(string query)
+    {
+        if (query is "xin chao" or "xin chao ban" or "chao" or "chao ban" or "hello" or "hi" or "help" or "tro giup" or "ban co the lam gi" or "ban la ai")
+            return new()
+            {
+                Reply = "Chào bạn! Mình có thể tìm dự án, bài viết, tài liệu và công bố của RoboLab. Bạn muốn tìm hiểu chủ đề nào?",
+                Suggestions = ["Các dự án của Lab", "Bài viết mới nhất", "Tài liệu phòng Lab"]
+            };
+        if (query is "cam on" or "cam on ban" or "thanks")
+            return new() { Reply = "Rất vui được giúp bạn!", Suggestions = ["Các dự án", "Kiến thức"] };
+        return null;
+    }
+
+    internal static bool Has(string text, params string[] phrases)
     {
         var padded = $" {text} ";
         return phrases.Any(phrase => padded.Contains($" {phrase} ", StringComparison.Ordinal));

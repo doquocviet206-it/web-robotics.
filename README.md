@@ -59,17 +59,35 @@ Khi thao tác chưa rõ, Gemini có thể chọn một chức năng trong danh s
 
 Riêng câu “Ai là GOAT của bóng đá?” có câu trả lời cố định trong `Chatbot:FixedReplies`. Máy chủ so khớp toàn bộ câu sau khi chuẩn hóa dấu và chữ hoa thường. Giao diện bỏ qua lượt trả lời cố định, từ chối hoặc hỏi lại khi lưu ngữ cảnh. Với hướng dẫn và danh sách, giao diện chỉ giữ câu hỏi, một thông báo ngắn và thứ tự liên kết công khai. Máy chủ đối chiếu liên kết với dữ liệu đang công khai để hiểu các câu như “dự án thứ hai” và “ai phụ trách?”.
 
+Bổ sung chủ đề cho trợ lý trong mục `Chatbot` của `appsettings.json`. Bộ lọc bỏ qua hoa thường, dấu tiếng Việt và coi dấu câu là khoảng cách.
+
+| Cấu hình | Điều kiện chấp nhận |
+| --- | --- |
+| `AllowedKeywords` | Có ít nhất một từ hoặc cụm từ trọn vẹn trong câu. Ví dụ, “cảm biến” khớp với “CAM BIEN”, còn “lab” không khớp với “collaboration”. |
+| `AllowedQuestions` | Khớp cả câu, dùng cho các yêu cầu ngắn như “Các dự án”. |
+| `FollowUpQuestions` | Khớp cả câu và có câu hỏi hợp lệ trước đó trong lịch sử. |
+
+Máy chủ trả lời lời chào và từ chối câu ngoài phạm vi như “1 + 1” ngay tại chỗ. Các lượt này không được đưa vào lịch sử gửi cho Gemini. Nếu câu hỏi có từ khóa nhưng yêu cầu việc khác, Gemini được hướng dẫn chỉ trả lời phần liên quan.
+
 Khi chưa có khóa Gemini, trợ lý tra cứu trực tiếp trên RoboLab. Để bật Gemini trên máy phát triển, vào **Manage User Secrets** của dự án trong Visual Studio, thêm khóa `Chatbot:Gemini:ApiKey` vào cấu hình hiện có và khởi động lại ứng dụng. Khi triển khai, đặt biến môi trường `Chatbot__Gemini__ApiKey` hoặc `GEMINI_API_KEY` trên máy chủ. Không ghi khóa vào mã nguồn, JavaScript hoặc `appsettings.json`.
 
 Khi cần tạo câu trả lời, máy chủ gửi cho Gemini câu hỏi và tối đa bốn trích đoạn công khai. Chỉ câu hỏi nối tiếp mới kèm lịch sử, tối đa bốn cặp hỏi đáp. Không nhập thông tin cá nhân vào chat. Mô hình mặc định là [Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite). Có thể đổi `Chatbot:Gemini:Model` và `Chatbot:Gemini:TimeoutSeconds` trong cấu hình. Nếu API lỗi hoặc quá thời gian chờ mặc định 25 giây, trợ lý thay phần trả lời dở bằng kết quả tra cứu trực tiếp.
 
 Đặt `Chatbot:Enabled` thành `false` để tắt giao diện và API. `POST /Search/Chat` nhận tin nhắn dài tối đa 1.200 ký tự, giới hạn 20 lượt mỗi phút theo địa chỉ IP. Phản hồi mặc định là JSON. Khi trình duyệt yêu cầu `text/event-stream`, mỗi sự kiện `delta` nối thêm văn bản và sự kiện `done` trả về toàn bộ câu trả lời cùng nguồn tham khảo.
 
-Chạy `dotnet run --file tests/GeminiChecks.cs` để kiểm tra cách diễn đạt, phạm vi chủ đề, phân quyền, hội thoại nhiều lượt, nguồn công khai và phản hồi Gemini mô phỏng. Kiểm tra này không cần khóa Gemini hoặc MySQL.
+Chạy `dotnet run --file tests/ChatTopicChecks.cs` để kiểm tra bộ lọc và lịch sử. Chạy `dotnet run --file tests/GeminiChecks.cs` để kiểm tra cách diễn đạt, phạm vi chủ đề, phân quyền, hội thoại nhiều lượt, nguồn công khai và phản hồi Gemini mô phỏng. Kiểm tra này không cần khóa Gemini hoặc MySQL.
 
 ## Liên hệ phòng Lab
 
 Có thể cấu hình `LabContact:Email`, `LabContact:Address` và các liên kết HTTPS `LabContact:Facebook`, `LabContact:GitHub`, `LabContact:LinkedIn`, `LabContact:YouTube` qua môi trường chạy hoặc User Secrets. Biểu mẫu liên hệ được bật khi đã có email đích và cấu hình SMTP. Khi chưa cấu hình SMTP, trang liên hệ vẫn hiển thị địa chỉ email đã công bố và các liên kết tài liệu, dự án.
+
+## Dàn trang bài viết và dự án
+
+Chọn **Dàn trang** ở đầu bảng xem trước để sắp xếp các đoạn văn và ảnh trong phần nội dung. Nhấp đúp vào đoạn văn hoặc ảnh để sửa chữ hoặc chú thích. Kéo ô để di chuyển, kéo góc để thay đổi chiều rộng. Chiều cao tự điều chỉnh theo nội dung. **Một cột** và **Hai cột** xếp lại toàn bộ các ô.
+
+Dùng phím mũi tên để di chuyển ô đang chọn, giữ Shift để đi nhanh hoặc Alt để thay đổi chiều rộng. Enter mở chế độ sửa chữ. Ctrl+Z hoàn tác, Ctrl+Y làm lại, Ctrl+D nhân đôi và Delete xóa ô.
+
+Chọn **Áp dụng** để cập nhật bản xem trước rồi lưu biểu mẫu như thường lệ. **Hủy** bỏ các thay đổi trong lần dàn trang này. Vị trí và định dạng được lưu cùng Markdown. Trên màn hình hẹp và khi in, các ô được đọc từ trên xuống dưới, từ trái sang phải.
 
 ## Tạp chí RoboLab
 

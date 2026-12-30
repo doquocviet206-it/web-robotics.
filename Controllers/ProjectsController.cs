@@ -70,6 +70,11 @@ namespace web_robotics.Controllers
                 return NotFound();
             }
 
+            // Increment atomically without generating a content revision or changing the last edit date.
+            if (HttpMethods.IsGet(Request.Method))
+                _db.PublicProjects.Where(p => p.Id == project.Id)
+                    .ExecuteUpdate(set => set.SetProperty(p => p.ViewCount, p => p.ViewCount + 1));
+
             var related = _data.GetProjects().Where(p => p.Id != project.Id).Take(3).ToList();
             ViewBag.RelatedProjects = related;
             var blogTag = LabProjectDetails.GetBlogTag(project.Slug);
@@ -189,7 +194,7 @@ namespace web_robotics.Controllers
         {
             if (string.IsNullOrWhiteSpace(slug)) return null;
             var normalized = slug.ToUpperInvariant();
-            return _db.Projects.AsNoTracking().FirstOrDefault(item => item.Slug.ToUpper() == normalized);
+            return _db.PublicProjects.AsNoTracking().FirstOrDefault(item => item.Slug.ToUpper() == normalized);
         }
 
         private IActionResult RedirectToComments(string slug)

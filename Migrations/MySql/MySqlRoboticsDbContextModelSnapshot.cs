@@ -500,6 +500,14 @@ namespace web_robotics.Migrations.MySql
                         .HasMaxLength(191)
                         .HasColumnType("varchar(191)");
 
+                    b.Property<int>("ContentVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DeletedUtc")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("DetailedDescription")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -518,6 +526,14 @@ namespace web_robotics.Migrations.MySql
                     b.Property<bool>("IsCompletedProduct")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("IsHidden")
+                        .IsConcurrencyToken()
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsPinned")
+                        .IsConcurrencyToken()
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("KeyFeatures")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -526,7 +542,17 @@ namespace web_robotics.Migrations.MySql
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<int>("Progress")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PublishUtc")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("RelatedDocumentUrl")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ResearchTeam")
                         .HasColumnType("longtext");
 
                     b.Property<string>("ShortDescription")
@@ -553,6 +579,9 @@ namespace web_robotics.Migrations.MySql
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("longtext");
+
+                    b.Property<long>("ViewCount")
+                        .HasColumnType("bigint");
 
                     b.Property<int>("Year")
                         .HasColumnType("int");

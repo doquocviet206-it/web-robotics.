@@ -9,7 +9,7 @@ namespace web_robotics.Controllers;
 
 [Authorize(Roles = AdminAccount.ContentRoles)]
 [Route("quan-tri-noi-bo")]
-public class AdminController(RoboticsDbContext db, ILogger<AdminController> logger, IWebHostEnvironment environment,
+public partial class AdminController(RoboticsDbContext db, ILogger<AdminController> logger, IWebHostEnvironment environment,
     ReviewListUpdates reviewUpdates, RoboticsDataService data) : Controller
 {
     [Authorize(Roles = AdminAccount.Administrator)]
@@ -42,7 +42,8 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
 
     [HttpGet("")]
     public async Task<IActionResult> Index(string? tab = null, string? q = null,
-        string? category = null, int page = 1, int? edit = null)
+        string? category = null, int page = 1, int? edit = null,
+        [FromQuery] ProjectFilters? filters = null, bool fragment = false)
     {
         var cancellation = HttpContext.RequestAborted;
         var query = q?.Trim() ?? "";
@@ -75,7 +76,7 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
                 "articles" => await db.Articles.AsNoTracking().FirstOrDefaultAsync(x => x.Id == edit, cancellation),
                 "publications" => await db.Publications.AsNoTracking().FirstOrDefaultAsync(x => x.Id == edit, cancellation),
                 "documents" => await db.Documents.AsNoTracking().FirstOrDefaultAsync(x => x.Id == edit, cancellation),
-                _ => await db.Projects.AsNoTracking().FirstOrDefaultAsync(x => x.Id == edit, cancellation)
+                _ => await db.Projects.AsNoTracking().FirstOrDefaultAsync(x => x.Id == edit && x.DeletedUtc == null, cancellation)
             };
             if (editor == null)
                 TempData["Error"] = "Nội dung này không còn tồn tại.";
@@ -92,21 +93,25 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             return View(new AdminIndexModel
             {
                 Tab = tab, Query = query, Category = category, Page = Math.Max(1, page), Editor = editor,
+                ProjectFilters = editor is ProjectItem ? filters : null,
                 DraftId = editor is ProjectItem ? Guid.NewGuid() : Guid.Empty
             });
         }
+
+        if (tab == "projects")
+            return await ProjectList(filters ?? new ProjectFilters { Q = query, Category = category, Page = page }, fragment);
 
         IQueryable<AdminRow> source = tab switch
         {
             "articles" => db.Articles.AsNoTracking().Select(x => new AdminRow { Id = x.Id, Title = x.Title, Category = x.Category, Detail = x.Level, Slug = x.Slug, Year = null }),
             "publications" => db.Publications.AsNoTracking().Select(x => new AdminRow { Id = x.Id, Title = x.Title, Category = x.Category, Detail = x.Authors, Year = x.Year }),
             "documents" => db.Documents.AsNoTracking().Select(x => new AdminRow { Id = x.Id, Title = x.Title, Category = x.Category, Detail = x.Version, Year = null }),
-            _ => db.Projects.AsNoTracking().Select(x => new AdminRow { Id = x.Id, Title = x.Title, Category = x.Category, Detail = x.Status, Year = x.Year })
+            _ => throw new InvalidOperationException("Unknown content module.")
         };
 
         var storedCategories = await source.Select(x => x.Category).Where(x => x != "").Distinct()
             .OrderBy(x => x).ToListAsync(cancellation);
-        var contentDomains = tab is "projects" or "articles";
+        var contentDomains = tab == "articles";
         var categories = contentDomains ? ContentChoices.DomainOptions(storedCategories) : storedCategories;
         if (category.Length > 0)
         {
@@ -194,6 +199,7 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             return BackToList(tab);
         }
 
+        if (tab == "projects") return ChangeProjects(ids, "trash", LegacyProjectFilters());
         var deleted = 0;
         var skipped = 0;
         var uploads = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -203,7 +209,6 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             if (!User.Allows(tab, ContentAccess.Manage)) return Forbid();
             object? item = tab switch
             {
-                "projects" => db.Projects.Find(id),
                 "articles" => db.Articles.Find(id),
                 "publications" => db.Publications.Find(id),
                 "documents" => db.Documents.Find(id),
@@ -240,14 +245,6 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         try
         {
             var candidateUrls = CollectUploadUrls(item);
-            if (item is ProjectItem deletedProject)
-            {
-                // Track dependents so their snapshots survive the cascading delete.
-                db.ProjectComments.Where(x => x.ProjectId == deletedProject.Id).Load();
-                var draft = db.ProjectDrafts.FirstOrDefault(d => d.ProjectId == deletedProject.Id);
-                if (draft != null) candidateUrls.UnionWith(CollectUploadUrls(draft));
-            }
-
             if (item is KnowledgeArticle article)
             {
                 db.ArticleComments.Where(x => x.ArticleId == article.Id).Load();
@@ -270,7 +267,6 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
     {
         if (deleted == 0) return;
         if (tab == "articles") reviewUpdates.ArticlesChanged();
-        if (tab == "projects") reviewUpdates.ProjectsChanged();
         try
         {
             DeleteUnusedUploads(uploads);
@@ -366,7 +362,7 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
     {
         q = q?.Trim() ?? "";
         category = category is "new" or "update" ? category : "";
-        var drafts = db.ProjectDrafts.AsNoTracking();
+        var drafts = ActiveProjectDrafts.AsNoTracking();
         if (q.Length > 0)
         {
             var search = q.ToLowerInvariant();
@@ -419,10 +415,21 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
     [RequireContentAccess("projects", ContentAccess.Edit)]
     public async Task<IActionResult> ReviewProject(Guid id, string? q = null, string? category = null, int page = 1)
     {
-        var draft = await db.ProjectDrafts.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id);
-        return draft == null ? NotFound() : View(nameof(Index), new AdminIndexModel
+        var draft = await ActiveProjectDrafts.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id);
+        if (draft == null) return NotFound();
+        var content = draft.ReadContent();
+        if (draft.ProjectId is int projectId)
         {
-            Tab = "projects", Editor = draft.ReadContent(), DraftId = id, DraftRevision = draft.Revision,
+            var version = await db.Projects.Where(p => p.Id == projectId).Select(p => p.ContentVersion).SingleAsync();
+            if (version != content.ContentVersion)
+            {
+                TempData["Error"] = "Dự án đã thay đổi sau khi lưu bản nháp. Hãy kiểm tra lại nội dung và phân công trước khi xuất bản.";
+                content.ContentVersion = version;
+            }
+        }
+        return View(nameof(Index), new AdminIndexModel
+        {
+            Tab = "projects", Editor = content, DraftId = id, DraftRevision = draft.Revision,
             Query = q ?? "", Category = category ?? "", Page = Math.Max(1, page)
         });
     }
@@ -433,7 +440,8 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> SaveProject(ProjectItem model, string? keyFeaturesText, IFormFile? imageFile,
         Guid draftId, int draftRevision, bool publish = false, string? categoryOther = null,
-        string[]? selectedFeatures = null, string? featureOther = null, string? authorJobTitleOther = null)
+        string[]? selectedFeatures = null, string? featureOther = null, string? authorJobTitleOther = null,
+        string? publishAt = null)
     {
         if (publish && !User.Allows("projects", ContentAccess.Manage)) return Forbid();
         if (draftId == Guid.Empty || draftRevision < 0 || (publish && draftRevision == 0)) return BadRequest();
@@ -497,7 +505,23 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         var previous = savedDraft ?? existing;
         var savedSlug = existing?.Slug ?? savedDraft?.Slug;
         model.Slug = string.IsNullOrWhiteSpace(savedSlug) ? Slugify(model.Title) : savedSlug;
-        model.IsCompletedProduct = model.Status == "Đã hoàn thành";
+        if (model.Id == 0 && model.Slug.Length > 191) model.Slug = model.Slug[..191].TrimEnd('-');
+        if (model.ContentVersion != (existing?.ContentVersion ?? 0)) return DraftConflict();
+        if (!Request.Form.ContainsKey("ResearchTeam")) model.ResearchTeam ??= previous?.ResearchTeam;
+        if (model.Status is not (ProjectWorkflow.Active or ProjectWorkflow.Completed) ||
+            ModelState[nameof(model.Progress)]?.Errors.Count > 0 || model.Progress is < 0 or > 100)
+            return EditorError("projects", model, "Kiểm tra trạng thái và tiến độ từ 0 đến 100%.");
+        if (!ProjectWorkflow.TryTeam(model.LeadResearcher, model.ResearchTeam, out var team))
+            return EditorError("projects", model, "Kiểm tra chủ nhiệm và danh sách thành viên nghiên cứu.");
+        model.ResearchTeam = team;
+        ProjectWorkflow.SetStatus(model, model.Status);
+        DateTime? schedule = null;
+        if (publish && !string.IsNullOrWhiteSpace(publishAt))
+        {
+            if (!ProjectWorkflow.TrySchedule(publishAt, out var utc))
+                return EditorError("projects", model, "Chọn thời gian công khai trong tương lai theo giờ Việt Nam.");
+            schedule = utc;
+        }
         if (string.IsNullOrWhiteSpace(model.ImageUrl))
         {
             model.ImageUrl = "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=800&q=80";
@@ -509,12 +533,12 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         model.AuthorJobTitle ??= Request.Form.ContainsKey(nameof(model.AuthorJobTitle)) ? null : previous?.AuthorJobTitle;
         model.AuthorOrganization ??= Request.Form.ContainsKey(nameof(model.AuthorOrganization)) ? null : previous?.AuthorOrganization;
         model.RelatedDocumentUrl ??= Request.Form.ContainsKey(nameof(model.RelatedDocumentUrl)) ? null : previous?.RelatedDocumentUrl;
-        if (model.Id != 0 && existing == null)
+        if (model.Id != 0 && (existing == null || existing.DeletedUtc != null))
             return EditorError("projects", model, "Không tìm thấy dự án cần cập nhật.");
 
         if (model.Id == 0 && await db.Projects.AnyAsync(x => x.Slug == model.Slug))
         {
-            model.Slug = $"{model.Slug}-{Guid.NewGuid().ToString("N")[..8]}";
+            model.Slug = $"{model.Slug[..Math.Min(model.Slug.Length, 182)]}-{Guid.NewGuid().ToString("N")[..8]}";
         }
 
         string? uploadedPath = null;
@@ -558,8 +582,12 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
 
         if (publish)
         {
-            if (existing == null) db.Projects.Add(model);
-            else db.Entry(existing).CurrentValues.SetValues(model);
+            if (existing == null)
+            {
+                model.PublishUtc = schedule;
+                db.Projects.Add(model);
+            }
+            else ApplyProjectContent(existing, model, schedule);
             db.ProjectDrafts.Remove(draft!);
         }
         else
@@ -588,7 +616,9 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             return EditorError("projects", model, "Không thể lưu. Hãy mở lại bản nháp mới nhất trước khi thử lại.");
         }
         reviewUpdates.ProjectsChanged();
-        TempData["Success"] = publish ? $"Đã xuất bản “{model.Title}”." : "Đã lưu bản nháp. Bạn có thể tiếp tục chỉnh sửa và xem trước.";
+        TempData["Success"] = !publish ? "Đã lưu bản nháp. Bạn có thể tiếp tục chỉnh sửa và xem trước."
+            : model.IsScheduled ? "Đã lên lịch công khai dự án."
+            : model.IsHidden ? "Đã cập nhật dự án đang ẩn." : $"Đã xuất bản “{model.Title}”.";
         var reviewFilters = new
         {
             q = Request.Form["q"].ToString(),
@@ -652,11 +682,7 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
     [HttpPost("DeleteProject")]
     [RequireContentAccess("projects", ContentAccess.Manage)]
     [ValidateAntiForgeryToken]
-    public IActionResult DeleteProject(int id)
-    {
-        var item = db.Projects.Find(id);
-        return DeleteItem("projects", item, item?.Title);
-    }
+    public IActionResult DeleteProject(int id) => ChangeProjects([id], "trash", LegacyProjectFilters());
 
     [HttpPost("SaveArticle")]
     [ValidateAntiForgeryToken]

@@ -1,0 +1,151 @@
+@using web_robotics.Data
+@model ProjectManagement
+@{
+    Layout = "_WorkspaceLayout";
+    var f = Model.Filter;
+    ViewData["Title"] = "Quản lý dự án";
+    ViewData["WorkspaceTab"] = "projects";
+    var tabs = new[] { ("", "Tất cả"), ("Đang nghiên cứu", "Đang nghiên cứu"), ("Đã hoàn thành", "Hoàn thành") };
+    var sorts = new[] {
+        ("", f.Trash ? "Mới xóa trước" : "Mới thêm trước"),
+        ("-updated", "Cập nhật mới nhất"), ("updated", "Cập nhật cũ nhất"),
+        ("name", "Tên A – Z"), ("-name", "Tên Z – A"),
+        ("-year", "Năm giảm dần"), ("year", "Năm tăng dần"),
+        ("-views", "Lượt xem cao nhất"), ("views", "Lượt xem thấp nhất"),
+        ("-progress", "Tiến độ cao nhất"), ("progress", "Tiến độ thấp nhất"),
+        ("status", "Trạng thái A – Z"), ("-status", "Trạng thái Z – A")
+    };
+}
+@section Scripts {
+    <link rel="stylesheet" href="~/css/project-manager.css" asp-append-version="true" />
+    <script src="~/js/project-manager.js" asp-append-version="true" defer></script>
+}
+<header class="admin-header project-header">
+    <h1>@ViewData["Title"]</h1>
+    <div class="admin-header-actions">
+        <details class="project-export">
+            <summary class="button" aria-label="Xuất báo cáo">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+                <span>Xuất báo cáo</span>
+            </summary>
+            <div class="project-menu">
+                <a asp-action="ProjectReport" asp-all-route-data="@f.Route()" asp-route-format="xlsx" data-report>Excel (.xlsx)</a>
+                <a asp-action="ProjectReport" asp-all-route-data="@f.Route()" asp-route-format="pdf" data-report>PDF (.pdf)</a>
+            </div>
+        </details>
+        @if (User.Allows("projects", ContentAccess.Edit))
+        {
+            <a class="button primary" asp-action="Index" asp-all-route-data="@(f.Trash ? new ProjectFilters().Route() : f.Route())" asp-route-edit="0">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <span>Thêm dự án</span>
+            </a>
+        }
+    </div>
+</header>
+<partial name="_FlashMessages" />
+<section class="admin-panel project-manager" aria-label="Danh sách dự án">
+    <nav class="project-tabs" aria-label="Trạng thái dự án">
+        @foreach (var (status, label) in tabs)
+        {
+            var route = f.Trash ? new ProjectFilters().Route() : f.Route(1);
+            if (status == "") route.Remove("status");
+            else route["status"] = status;
+            <a asp-action="Index" asp-all-route-data="@route" data-status-tab="@status"
+               aria-current="@(!f.Trash && (f.Status ?? "") == status ? "page" : null)">
+                <span>@label</span>@if (status == "") { <span>(@Model.ActiveCount)</span> }
+            </a>
+        }
+        @if (User.Allows("projects", ContentAccess.Manage))
+        {
+            <a asp-action="Index" asp-route-tab="projects" asp-route-trash="true" aria-current="@(f.Trash ? "page" : null)">Thùng rác</a>
+        }
+    </nav>
+    <form class="project-filters" asp-action="Index" method="get" role="search">
+        <input type="hidden" name="tab" value="projects" />
+        @if (f.Trash) { <input type="hidden" name="trash" value="true" /> }
+        <div class="project-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+            <input id="admin-query" type="search" name="q" value="@f.Q" aria-label="Tìm kiếm" placeholder="Tìm kiếm dự án..." autocomplete="off" />
+        </div>
+        @foreach (var (key, label, value, options) in new[] {
+            ("category", "Lĩnh vực", f.Category, Model.Categories),
+            ("year", "Năm", f.Year?.ToString(), Model.Years.Select(y => y.ToString()).ToArray())
+        })
+        {
+            <select id="admin-@key" name="@key" aria-label="@label">
+                <option value="">@label</option>
+                @if (!string.IsNullOrEmpty(value) && !options.Contains(value))
+                {
+                    <option value="@value" selected>@value</option>
+                }
+                @foreach (var option in options)
+                {
+                    <option value="@option" selected="@(option == value)">@option</option>
+                }
+            </select>
+        }
+        <button class="button filter-toggle" type="button" aria-label="Bộ lọc" title="Bộ lọc" aria-controls="project-more" aria-expanded="false" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
+            <span>Bộ lọc</span><span data-filter-count></span>
+        </button>
+        @if (!f.Trash) { <input type="hidden" name="status" value="@f.Status" /> }
+        <div class="project-advanced" id="project-more">
+            @if (f.Trash)
+            {
+                <div>
+                    <label for="admin-status">Trạng thái</label>
+                    <select id="admin-status" name="status">
+                        <option value="">Tất cả</option>
+                        @foreach (var option in Model.Statuses)
+                        {
+                            <option value="@option" selected="@(option == f.Status)">@option</option>
+                        }
+                    </select>
+                </div>
+            }
+            <div>
+                <label for="admin-lead">Chủ nhiệm đề tài</label>
+                <select id="admin-lead" name="lead">
+                    <option value="">Tất cả</option>
+                    @foreach (var lead in Model.Leads)
+                    {
+                        <option value="@lead" selected="@(lead == f.Lead)">@lead</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="project-visibility">@(f.Trash ? "Trước khi xóa" : "Hiển thị")</label>
+                <select id="project-visibility" name="visibility">
+                    <option value="">Tất cả</option>
+                    <option value="public" selected="@(f.Visibility == "public")">Công khai</option>
+                    <option value="hidden" selected="@(f.Visibility == "hidden")">Đã ẩn</option>
+                    <option value="scheduled" selected="@(f.Visibility == "scheduled")">Đã lên lịch</option>
+                    <option value="pinned" selected="@(f.Visibility == "pinned")">Đã ghim</option>
+                </select>
+            </div>
+            <div>
+                <label for="project-sort">Sắp xếp</label>
+                <select id="project-sort" name="sort">
+                    @foreach (var (key, text) in sorts)
+                    {
+                        <option value="@key" selected="@(key == f.Sort)">@text</option>
+                    }
+                </select>
+            </div>
+            <a class="button quiet clear-projects" asp-action="Index" asp-route-tab="projects"
+               asp-route-trash="@(f.Trash ? "true" : null)" asp-route-status="@(f.Trash ? null : f.Status)">Bỏ lọc</a>
+        </div>
+        <noscript><button type="submit" class="button primary">Áp dụng</button></noscript>
+    </form>
+    <p class="notice error" role="alert" data-list-error hidden>Không thể cập nhật danh sách. Hãy tải lại trang.</p>
+    <div id="project-results" aria-label="Danh sách dự án">
+        <partial name="_ProjectRows" model="Model" />
+    </div>
+</section>
+<dialog id="project-preview" aria-labelledby="preview-heading">
+    <header>
+        <h2 id="preview-heading">Xem nhanh</h2>
+        <form method="dialog"><button type="submit" class="button" autofocus>Đóng</button></form>
+    </header>
+    <div class="project-preview-content" aria-live="polite"></div>
+</dialog>

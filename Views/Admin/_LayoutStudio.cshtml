@@ -1,0 +1,65 @@
+@{
+    var tools = new (string Action, string Label, string Path)[] {
+        ("undo", "Hoàn tác (Ctrl+Z)", "M9 5 3 11l6 6M3 11h12a6 6 0 0 1 6 6v2"),
+        ("redo", "Làm lại (Ctrl+Y)", "m15 5 6 6-6 6M21 11H9a6 6 0 0 0-6 6v2"),
+        ("bold", "In đậm", "M6 4h7a4 4 0 0 1 0 8H6V4Zm0 8h8a4 4 0 0 1 0 8H6v-8Z"),
+        ("left", "Căn trái", "M3 5h18M3 10h10M3 15h18M3 20h12"),
+        ("center", "Căn giữa", "M3 5h18M7 10h10M3 15h18M6 20h12"),
+        ("right", "Căn phải", "M3 5h18M11 10h10M3 15h18M9 20h12"),
+        ("back", "Đưa xuống dưới", "M4 4h11v11H4zM9 18v2h11V9h-2"),
+        ("front", "Đưa lên trên", "M9 9h11v11H9zM6 15H4V4h11v2"),
+        ("copy", "Nhân đôi (Ctrl+D)", "M9 9h12v12H9zM5 15H3V3h12v2M12 15h6m-3-3v6"),
+        ("delete", "Xóa ô (Delete)", "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7")
+    };
+}
+<dialog class="layout-studio" data-studio aria-labelledby="studio-title">
+    <header class="studio-header">
+        <h2 id="studio-title">Dàn trang nội dung</h2>
+        <button type="button" class="button" data-action="cancel">Hủy</button>
+        <button type="button" class="button primary" data-action="apply">Áp dụng</button>
+    </header>
+    <div class="studio-tools" role="group" aria-label="Công cụ dàn trang">
+        <button type="button" data-action="text"><svg viewBox="0 0 24 24"><path d="M4 8V4h16v4M12 4v16M8 20h8"/></svg>Văn bản</button>
+        <button type="button" data-action="image"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 5 6"/></svg>Ảnh</button>
+        <input type="file" data-images accept=".jpg,.jpeg,.png,.webp,.gif" multiple hidden />
+        @foreach (var tool in tools)
+        {
+            @if (tool.Action is "undo" or "bold" or "back")
+            {
+                <span class="studio-rule"></span>
+            }
+            @if (tool.Action == "bold")
+            {
+                <select aria-label="Cỡ chữ" data-size>
+                    @foreach (var size in new[] { 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 56, 64 })
+                    {
+                        <option value="@size">@size</option>
+                    }
+                </select>
+            }
+            <button type="button" data-action="@tool.Action" title="@tool.Label" aria-label="@tool.Label">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@tool.Path" /></svg>
+            </button>
+        }
+        <span class="studio-rule"></span>
+        <button type="button" data-action="flow" title="Xếp lại các ô theo một cột">Một cột</button>
+        <button type="button" data-action="columns" title="Xếp lại các ô theo hai cột">Hai cột</button>
+    </div>
+    <div class="studio-viewport">
+        <div class="studio-sheet">
+            <div class="content-layout studio-canvas" translate="no" role="group" aria-label="Vùng dàn trang"></div>
+            <p class="studio-empty">Chọn Văn bản hoặc Ảnh để bắt đầu.</p>
+        </div>
+    </div>
+    <footer class="studio-footer">
+        <span data-feedback role="status"></span>
+        <button type="button" data-action="grid" aria-pressed="true">Lưới</button>
+        <select aria-label="Thu phóng" data-zoom>
+            <option value="0">Vừa trang</option>
+            @foreach (var zoom in new[] { 50, 75, 100, 125, 150, 200 })
+            {
+                <option value="@zoom">@zoom%</option>
+            }
+        </select>
+    </footer>
+</dialog>

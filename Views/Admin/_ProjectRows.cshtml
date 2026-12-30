@@ -1,0 +1,216 @@
+@using web_robotics.Data
+@model ProjectManagement
+@{
+    var f = Model.Filter;
+    var manage = User.Allows("projects", ContentAccess.Manage);
+    var edit = User.Allows("projects", ContentAccess.Edit);
+    var start = (f.Page - 1) * AdminIndexModel.PageSize;
+    var firstPage = Math.Clamp(f.Page - 2, 1, Math.Max(1, Model.Pages - 4));
+    string? PageUrl(int page) => Url.Action("Index", f.Route(page));
+    string? SortOrder(string key) => f.Sort == key ? "ascending" : f.Sort == "-" + key ? "descending" : null;
+    string? ToolsUrl(int id, string mode)
+    {
+        var route = f.Route();
+        route["id"] = id.ToString();
+        route["mode"] = mode;
+        return Url.Action("ProjectTools", route);
+    }
+}
+@if (manage && Model.Rows.Count > 0)
+{
+    <form asp-action="ProjectAction" asp-all-route-data="@f.Route()" method="post" id="project-bulk" hidden>
+        <strong><span>Đã chọn</span> <span data-selected>0</span></strong>
+        @if (f.Trash)
+        {
+            <input type="hidden" name="operation" value="restore" />
+        }
+        else
+        {
+            <select name="operation" aria-label="Thao tác hàng loạt" required>
+                <option value="">Thao tác hàng loạt</option>
+                <option value="category">Đổi lĩnh vực</option>
+                <option value="status">Đổi trạng thái</option>
+                <option value="hide">Ẩn dự án</option>
+                <option value="show">Công khai dự án</option>
+                <option value="trash">Chuyển vào thùng rác</option>
+            </select>
+            <select name="NewStatus" aria-label="Trạng thái mới" data-for="status" hidden disabled required>
+                <option value="">Trạng thái mới</option>
+                <option value="Đang nghiên cứu">Đang nghiên cứu</option>
+                <option value="Đã hoàn thành">Hoàn thành</option>
+            </select>
+            <input type="text" name="NewCategory" list="project-domains" maxlength="191" data-for="category" placeholder="Lĩnh vực mới" aria-label="Lĩnh vực mới" hidden disabled required />
+            <datalist id="project-domains">
+                @foreach (var domain in ContentChoices.DomainOptions(Model.Categories)) { <option value="@domain"></option> }
+            </datalist>
+        }
+        <button class="button" type="submit" disabled data-confirm="@(f.Trash ? "Khôi phục các dự án đã chọn?" : "Áp dụng thay đổi cho các dự án đã chọn?")"
+                data-confirm-label="@(f.Trash ? "Khôi phục" : "Áp dụng")">@(f.Trash ? "Khôi phục" : "Áp dụng")</button>
+    </form>
+}
+<table class="managed-projects" aria-label="Danh sách dự án" data-project-page="@f.Page">
+    <thead>
+        <tr>
+            @if (manage)
+            {
+                <th scope="col" class="project-check">
+                    <label class="selection-label" hidden>
+                        <input type="checkbox" data-all-projects aria-label="Chọn cả trang" title="Chọn cả trang" disabled="@(Model.Rows.Count == 0)" />
+                    </label>
+                </th>
+            }
+            <th scope="col" aria-sort="@SortOrder("name")"><button type="button" data-sort="name">Dự án</button></th>
+            <th scope="col" class="managed-state" aria-sort="@SortOrder("status")"><button type="button" data-sort="status">Trạng thái</button></th>
+            <th scope="col" class="managed-progress" aria-sort="@SortOrder("progress")"><button type="button" data-sort="progress">Tiến độ</button></th>
+            <th scope="col" class="managed-views" aria-sort="@SortOrder("views")"><button type="button" data-sort="views">Lượt xem</button></th>
+            <th scope="col" class="managed-date" aria-sort="@(f.Trash ? null : SortOrder("updated"))">
+                @if (f.Trash) { <span>Đã xóa</span> }
+                else { <button type="button" data-sort="updated">Cập nhật</button> }
+            </th>
+            @if (edit)
+            {
+                <th scope="col" class="managed-actions" aria-label="Thao tác" title="Thao tác">
+                    <svg class="project-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                </th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var item in Model.Rows)
+    {
+        var done = item.Status == "Đã hoàn thành";
+        var date = item.DeletedUtc ?? (Model.Updates.TryGetValue(item.Id, out var updated) ? updated : (DateTime?)null);
+        <tr>
+            @if (manage)
+            {
+                <td class="project-check">
+                    <label class="selection-label" hidden>
+                        <input type="checkbox" name="ids" form="project-bulk" value="@item.Id" aria-label="Chọn @item.Title" />
+                    </label>
+                </td>
+            }
+            <td class="managed-project">
+                <div class="managed-title">
+                    <img project-cover="@item.CoverImageUrl" width="68" height="48" loading="lazy" alt="" />
+                    <div>
+                        <div class="project-heading">
+                            <button type="button" class="project-name" data-preview-url="@Url.Action("ProjectPreview", new { id = item.Id })" aria-haspopup="dialog" title="Xem nhanh">@item.Title</button>
+                            @if (item.IsPinned)
+                            {
+                                <svg class="project-star" viewBox="0 0 24 24" role="img" aria-label="Đã ghim">
+                                    <title>Đã ghim</title>
+                                    <path d="m12 2 3.1 6.4 7.1 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7.1-1z"/>
+                                </svg>
+                            }
+                        </div>
+                        <small>@item.Category</small>
+                    </div>
+                </div>
+            </td>
+            <td class="managed-state">
+                @if (manage && !f.Trash)
+                {
+                    <form class="quick-status project-status @(done ? "done" : "")" asp-action="ProjectAction" asp-all-route-data="@f.Route()" method="post">
+                        <input type="hidden" name="ids" value="@item.Id" />
+                        <input type="hidden" name="ExpectedVersion" value="@item.ContentVersion" />
+                        <input type="hidden" name="operation" value="status" />
+                        <select name="NewStatus" aria-label="Trạng thái · @item.Title">
+                            <option value="Đang nghiên cứu" selected="@(!done)">Đang nghiên cứu</option>
+                            <option value="Đã hoàn thành" selected="@done">Hoàn thành</option>
+                        </select>
+                        <noscript><button type="submit">Lưu</button></noscript>
+                    </form>
+                }
+                else
+                {
+                    <span class="project-status @(done ? "done" : "")">@(done ? "Hoàn thành" : item.Status)</span>
+                }
+                @if (item.IsHidden) { <small>Đã ẩn</small> }
+                @if (item.IsScheduled) { <small class="scheduled"><span>Đã lên lịch</span> @item.PublishUtc?.AddHours(7).ToString("dd/MM/yyyy HH:mm")</small> }
+            </td>
+            <td class="managed-progress">
+                <span class="project-date-label">Tiến độ</span>
+                <span class="progress-meter"><progress max="100" value="@item.Progress" aria-label="Tiến độ"></progress> @item.Progress%</span>
+            </td>
+            <td class="managed-views">
+                <span class="project-date-label">Lượt xem</span> @item.ViewCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))
+            </td>
+            <td class="managed-date">
+                @if (date.HasValue)
+                {
+                    var local = date.Value.AddHours(7);
+                    <span class="project-date-label">@(f.Trash ? "Đã xóa" : "Cập nhật")</span> <time datetime="@local.ToString("yyyy-MM-dd")">@local.ToString("dd/MM/yyyy")</time>
+                }
+                else { <span>—</span> }
+            </td>
+            @if (edit)
+            {
+                <td class="managed-actions">
+                    <details class="project-options" name="project-actions">
+                        <summary aria-label="Thao tác · @item.Title" title="Thao tác">
+                            <svg class="project-dots" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                        </summary>
+                        <div class="project-menu">
+                            @if (!f.Trash)
+                            {
+                                <a asp-action="Index" asp-all-route-data="@f.Route()" asp-route-edit="@item.Id">Sửa</a>
+                                <form asp-action="DuplicateProject" asp-route-id="@item.Id" method="post">
+                                    <button type="submit">Nhân bản dự án</button>
+                                </form>
+                                @if (manage)
+                                {
+                                    <button type="button" data-tools-url="@ToolsUrl(item.Id, "team")">Tiến độ và thành viên</button>
+                                    <button type="button" data-tools-url="@ToolsUrl(item.Id, "schedule")">Lên lịch công khai</button>
+                                    <button type="button" data-tools-url="@ToolsUrl(item.Id, "history")">Lịch sử chỉnh sửa</button>
+                                }
+                            }
+                            @if (manage)
+                            {
+                                <form asp-action="ProjectAction" asp-all-route-data="@f.Route()" method="post">
+                                    <input type="hidden" name="ids" value="@item.Id" />
+                                    @if (f.Trash)
+                                    {
+                                        <button type="submit" name="operation" value="restore">Khôi phục</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit" name="operation" value="@(item.IsPinned ? "unpin" : "pin")" disabled="@(item.IsHidden && !item.IsPinned)">@(item.IsPinned ? "Bỏ ghim" : "Ghim lên trang chủ")</button>
+                                        <button type="submit" name="operation" value="@(item.IsHidden ? "show" : "hide")">@(item.IsHidden ? "Công khai dự án" : "Ẩn dự án")</button>
+                                        <button type="submit" name="operation" value="trash" class="trash"
+                                                data-confirm="Chuyển “@item.Title” vào thùng rác?" data-confirm-label="Chuyển vào thùng rác">Chuyển vào thùng rác</button>
+                                    }
+                                </form>
+                            }
+                        </div>
+                    </details>
+                </td>
+            }
+        </tr>
+    }
+    </tbody>
+</table>
+@if (Model.Rows.Count == 0)
+{
+    <div class="empty-state" role="status"><h3>@(f.Trash && Model.Years.Length == 0 ? "Thùng rác trống" : "Không tìm thấy dự án")</h3></div>
+}
+else
+{
+    <footer class="project-summary">
+        <span role="status">Hiển thị @(start + 1)–@(start + Model.Rows.Count)/@Model.Total dự án</span>
+        @if (Model.Pages > 1)
+        {
+            <nav class="project-pages" aria-label="Phân trang">
+                <a href="@(f.Page > 1 ? PageUrl(f.Page - 1) : null)" rel="prev" aria-label="Trang trước" aria-disabled="@(f.Page == 1 ? "true" : null)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+                </a>
+                @for (var i = firstPage; i <= Math.Min(firstPage + 4, Model.Pages); i++)
+                {
+                    <a href="@PageUrl(i)" aria-current="@(i == f.Page ? "page" : null)">@i</a>
+                }
+                <a href="@(f.Page < Model.Pages ? PageUrl(f.Page + 1) : null)" rel="next" aria-label="Trang sau" aria-disabled="@(f.Page == Model.Pages ? "true" : null)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+                </a>
+            </nav>
+        }
+    </footer>
+}

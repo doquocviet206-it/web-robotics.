@@ -147,14 +147,6 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, AccountMai
         return UserResult(changed, enabled ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.");
     }
 
-    [HttpPost("/quan-ly-nguoi-dung/xoa")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteUser(int id)
-    {
-        var deleted = await UserAccounts.Where(a => a.Id == id).ExecuteDeleteAsync(HttpContext.RequestAborted);
-        return UserResult(deleted, "Đã xóa tài khoản.");
-    }
-
     private IActionResult UserResult(int affected, string message)
     {
         TempData[affected == 1 ? "Success" : "Error"] = affected == 1 ? message : "Không tìm thấy tài khoản người dùng.";
@@ -208,22 +200,6 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, AccountMai
         {
             return Back("Tài khoản vừa thay đổi. Hãy tải lại và thử lại.");
         }
-    }
-
-    [HttpPost("xoa")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var cancellation = HttpContext.RequestAborted;
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
-        var deleted = await db.Accounts.Where(account => account.Id == id && account.Id != CurrentAdminId &&
-            (account.Role == AdminAccount.Editor ||
-             (account.Role == AdminAccount.Administrator && account.ManagingAdminId == CurrentAdminId)))
-            .ExecuteDeleteAsync(cancellation);
-        if (deleted == 0) return Back("Tài khoản không tồn tại hoặc bạn không có quyền xóa.");
-        await TransferSubordinates(id, cancellation);
-        await transaction.CommitAsync(cancellation);
-        return Back("Đã xóa tài khoản.", success: true);
     }
 
     private int CurrentAdminId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

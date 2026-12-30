@@ -1,0 +1,69 @@
+@using web_robotics.Services
+@model ProjectItem
+@{
+    var sections = LabProjectDetails.GetSections(Model.Slug);
+}
+<article class="project-peek">
+    <h2>@Model.Title</h2>
+    <p>@ContentChoices.Domain(Model.Category) · @Model.Year · @Model.Status</p>
+    <img project-cover="@Model.CoverImageUrl" alt="@Model.ImageCaption" />
+    @if (Model.AttachmentUrl is string attachment)
+    {
+        <a href="@attachment">@(attachment.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? "Mở PDF" : "Tải Word (.docx)")</a>
+    }
+    else if (!string.IsNullOrWhiteSpace(Model.ImageContent))
+    {
+        <p>@Model.ImageContent</p>
+    }
+    <p>@Model.ShortDescription</p>
+    <dl>
+        <dt>Tiến độ</dt><dd>@Model.Progress%</dd>
+        <dt>Lượt xem</dt><dd>@Model.ViewCount</dd>
+        @foreach (var (label, value) in new[] { ("Chủ nhiệm đề tài", Model.LeadResearcher),
+            ("Thành viên nghiên cứu", Model.ResearchTeam),
+            ("Công nghệ", Model.TechStack), ("Thông số kỹ thuật", Model.Specifications) })
+        {
+            @if (!string.IsNullOrWhiteSpace(value))
+            {
+                <dt>@label</dt><dd>@value</dd>
+            }
+        }
+    </dl>
+    @if (Model.KeyFeatures.Count > 0)
+    {
+        <ul>@foreach (var feature in Model.KeyFeatures) { <li>@feature</li> }</ul>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.DetailedDescription) && (sections.Count == 0 || !LabProjectContent.HasOriginalDescription(Model)))
+    {
+        <div class="markdown-body">@Html.Raw(MarkdownContentHelper.RenderWithImages(Model.DetailedDescription, includeImageContent: true))</div>
+    }
+    @foreach (var chapter in sections)
+    {
+        <h3>@chapter.Title</h3>
+        @foreach (var paragraph in chapter.Paragraphs) { <p>@paragraph</p> }
+        @if (chapter.Table is { } table)
+        {
+            <div class="table-scroll">
+                <table>
+                    <caption>@table.Caption</caption>
+                    <thead><tr>@foreach (var column in table.Columns) { <th>@column</th> }</tr></thead>
+                    <tbody>
+                        @foreach (var row in table.Rows)
+                        {
+                            <tr>@foreach (var cell in row) { <td>@cell</td> }</tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @foreach (var figure in chapter.Figures)
+        {
+            <figure><img src="@figure.Url" alt="" loading="lazy" /><figcaption>@figure.Caption</figcaption></figure>
+        }
+    }
+    <partial name="_RelatedDocumentLink" model="@(new RelatedDocumentLink(Model.RelatedDocumentUrl))" />
+    @foreach (var resource in LabProjectContent.GetResources(Model.Slug))
+    {
+        <p><a href="@resource.Url" download>@resource.Title</a></p>
+    }
+</article>
