@@ -39,7 +39,163 @@ await Reject<HttpRequestException>("rate limit", "", HttpStatusCode.TooManyReque
 await Reject<OperationCanceledException>("cancellation", first + last, token: new CancellationToken(true));
 await CheckScope();
 await CheckConversations();
+await CheckDiscovery();
 Console.WriteLine("Chat scope, fixed reply and Gemini streaming checks passed.");
+
+static async Task CheckDiscovery()
+{
+    using var db = new RoboticsDbContext(new DbContextOptionsBuilder<RoboticsDbContext>()
+        .UseInMemoryDatabase("chat-discovery").Options);
+    const string agv = "/Projects/Detail/atlas", camera = "/Projects/Detail/camera",
+        done = "/Projects/Detail/lift", all = "/Projects", completed = "/Projects/Completed";
+    db.Projects.AddRange(
+        new ProjectItem { Title = "Xe tự hành Atlas", Slug = "atlas", LeadResearcher = "Hà",
+            ShortDescription = "Định vị bằng LiDAR", Status = "Đang nghiên cứu" },
+        new ProjectItem { Title = "Camera công nghiệp", Slug = "camera", LeadResearcher = "Lan",
+            Status = "Đang nghiên cứu", ShortDescription = "Phát hiện vật thể" },
+        new ProjectItem { Title = "Tay nâng", Slug = "lift", Status = "Đã hoàn thành", IsCompletedProduct = true });
+    db.Documents.Add(new LabDocGuide { Title = "Cảm biến LiDAR", Id = 21 });
+    db.Articles.AddRange(new KnowledgeArticle { Title = "Hiệu chỉnh LiDAR", Slug = "lidar" },
+        new KnowledgeArticle { Title = "Tài liệu chưa duyệt", Slug = "pending", ReviewStatus = ArticleReviewStatus.Pending });
+    db.SaveChanges();
+    var count = 0;
+    var errors = new List<string>();
+    foreach (var key in new[] { "", "test-key" })
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            { ["Chatbot:Gemini:ApiKey"] = key }).Build();
+        var knowledge = new RoboticsChatKnowledge(new RoboticsDataService(db), config);
+        var handler = new ScopeGemini();
+        using var http = new HttpClient(handler);
+        var chat = new RoboticsAssistantService(knowledge, new GeminiChatClient(http, config),
+            config, NullLogger<RoboticsAssistantService>.Instance);
+        async Task<ChatbotResponse> Check(string message, Func<ChatbotResponse, bool> valid, params ChatTurn[] history)
+        {
+            var calls = handler.Calls;
+            var r = await chat.ReplyAsync(message, history, null, default);
+            count++;
+            if (!valid(r) || handler.Calls != calls || r.RelatedLinks.Any(l => l.Contains("pending")))
+                errors.Add($"{message} => {r.Mode}, {string.Join(",",r.RelatedLinks)}");
+            return r;
+        }
+
+        foreach (var prefix in new[] { "cho tôi một số", "Mình muốn xem vài", "Kể tên những", "Gợi ý cho mình một vài",
+            "Bạn có thể giới thiệu cho mình những", "liet ke cac", "RoboLab có những", "Cho em xin danh sách" })
+        foreach (var noun in new[] { "dự án", "đề tài", "sản phẩm" })
+        {
+            var q = $"{prefix} {noun}";
+            await Check(q, r => r.Mode == "browse" && r.RelatedLinks.SequenceEqual([agv,camera,done,all]));
+            await Check(q + " đã được triển khai", r => r.Mode == "browse" && r.RelatedLinks.Contains(agv) &&
+                r.Reply.Contains("chưa", StringComparison.OrdinalIgnoreCase) && r.Reply.Contains("thực tế"));
+            await Check(q + " đang triển khai", r => r.Mode == "browse" && r.RelatedLinks.Contains(camera) &&
+                !r.RelatedLinks.Contains(done) && r.Reply.Contains("đang nghiên cứu"));
+            await Check(q + " đã hoàn thành", r => r.Mode == "browse" && r.RelatedLinks.SequenceEqual([done, completed]));
+        }
+        foreach (var (q, link) in new[]
+        {
+            ("cho toi mot so du an da duoc trien khai",agv), ("Lab đã thực hiện những dự án nào?",agv),
+            ("Bên mình đang làm những đề tài gì?",camera), ("Các dự án tiêu biểu của phòng thí nghiệm",agv),
+            ("Có dự án nào đã đưa vào sử dụng thực tế không?",all), ("Show me some ongoing projects",camera),
+            ("Giới thiệu giúp mình vài bài viết", "/Knowledge"), ("Gợi ý một vài tài liệu của Lab", "/Docs"),
+            ("Cho tôi một số công bố khoa học", "/Research"), ("Cho em xem các số tạp chí của lab", "/tap-chi"),
+            ("Phòng thí nghiệm Robotics là gì?", "/#research-fields"), ("Giới thiệu sơ lược về phòng lab", "/#research-fields"),
+            ("Phòng lab tập trung vào những lĩnh vực gì?", "/#research-fields"),
+            ("Lab đang nghiên cứu những mảng nào?", "/#research-fields"),
+            ("Phòng lab ở đâu?", "/Home/Contact"), ("Làm sao để gia nhập phòng thí nghiệm?", "/Home/Contact"),
+            ("Lab có tuyển sinh viên không?", "/Home/Contact"), ("Có thể tham quan phòng lab không?", "/Home/Contact"),
+            ("RoboLab có bao nhiêu người?", "/#lab-numbers"), ("Phòng thí nghiệm có mấy thành viên?", "/#lab-numbers"),
+            ("Bên trong phòng lab có gì?", "/#lab-space-title"), ("Lab mở cửa lúc mấy giờ?", "/Home/Contact"),
+            ("Ai là trưởng phòng lab?", "/Home/Contact"), ("Phòng lab thành lập năm nào?", "/Home/Contact")
+        })
+            await Check(q, r => r.RelatedLinks.Contains(link));
+        // Changing how someone addresses the assistant must not change the
+        // operation, filter, order, disclosure or sources, even after a prior list.
+        var articles = await Check("Kiến thức", r => r.RelatedLinks.Contains("/Knowledge"));
+        ChatTurn[] afterArticles = [new("user", "cho mình xem kiến thức"),
+            new("model", articles.Reply, ["/Knowledge/Detail/lidar"])];
+        foreach (var (request, canonical) in new[]
+        {
+            ("cho {0} xem kiến thức", "Kiến thức"),
+            ("cho {0} một số dự án đã triển khai", "Dự án đã triển khai thực tế"),
+            ("gửi {0} vài tài liệu với", "Tài liệu"),
+            ("{0} muốn xem 2 dự án đang triển khai", "Xem 2 dự án đang nghiên cứu"),
+            ("cho {0} hỏi làm sao để đăng dự án", "Đăng dự án mới"),
+            ("mở mục tạp chí giúp {0} nhé", "Tạp chí"),
+            ("gợi ý cho {0} một vài bài báo", "Công bố khoa học")
+        })
+        {
+            var expected = knowledge.Search(canonical, []);
+            if (expected.Mode != "browse" || expected.RelatedLinks.Count == 0)
+                throw new Exception($"Invalid reference request: {canonical}");
+            foreach (var speaker in new[] { "mình", "tao", "t", "tui", "tớ", "mik", "mk", "m", "e", "em", "tôi", "tớ".Normalize(NormalizationForm.FormD),
+                "anh", "a", "chị", "tau", "TUI" })
+                await Check(string.Format(request, speaker), r => r.Mode == expected.Mode && r.Reply == expected.Reply &&
+                    r.RelatedLinks.SequenceEqual(expected.RelatedLinks), afterArticles);
+        }
+        foreach (var (q, link) in new[]
+        {
+            ("Bot ơi, cho t coi KT đc ko ạ?", "/Knowledge"), ("T mún xem bv mới nhất", "/Knowledge"),
+            ("cho mik xin TL với", "/Docs"), ("cho mk xem ds các DA", all), ("cho e xin vài SP đã hoàn thành", completed),
+            ("Xem giùm tui mấy bài viết đi", "/Knowledge"), ("cho t xem nghiên cứu đc k?", "/Research"),
+            ("cho t hỏi cách đk tk", "/tai-khoan/dang-ky"), ("t quên mk", "/tai-khoan/quen-mat-khau"),
+            ("LH chuyển giao dự án ntn?", "/Home/Contact"), ("t muốn tạo dự án", "/tai-khoan/dang-nhap"),
+            ("cho t hỏi cách tạo tài khoản", "/tai-khoan/dang-ky"), ("Tao mot du an moi", "/tai-khoan/dang-nhap"),
+            ("Cho t hỏi RobotLab là j?", "/#research-fields"), ("giới thiệu cho t về phòng lab", "/#research-fields"),
+            ("cho t xem duan", all), ("cho t xem tailieu", "/Docs"), ("T xem kiến thức với", "/Knowledge"),
+            ("Bạn cho t xin mục kt với", "/Knowledge"), ("ad cho mik xin bài viết ms nhất", "/Knowledge"),
+            ("Cho t xin 1 ít kiến thức", "/Knowledge"), ("t xin ds dự án", all),
+            ("t muốn biết các dự án đã hoàn thành", completed), ("t có thể xem tài liệu ko?", "/Docs"),
+            ("T mún hỏi về các DA đã hoàn thành", completed), ("Cho t hỏi về mục KT", "/Knowledge"),
+            ("cho t coi kt đk", "/Knowledge"), ("cho t xem mục bài viết vs", "/Knowledge"),
+            ("xem hộ t các dự án với nhé", all), ("cho mình xem vài bài kiến thức", "/Knowledge"),
+            ("cho mình xem các công bố NCKH", "/Research"), ("cho tui xem các đề tài NCKH", all),
+            ("t muốn đn tk", "/tai-khoan/dang-nhap"), ("t muốn gửi bài viết", "/tai-khoan/chia-se-kien-thuc")
+        })
+            await Check(q, r => r.RelatedLinks.Contains(link));
+        await Check("cho t hỏi lab có bn dự án", r => r.Reply.Contains("3 dự án") && r.RelatedLinks.Contains("/#lab-numbers"));
+        await Check("CHO   T   1 SỐ DA ĐÃ ĐC TRIỂN KHAI!!!", r => r.RelatedLinks.Contains(agv) && r.Reply.Contains("thực tế"));
+        await Check("cho t xem dự án Atlas đã triển khai chưa", r => r.RelatedLinks.SequenceEqual([agv]) && r.Reply.Contains("thực tế"));
+        await Check("cho t coi 2 dự án đang triển khai đc ko", r => r.RelatedLinks.Contains(camera) && !r.RelatedLinks.Contains(done));
+        await Check("gửi cho t bài viết về LiDAR", r => r.RelatedLinks.SequenceEqual(["/Knowledge/Detail/lidar"]));
+        await Check("cho t xem các DA đã triển khai r", r => r.RelatedLinks.Contains(agv) && r.Reply.Contains("thực tế"));
+        foreach (var q in new[] { "cho t xem kt nấu ăn", "cho tao xem tỷ số bóng đá", "cho t một số dự án bất động sản",
+            "t muốn xem dự án bất động sản", "gửi t bài viết về thời tiết", "cho t xem tl nấu ăn",
+            "cho mik hỏi 1 + 1 bằng mấy", "t mún tán bạn Khánh", "bot ơi cho t xem thời tiết", "cho t xem bv về Messi" })
+            await Check(q, r => r.Mode == "out_of_scope" && r.Sources.Count == 0, afterArticles);
+        var result = await Check("cho tôi một số dự án đã được triển khai", r => r.Mode == "browse" && r.Sources.Count > 1);
+        await Check("Ai phụ trách dự án thứ hai?", r => r.RelatedLinks.SequenceEqual([camera]) && r.Reply.Contains("Lan"),
+            new ChatTurn("user", "cho tôi một số dự án đã được triển khai"),
+            new ChatTurn("model", "...", result.RelatedLinks.Where(x => x.StartsWith("/Projects/Detail/")).ToArray()));
+        await Check("Cho xem 2 dự án", r => r.RelatedLinks.SequenceEqual([agv,camera,all]));
+        await Check("kể cho mình nghe vài dự án của lab đi", r => r.RelatedLinks.SequenceEqual([agv,camera,done,all]));
+        await Check("cho em vài đề tài đang làm với", r => r.RelatedLinks.Contains(agv) && !r.RelatedLinks.Contains(done));
+        await Check("có những dự án nào đã đi vào hoạt động", r => r.Reply.Contains("thực tế") && r.RelatedLinks.Contains(agv));
+        await Check("Có thể cho mình xem 2 dự án chưa hoàn thành không?", r => r.RelatedLinks.Contains(camera) && !r.RelatedLinks.Contains(done));
+        await Check("Phòng Lab có đang cần thêm thành viên không?", r => r.Reply.Contains("chưa có thông tin") && r.RelatedLinks.Contains("/Home/Contact"));
+        await Check("Tôi muốn tìm hiểu về phòng lab", r => r.Reply.StartsWith("RoboLab là phòng nghiên cứu"));
+        await Check("Phòng lab có những gì?", r => r.Reply.StartsWith("RoboLab là phòng nghiên cứu"));
+        await Check("Kể tên 1 số dự án mà Lab đã thực hiện", r => r.RelatedLinks.Contains(agv));
+        await Check("RoboLab trực thuộc trường nào?", r => r.Reply.Contains("chưa tìm thấy") && r.RelatedLinks.Contains("/Home/Contact"));
+        await Check("Cách triển khai dự án?", r => r.Mode == "clarify" && r.Suggestions.Count > 0);
+        await Check("Ai phụ trách Atlas của Lab?", r => r.Reply.Contains("Hà phụ trách") && r.RelatedLinks.SequenceEqual([agv]));
+        await Check("Liệt kê các dự án về LiDAR", r => r.RelatedLinks.Contains(agv) && !r.RelatedLinks.Contains(camera));
+        await Check("Có bao nhiêu dự án đang triển khai?", r => r.Reply.Contains("2 dự án đang nghiên cứu"));
+        await Check("Có bao nhiêu dự án đã triển khai thực tế?", r => r.Reply.Contains("chưa", StringComparison.OrdinalIgnoreCase) &&
+            !r.Reply.Contains("3 dự án") && !r.Reply.Contains("1 sản phẩm"));
+        await Check("Dự án Atlas đã triển khai chưa?", r => r.RelatedLinks.SequenceEqual([agv]) && r.Reply.Contains("thực tế"));
+        foreach (var q in new[] { "Kể tên một số dự án nấu ăn", "Cho mình vài bài viết về bóng đá",
+            "Liệt kê dự án bất động sản", "Phòng lab ơi, 1+1 bằng mấy?", "RoboLab ơi, thời tiết thế nào?",
+            "Kể tên một số ca sĩ", "Cho tôi một số công thức nấu ăn" })
+            await Check(q, r => r.Mode == "out_of_scope" && r.Sources.Count == 0);
+        var unknown = await chat.ReplyAsync("Các dự án Lab sắp ra mắt", [], null, default);
+        count++;
+        if (unknown.Mode != "clarify" || unknown.Suggestions.Count != 4) errors.Add("Unknown project filter did not clarify.");
+        foreach (var choice in unknown.Suggestions)
+            await Check(choice, r => r.Mode == "browse" && r.Sources.Count > 0);
+    }
+    if (errors.Count > 0) throw new Exception($"{errors.Count} of {count} failed:\n" + string.Join("\n", errors.Distinct().Take(12)));
+    Console.WriteLine($"{count} additional discovery, lab information and scope checks passed.");
+}
 
 static async Task CheckScope()
 {
@@ -291,6 +447,12 @@ static async Task CheckConversations()
         ("Làm sao để tham gia nhóm nghiên cứu của Lab?", [], "/Home/Contact", "cơ hội tham gia"),
         ("Tôi muốn tìm hiểu về dự án Orion", single, orion, "Orion"),
         ("Tài liệu của dự án này", single, "/Docs#doc-11", "Xem trước"),
+        ("cho t xem TL của DA này", single, "/Docs#doc-11", "Xem trước"),
+        ("Cho tao hỏi ai phụ trách dự án thứ 2?", list, film, "Bình phụ trách"),
+        ("T mún xem slide của dự án thứ hai", list, "/Docs#doc-12", "Xem trước"),
+        ("Mở hộ t bài viết về dự án này", single, "/Knowledge/Detail/navigation", "Robot AGV"),
+        ("T có cần đăng nhập ko?", [new("user", "cho t hỏi cách đăng DA"), new("model", "...", [])],
+            "/tai-khoan/dang-nhap", "quyền thêm dự án"),
         ("Bài viết về dự án này", single, "/Knowledge/Detail/navigation", "Robot AGV"),
         ("Tôi muốn xem tài liệu của AGV", list, "/Docs#doc-11", "Xem trước"),
         ("Cho mình xem slide của dự án thứ hai", list, "/Docs#doc-12", "Xem trước"),
@@ -316,6 +478,9 @@ static async Task CheckConversations()
     var compare = knowledge.Search("So sánh AGV với Filmbot", []);
     Check("comparison", compare.RelatedLinks.SequenceEqual([agv, film]) &&
         compare.Reply.Contains("Chở hàng") && compare.Reply.Contains("Quay phim"), compare);
+    var shorthand = knowledge.Search("cho t hỏi AGV vs Filmbot", []);
+    Check("vs between project names", shorthand.RelatedLinks.SequenceEqual(compare.RelatedLinks) &&
+        shorthand.Reply == compare.Reply, shorthand);
     var partial = knowledge.Search("So sánh AGV với Nova", []);
     Check("missing comparison target", partial.Mode == "clarify", partial);
     var team = knowledge.Search("Dự án AGV có bao nhiêu thành viên?", single);
@@ -362,7 +527,7 @@ static async Task CheckConversations()
         Check("link requests never regenerate a prior question", contextHandler.Calls == 2 &&
             related.Mode == "browse" && related.Reply.Contains("Robot AGV") &&
             related.Sources.Single().Url == "/Knowledge/Detail/navigation", related);
-        foreach (var choice in new[] { "cái thứ hai", "2", "mình chọn mục 2" })
+        foreach (var choice in new[] { "cái thứ hai", "2", "mình chọn mục 2", "t chọn cái thứ 2", "mk chọn mục 2" })
         {
             var chosen = await chat.ReplyAsync(choice, list, null, default, "Ai phụ trách?");
             Check(choice, chosen.Sources.Single().Url == film && chosen.Reply.Contains("Bình phụ trách"), chosen);

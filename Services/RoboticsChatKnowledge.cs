@@ -49,20 +49,13 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
 
     // Addressing "RoboLab ơi, ..." doesn't make the rest of the question about the Lab.
     private static readonly Regex Address = new(
-        @"^\s*(?:(?:xin chào|xin chao|chào|chao|hey|hi)\s+)?(?:robolab(?:\s+ai)?|robot|lab)(?:\s+(?:ơi|oi)\b[\s,:!]*|\s*[,!:]\s*)",
+        @"^\s*(?:(?:xin chào|xin chao|chào|chao|hey|hi)\s+)?(?:(?:phòng |phong )?(?:robolab(?:\s+ai)?|lab)|robot|phòng thí nghiệm|phong thi nghiem)(?:\s+(?:ơi|oi)\b[\s,:!]*|\s*[,!:]\s*)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
-    private static readonly Regex Courtesy = new(
-        @"^(?:(?:ban|anh|chi|ad) oi |(?:cho )?(?:minh|toi|em) (?:xin )?hoi |xin hoi |vui long )+|(?: (?:nhe|nha|a|voi a|voi nhe|giup minh|giup em|giup toi))+$",
-        RegexOptions.NonBacktracking);
-
-    private static string NormalizeQuestion(string message) =>
-        Courtesy.Replace(Normalize(Address.Replace(LabName.Replace(message, "RoboLab"), "")), "");
-
     private static readonly Regex LabIntroduction = new(
-        @"^(?:(?:cho (?:minh|toi|em) (?:hoi|biet)|xin hoi|hay) )?" +
-        @"(?:(?:gioi thieu|tim hieu|thong tin)(?: ve)? )?(?:robolab|phong lab)" +
-        @"(?: la gi| la j| lam gi| nghien cuu gi)?(?: vay)?$",
+        @"^(?:(?:cho (?:minh|toi|em) (?:hoi|biet)|(?:minh|toi|em) muon|xin hoi|hay) )?" +
+        @"(?:(?:gioi thieu|tim hieu|thong tin|tong quan)(?: so luoc| ngan gon)?(?: cho minh)?(?: ve)? )?(?:robolab|phong lab|lab)" +
+        @"(?: la gi| la j| (?:dang )?lam gi| nghien cuu gi| co (?:nhung )?gi| la noi nhu the nao)?(?: vay)?$",
         RegexOptions.NonBacktracking);
 
     // Whole phrases only. In Vietnamese "ai" also means "who", so it cannot authorize a request.
@@ -108,6 +101,7 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
                 Suggestions = ["Các dự án của Lab", "Tài liệu phòng Lab"]
             };
 
+        if (ProjectDirectory(query) is { } directory) return directory;
         if (Statistics(query) is { } statistics) return statistics;
         if (WebsiteHelp(query, history) is { } help) return help;
         query = ContinueQuestion(query, history);
@@ -128,6 +122,9 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
         var explanation = section == Section.All && focus.Count == 0 && !comparison ? Explain(query) : null;
         if (explanation != null) terms = explanation.Value.Terms;
         var matches = focus.Count > 0 ? focus : Rank(section, query, terms, inScope);
+        if (matches.Count == 0 && section == Section.Projects && !AsksProjectFact(query) &&
+            (Has(query, "robolab", "lab") || ProjectProgress.IsMatch(query)))
+            return Choose(true, Action.Projects, Action.Ongoing, Action.Completed, Action.Deployed);
         if (!inScope && matches.Count == 0) return OutOfScope();
         if (focus.Count > 1 && comparison)
             return Compare(focus);
@@ -207,20 +204,14 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
     {
         return name switch
         {
-            "kien thuc" or "bai viet" or "blog" or "blog tuan" or "knowledge" or "articles" or "latest posts" =>
+            "kien thuc" or "bai kien thuc" or "bai viet" or "blog" or "blog tuan" or "knowledge" or "articles" or "latest posts" =>
                 Links("Các bài viết mới nhất trong mục Kiến thức của RoboLab", "Xem tất cả bài viết", "/Knowledge", Section.Blog),
-            "du an" or "du an da dang" or "du an cong khai" or "du an nghien cuu" or "san pham" or "de tai" or "projects" or "lab projects" =>
-                Links("Một số dự án của RoboLab", "Xem tất cả dự án", "/Projects", Section.Projects),
-            "san pham hoan thanh" or "san pham da hoan thanh" or "du an da hoan thanh" or "du an hoan thanh" or "completed projects" =>
-                Links("Các sản phẩm đã hoàn thành của RoboLab", "Sản phẩm hoàn thành", "/Projects/Completed", Section.Projects, "hoan thanh"),
-            "du an dang nghien cuu" or "de tai dang nghien cuu" =>
-                Links("Các dự án đang nghiên cứu của RoboLab", "Xem dự án đang nghiên cứu",
-                    "/Projects?status=" + Uri.EscapeDataString("Đang nghiên cứu"), Section.Projects, "dang nghien cuu"),
+            "du an" => ProjectDirectory(name),
             "tai lieu" or "docs" or "documents" or "lab resources" =>
                 Links("Tài liệu của RoboLab", "Xem tất cả tài liệu", "/Docs", Section.Docs),
-            "nghien cuu" or "cong bo" or "cong bo khoa hoc" or "bai bao" or "research" or "publications" =>
+            "nghien cuu" or "cong trinh nghien cuu" or "cong bo" or "cong bo khoa hoc" or "bai bao" or "research" or "publications" =>
                 Links("Các công bố khoa học mới nhất của RoboLab", "Xem tất cả công bố", "/Research", Section.Research),
-            "tap chi" or "magazine" or "magazines" =>
+            "tap chi" or "so tap chi" or "magazine" or "magazines" =>
                 Links("Các số tạp chí mới nhất của RoboLab", "Xem tất cả số tạp chí", "/tap-chi", Section.Magazines),
             "trang chu" or "home" => Links("Bạn có thể xem tổng quan về RoboLab tại trang chủ.", "Trang chủ", "/"),
             "linh vuc nghien cuu" or "huong nghien cuu" or "nghien cuu linh vuc" or "research fields" =>
@@ -230,12 +221,14 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
         };
     }
 
-    private ChatbotResponse Links(string intro, string label, string url, Section? section = null, string filter = "")
+    private ChatbotResponse Links(string intro, string label, string url, Section? section = null,
+        IEnumerable<Entry>? entries = null, int limit = 3)
     {
         var response = new ChatbotResponse { Mode = "browse", Reply = intro };
-        if (section.HasValue)
+        if (section.HasValue) entries = Catalog(section.Value, "");
+        if (entries != null)
         {
-            response.Sources = Catalog(section.Value, filter).Take(3)
+            response.Sources = entries.Take(limit)
                 .Select(item => new ChatSource(Plain(item.Title, 160), item.Url, "")).ToList();
             if (response.Sources.Count == 0)
                 response.Reply = "Mục này chưa có nội dung công khai. Bạn có thể mở trang để kiểm tra sau.";
@@ -258,6 +251,7 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
                 var tech = string.IsNullOrWhiteSpace(p.TechStack) ? "" : $"Dự án sử dụng {p.TechStack}.";
                 var status = string.IsNullOrWhiteSpace(p.Status) ? "" : p.Year > 0 ? $"{p.Status} ({p.Year})." : p.Status;
                 var answer = AsksLead(query) ? lead
+                    : RequestsDeployment(query) ? $"{status} Hồ sơ công khai chưa xác nhận việc đưa dự án vào vận hành thực tế.".Trim()
                     : Has(query, "thong so", "cau hinh", "phan cung") ? p.Specifications
                     : Has(query, "cong nghe", "tech stack") ? tech
                     : Has(query, "tinh trang", "tien do", "giai doan", "trang thai", "hoan thanh chua", "hoan thanh khong") ? status
@@ -266,7 +260,7 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
                 if (answer != null && string.IsNullOrWhiteSpace(answer))
                     answer = "Hồ sơ công khai của dự án chưa ghi thông tin này.";
                 yield return new(Section.Projects, p.Title, $"/Projects/Detail/{Uri.EscapeDataString(p.Slug)}",
-                    p.ShortDescription, $"{p.Slug} {p.Category} {p.Year}", $"{status} {lead} {tech} {p.Specifications}", answer);
+                    p.ShortDescription, $"{p.Slug} {p.Category} {ContentChoices.Domain(p.Category)} {p.Year}", $"{status} {lead} {tech} {p.Specifications}", answer);
             }
         }
         if (section is Section.All or Section.Blog)
@@ -386,7 +380,12 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
         return phrases.Any(phrase => padded.Contains($" {phrase} ", StringComparison.Ordinal));
     }
 
-    internal static string Normalize(string value)
+    internal static string Normalize(string value) => NormalizePhrases(FoldText(value));
+
+    private static string NormalizePhrases(string text) =>
+        text.Replace("ros 2", "ros2").Replace("xe quay phim tu hanh", "filmbot");
+
+    private static string FoldText(string value)
     {
         var buffer = new StringBuilder();
         foreach (var c in value.ToLowerInvariant().Normalize(NormalizationForm.FormD))
@@ -395,7 +394,7 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
             if (char.IsLetterOrDigit(c)) buffer.Append(c == 'đ' ? 'd' : c);
             else if (buffer.Length > 0 && buffer[^1] != ' ') buffer.Append(' ');
         }
-        return buffer.ToString().Trim().Replace("ros 2", "ros2").Replace("xe quay phim tu hanh", "filmbot");
+        return buffer.ToString().Trim();
     }
 
     private static string Plain(string? value, int max)

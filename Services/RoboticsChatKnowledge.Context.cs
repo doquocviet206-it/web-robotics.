@@ -8,7 +8,7 @@ public partial class RoboticsChatKnowledge
         bool UsesHistory = false, ChatbotResponse? Question = null, Entry? Subject = null);
 
     private static bool AsksLead(string query) => Has(query, "phu trach", "chu nhiem", "nguoi dung dau", "project lead", "who leads");
-    private static bool AsksProjectFact(string query) => AsksLead(query) ||
+    private static bool AsksProjectFact(string query) => AsksLead(query) || RequestsDeployment(query) ||
         Has(query, "thong so", "cau hinh", "phan cung", "cong nghe", "tech stack", "tien do", "tinh trang", "trang thai",
             "giai doan", "hoan thanh chua", "hoan thanh khong");
     private static bool IsComparison(string query) => Has(query, "so sanh", "compare", "vs", "khac nhau", "khac gi");
@@ -163,7 +163,9 @@ public partial class RoboticsChatKnowledge
             @"\b(chi tiet hon|noi them|cho biet|du an|do|no|nay|cai|muc|bai viet|bai|ben|ai|chu nhiem|trang thai|tien do|vay|con|chua|hon|it|that|one|tell me more about)\b",
             " ", RegexOptions.NonBacktracking);
         var technicalFollowUp = IsLabTopic(residual) && Has(query, "no", "du an nay", "du an do", "cai nay", "cai do", "it", "that project");
-        if (Terms(residual, query).Length != 0 && !technicalFollowUp) return result;
+        // A request like "mở hộ t bài viết về dự án này" still refers to the
+        // displayed project. Only an actual new subject should break the link.
+        if (Terms(NavigationSubject(residual), query).Length != 0 && !technicalFollowUp) return result;
 
         var previous = history.LastOrDefault(t => t.Role == "model");
         // An intervening list of documents or posts about "this project" does not

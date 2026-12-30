@@ -9,22 +9,42 @@ public partial class RoboticsChatKnowledge
     // catalog search, so a request for a particular project won't list all projects.
     private static readonly Regex NavigationWords = new(
         @"\b(lam (the nao|sao|cach nao)( de)?|nhu the nao|bang cach nao|o dau|the nao|ra sao|duoc khong|co gi|" +
-        @"(cho )?(toi|minh|em|tao|to) (muon|can|hoi|biet)|cho (toi|minh|em)|vui long|xin hoi|huong dan|ben (minh|ban)|" +
+        @"minh (muon( biet)?|can|hoi|biet|xem|xin)|vui long|xin hoi|huong dan|ben (minh|ban)|" +
         @"(cua )?(phong )?(robolab|lab)|tren (trang )?(web|website)|danh sach|tat ca|moi nhat|hien co|" +
         @"hien nay|hien tai|co|nhung|cac|nao|gi|vay|mo|vao|xem them|xem|muc|liet ke|gioi thieu|cach)\b",
         RegexOptions.NonBacktracking);
+
+    // These describe how a list is requested. Strip them only for navigation,
+    // never when checking scope, retrieving a title, or deciding write permissions.
+    private static readonly Regex ListWording = new(
+        @"\b((?:ban |minh )?co the|cho xem|(?:ke )?cho minh( xin| biet| nghe)?|giup minh|hay|vui long|(?:minh )?xin|ke ten|ke ra|goi y|de xuat|" +
+        @"neu (ra )?vi du|vi du ve|dua ra|(?:mot|1) (so|vai|it)|vai|tieu bieu|noi bat|gan day|" +
+        @"(can you )?(show|give|list)( me)?|some|a few|please)\b", RegexOptions.NonBacktracking);
+
+    private static string NavigationSubject(string query)
+    {
+        var words = ListWording.Replace(query, " ");
+        var subject = string.Join(' ', NavigationWords.Replace(words, " ").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        const string questionEnding = " khong";
+        if (subject.EndsWith(questionEnding, StringComparison.Ordinal) && Has(query, "co the", "minh xem"))
+            subject = subject[..^questionEnding.Length];
+        return subject.StartsWith("tim ", StringComparison.Ordinal) && subject != "tim kiem" ? subject[4..] : subject;
+    }
 
     // Resolve an action independently of a title search. Choices are also the
     // complete vocabulary available to the model on low-confidence requests.
     private enum Action
     {
-        Projects, Create, Review, Edit, Transfer, Contact, Collaborate, Articles, Write,
+        Projects, Ongoing, Completed, Deployed, Create, Review, Edit, Transfer, Contact, Collaborate, Articles, Write,
         Documents, Read, AddDocument, ReadMagazine, Login, Register, Reset, Profile, Fields
     }
 
     private static string Label(Action action) => action switch
     {
         Action.Projects => "Xem các dự án",
+        Action.Ongoing => "Dự án đang nghiên cứu",
+        Action.Completed => "Sản phẩm đã hoàn thành",
+        Action.Deployed => "Dự án đã triển khai thực tế",
         Action.Create => "Đăng dự án mới",
         Action.Review => "Duyệt dự án",
         Action.Edit => "Chỉnh sửa dự án",
@@ -48,6 +68,7 @@ public partial class RoboticsChatKnowledge
     private ChatbotResponse Answer(Action action) => action switch
     {
         Action.Projects => Browse("du an")!,
+        Action.Ongoing or Action.Completed or Action.Deployed => ProjectDirectory(Normalize(Label(action)))!,
         Action.Articles => Browse("kien thuc")!,
         Action.Documents => Browse("tai lieu")!,
         Action.Fields => Browse("linh vuc nghien cuu")!,
@@ -101,7 +122,7 @@ public partial class RoboticsChatKnowledge
         Enum.GetValues<Action>().ToDictionary(action => Normalize(Label(action)));
 
     private static readonly Regex ProcedureFollowUp = new(
-        @"^(?:vay |the |con )?(?:can quyen gi|can quyen nao|ai duoc phep|ai co quyen|co can dang nhap khong|lam the nao|lam sao|cac buoc|huong dan cu the|o dau)(?: vay)?$",
+        @"^(?:vay |the |con )?(?:minh )?(?:can quyen gi|can quyen nao|ai duoc phep|ai co quyen|co can dang nhap khong|lam the nao|lam sao|cac buoc|huong dan cu the|o dau)(?: vay)?$",
         RegexOptions.NonBacktracking);
 
     private ChatbotResponse? WebsiteHelp(string query, IReadOnlyList<ChatTurn> history)
@@ -131,12 +152,9 @@ public partial class RoboticsChatKnowledge
     private ChatbotResponse? SiteAction(string query, bool actionsOnly = false)
     {
         if (ActionLabels.TryGetValue(query, out var selected) &&
-            (!actionsOnly || selected is not (Action.Projects or Action.Articles or Action.Documents or Action.Fields)))
+            (!actionsOnly || selected is not (Action.Projects or Action.Ongoing or Action.Completed or Action.Deployed or Action.Articles or Action.Documents or Action.Fields)))
             return Answer(selected);
-        var subject = string.Join(' ', NavigationWords.Replace(query, " ")
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries));
-        if (subject.StartsWith("tim ", StringComparison.Ordinal) && subject != "tim kiem")
-            subject = subject[4..];
+        var subject = NavigationSubject(query);
         if (!actionsOnly && Browse(subject) is { } navigation) return navigation;
 
         var project = Has(query, "du an", "san pham", "de tai", "project", "projects");
@@ -153,10 +171,13 @@ public partial class RoboticsChatKnowledge
 
         if (transfer && (contact || work || subject is "chuyen giao" or "nhan chuyen giao")) return Answer(Action.Transfer);
         if (collaboration && (work || contact || subject == "hop tac")) return Answer(Action.Collaborate);
-        if (lab && Has(query, "thuc tap", "tham gia", "gia nhap"))
+        if (lab && !project && !doc && !article && !actionsOnly && LabInformation(query, subject) is { } info)
+            return info;
+        if (lab && Has(query, "thuc tap", "tham gia", "gia nhap", "tuyen", "tuyen dung", "nhan sinh vien", "can them thanh vien"))
         {
             var join = Answer(Action.Contact);
-            join.Reply = "Để hỏi về cơ hội tham gia nhóm, bạn có thể giới thiệu ngắn gọn chuyên môn, đề tài quan tâm và thời gian có thể tham gia qua mục **Liên hệ và hợp tác**.\n\n" + join.Reply;
+            join.Reply = (Has(query, "tuyen", "can them thanh vien", "nhan sinh vien") ? "Mình chưa có thông tin xác nhận Lab đang tuyển thành viên. " : "") +
+                "Để hỏi về cơ hội tham gia nhóm, bạn có thể giới thiệu ngắn gọn chuyên môn, đề tài quan tâm và thời gian có thể tham gia qua mục **Liên hệ và hợp tác**.\n\n" + join.Reply;
             return join;
         }
         if ((contact && work) || subject is "lien he" or "lien lac" or "lien he voi ai" or "lien he ai" or "contact" or "thong tin lien he" ||
@@ -204,7 +225,7 @@ public partial class RoboticsChatKnowledge
             Has(query, "tren web", "tren trang", "noi dung", "robolab", "dang len day"))
             return Choose(false, Action.Create, Action.Write, Action.AddDocument);
         if (how && account) return Choose(true, Action.Login, Action.Register, Action.Reset, Action.Profile);
-        if (how && !IsLabTopic(subject) && !AsksProjectFact(query) && Position(query) == 0 &&
+        if (how && !Has(query, "muon xem") && !IsLabTopic(subject) && !AsksProjectFact(query) && Position(query) == 0 &&
             !Has(query, "hoat dong", "nguyen ly", "tac gia", "giai thich", "nay", "do", "no", "so sanh") &&
             !MatchesPublicTopic(subject, query))
         {
