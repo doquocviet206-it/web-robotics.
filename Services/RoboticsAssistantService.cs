@@ -25,8 +25,18 @@ public class RoboticsAssistantService(
     IConfiguration configuration,
     ILogger<RoboticsAssistantService> logger)
 {
-    public async Task<ChatbotResponse> ReplyAsync(string message, IReadOnlyList<ChatTurn> history,
+    public Task<ChatbotResponse> ReplyAsync(string message, IReadOnlyList<ChatTurn> history,
         Func<string, Task>? onDelta, CancellationToken cancellationToken, string? pendingQuestion = null, string? language = null)
+        => ReplyCoreAsync(message, history, onDelta, cancellationToken, pendingQuestion, language, localOnly: false);
+
+    // Exercise the same rules and language selection as a visitor. A catalog
+    // check may never send a question to a model or count generated text as a fix.
+    internal Task<ChatbotResponse> ProbeAsync(string message, CancellationToken token)
+        => ReplyCoreAsync(message, [], null, token, null, null, localOnly: true);
+
+    private async Task<ChatbotResponse> ReplyCoreAsync(string message, IReadOnlyList<ChatTurn> history,
+        Func<string, Task>? onDelta, CancellationToken cancellationToken, string? pendingQuestion, string? language,
+        bool localOnly)
     {
         cancellationToken.ThrowIfCancellationRequested();
         // Match only the current question, before searching the catalog or contacting Gemini.
@@ -44,7 +54,7 @@ public class RoboticsAssistantService(
             message = knowledge.ResolveChoice(message, pendingQuestion, history);
         await knowledge.PrepareEnglishAsync(message, history, language, cancellationToken);
         var answer = knowledge.Search(message, history, language);
-        if (!gemini.IsConfigured || (!answer.AllowGeneration && answer.Options.Count == 0)) return answer;
+        if (localOnly || !gemini.IsConfigured || (!answer.AllowGeneration && answer.Options.Count == 0)) return answer;
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var seconds = configuration.GetValue("Chatbot:Gemini:TimeoutSeconds", 25);
@@ -57,7 +67,10 @@ public class RoboticsAssistantService(
             if (answer.Options.Count > 0)
             {
                 var selected = await gemini.ChooseAsync(message, answer.Options, timeout.Token);
-                if (selected == 0) return knowledge.Localize(RoboticsChatKnowledge.OutOfScope());
+                // A failed action match on this website is still a valid request
+                // for help. Keep the locally generated, permission-aware choices.
+                if (selected == 0 && !RoboticsChatKnowledge.MentionsThisSite(message))
+                    return knowledge.Localize(RoboticsChatKnowledge.OutOfScope());
                 return selected > 0 ? knowledge.Localize(answer.Options[selected - 1].Resolve()) : answer;
             }
             var context = answer.UsesHistory ? history : [];

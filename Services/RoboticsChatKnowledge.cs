@@ -7,7 +7,8 @@ using web_robotics.Models;
 namespace web_robotics.Services;
 
 public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfiguration configuration,
-    IHttpContextAccessor? httpContext = null, ChatTopicFilter? topics = null, TranslationStore? translations = null)
+    IHttpContextAccessor? httpContext = null, ChatTopicFilter? topics = null, TranslationStore? translations = null,
+    ChatCatalogRepairs? repairs = null)
 {
     private readonly ChatTopicFilter _topics = topics ?? new(configuration);
     private readonly ClaimsPrincipal? _user = httpContext?.HttpContext?.User;
@@ -25,11 +26,11 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
     private List<KnowledgeArticle> Articles => _articles ??= data.GetKnowledgeArticles();
     private List<LabDocGuide> Documents => _docs ??= data.GetLabDocs();
     private List<ResearchPublication> Publications => _publications ??= data.GetPublications();
-    private List<MagazineIssue> Issues => _issues ??= data.GetLatestIssues();
+    private List<MagazineIssue> Issues => _issues ??= data.GetPublishedIssues();
 
-    private enum Section { All, Projects, Blog, Docs, Research, Magazines }
+    internal enum Section { All, Projects, Blog, Docs, Research, Magazines }
     private sealed record Entry(Section Section, string Title, string Url, string Summary, string Keywords,
-        string Details, string? Answer = null);
+        string Details, string? Answer = null, string? Alias = null);
 
     private static readonly Regex Fillers = new(
         @"\b(du an|san pham|de tai|bai viet|blog tuan|tai lieu|bao cao|tai ve|tai o dau|bai bao|cong bo( khoa hoc)?|" +
@@ -87,7 +88,19 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
     public ChatbotResponse Search(string message, IReadOnlyList<ChatTurn> history, string? language = null)
     {
         English = PreferEnglish(message, history, language);
+        var routes = TrialRoutes ?? repairs?.Current;
+        if (routes is { Count: > 0 } && LiteralAnswer(message, routes) is { } verified)
+            return Localize(verified);
+
         var response = SearchCore(message, history);
+        // A visitor may arrive between the commit and the scan. Try the live,
+        // exact title once, without learning anything from the visitor's text.
+        if (TrialRoutes == null && repairs != null &&
+            (response.Mode is "out_of_scope" or "clarify" || response.AllowGeneration ||
+             response.Mode == "browse" && response.Sources.Count <= 1 &&
+                LiteralPrefixes.Any(p => message.StartsWith(p.Prefix, StringComparison.OrdinalIgnoreCase))) &&
+            LiteralAnswer(message, null) is { } immediate)
+            return Localize(immediate);
         return Localize(response);
     }
 
@@ -96,10 +109,11 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
         var query = NormalizeQuestion(message);
         if (query is [>= '1' and <= '4'] && history.LastOrDefault()?.References is { Length: > 0 })
             query = "so " + query;
-        // The one configured football question has already been handled by the assistant.
-        // Check arithmetic on the original text because normalization strips operators.
+        // Standard numbers such as ISO 3691-4 can resemble arithmetic. Only
+        // a resolved public title can supply a local answer for such a lookup.
+        var lookup = ResolveTitle(query, message);
         if (!query.Any(char.IsLetter) || Has(query, "goat", "bong da", "football", "soccer", "ronaldo", "cr7", "messi") ||
-            ((!IsLabTopic(query) || Has(query, "tinh", "bang may", "bang bao nhieu", "calculate", "what is")) &&
+            (lookup is not { Focus.Count: 1 } && (!IsLabTopic(query) || Has(query, "tinh", "bang may", "bang bao nhieu", "calculate", "what is")) &&
              Regex.IsMatch(message, @"\d\s*[-+*/×÷^−]\s*\d", RegexOptions.NonBacktracking)))
             return OutOfScope();
 
@@ -117,15 +131,19 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
             };
 
         query = ContinueQuestion(query, history);
-        if (ProjectsByTechnology(query, history) is { } technology) return technology;
-        if (ProjectDirectory(query) is { } directory) return directory;
-        if (Statistics(query) is { } statistics) return statistics;
-        if (WebsiteHelp(query, history) is { } help) return help;
+        if (lookup == null)
+        {
+            if (ProjectsByTechnology(query, history) is { } technology) return technology;
+            if (ProjectDirectory(query) is { } directory) return directory;
+            if (Statistics(query) is { } statistics) return statistics;
+            if (WebsiteHelp(query, history) is { } help) return help;
+            lookup = ResolveTitle(query, message, bare: true);
+        }
 
         var section = GetSection(query);
         var terms = Terms(query, message);
         var inScope = IsLabTopic(query);
-        var resolved = ResolveContext(query, history, section, terms);
+        var resolved = lookup ?? ResolveContext(query, history, section, terms);
         if (resolved.Question != null) return resolved.Question;
         section = resolved.Section;
         terms = resolved.Terms;
@@ -134,7 +152,8 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
         if (focus.Count == 0 && !inScope && !terms.Any(term => term.Any(char.IsLetter)))
             return OutOfScope();
 
-        var comparison = IsComparison(query);
+        // A published title can itself contain "So sánh", "compare" or "vs".
+        var comparison = lookup == null && IsComparison(query);
         var explanation = section == Section.All && focus.Count == 0 && !comparison ? Explain(query) : null;
         if (explanation != null) terms = explanation.Value.Terms;
         var matches = focus.Count > 0 ? focus : Rank(section, query, terms, inScope);
@@ -146,14 +165,14 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
             return Compare(focus, query);
         // A request for links is complete once we have ranked the public entries.
         // Re-sending the previous question to a generator can make it answer that instead.
-        var listing = section is Section.Blog or Section.Research &&
+        var listing = lookup == null && section is Section.Blog or Section.Research &&
             !Has(query, "giai thich", "tom tat", "noi dung", "tac gia", "phan tich", "chi tiet") &&
             (resolved.Subject != null && resolved.Subject.Section != section ||
              Has(query, "tim", "liet ke", "danh sach", "bai viet ve", "bai bao ve", "cong bo ve"));
         var response = new ChatbotResponse
         {
             // Exact catalog fields and document links should not be rewritten by a model.
-            AllowGeneration = !listing && section != Section.Docs && !(section == Section.Projects && AsksProjectFact(query)) &&
+            AllowGeneration = lookup == null && !listing && section != Section.Docs && !(section == Section.Projects && AsksProjectFact(query)) &&
                 !(resolved.UsesHistory && Position(query) != 0 && matches.Count == 1 && Terms(Ordinal.Replace(query, ""), message).Length == 0) &&
                 (section == Section.All || matches.Count > 0),
             UsesHistory = resolved.UsesHistory,
@@ -196,10 +215,15 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
             var about = resolved.Subject == null ? "" : $" đến **{Plain(resolved.Subject.Title, 140)}**";
             response.Reply = English ? (section == Section.Blog ? "Here are the related articles." : "Here are the related publications.") : $"Bạn có thể xem các {label} liên quan{about} dưới đây.";
         }
-        else if (first.Section == Section.Projects && (terms.Length > 0 || focus.Count > 0))
+        else if (lookup != null || first.Section == Section.Projects && (terms.Length > 0 || focus.Count > 0))
         {
-            response.Reply = $"{Display(response.Sources[0].Title)}\n{(first.Answer == null ? response.Sources[0].Excerpt : Plain(Display(first.Answer), 450))}";
-            response.Suggestions = ["Tài liệu của dự án này", "Bài viết về dự án này", "Các dự án"];
+            var title = response.Sources[0].Title;
+            var heading = Display(title);
+            if (lookup != null && heading != title) heading = $"{title} ({heading})";
+            var excerpt = first.Answer == null ? response.Sources[0].Excerpt : Plain(Display(first.Answer), 450);
+            response.Reply = $"{heading}\n{excerpt}".Trim();
+            if (first.Section == Section.Projects)
+                response.Suggestions = ["Tài liệu của dự án này", "Bài viết về dự án này", "Các dự án"];
         }
         else if (first.Section == Section.Docs)
         {
@@ -270,17 +294,20 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
                 var tech = string.IsNullOrWhiteSpace(p.TechStack) ? "" :
                     T($"Dự án sử dụng {p.TechStack}.", $"The project uses {p.TechStack}.");
                 var status = string.IsNullOrWhiteSpace(p.Status) ? "" : p.Year > 0 ? $"{Display(p.Status)} ({p.Year})." : Display(p.Status);
+                var summary = string.IsNullOrWhiteSpace(p.ShortDescription)
+                    ? Plain(MarkdownContentHelper.SearchText(LabProjectContent.VisibleDescription(p) ?? ""), 320)
+                    : Display(p.ShortDescription);
                 var answer = AsksLead(query) ? lead
                     : RequestsDeployment(query) ? (status + T(" Hồ sơ công khai chưa xác nhận việc đưa dự án vào vận hành thực tế.", " Real-world deployment has not been confirmed.")).Trim()
                     : Has(query, "thong so", "cau hinh", "phan cung") ? Display(p.Specifications)
                     : Has(query, "cong nghe", "tech stack") ? tech
                     : Has(query, "tinh trang", "tien do", "giai doan", "trang thai", "hoan thanh chua", "hoan thanh khong") ? status
-                    : Has(query, "hoat dong", "nguyen ly", "de lam gi", "la gi", "what is", "how does", "used for") ? Display(p.ShortDescription)
+                    : Has(query, "hoat dong", "nguyen ly", "de lam gi", "la gi", "what is", "how does", "used for") ? summary
                     : null;
                 if (answer != null && string.IsNullOrWhiteSpace(answer))
                     answer = "Hồ sơ công khai của dự án chưa ghi thông tin này.";
                 yield return new(Section.Projects, p.Title, ProjectUrl(p),
-                    Display(p.ShortDescription), $"{p.Slug} {p.Category} {ContentChoices.Domain(p.Category)} {p.Year}", $"{status} {lead} {tech} {Display(p.Specifications)}", answer);
+                    summary, $"{p.Slug} {p.Category} {ContentChoices.Domain(p.Category)} {p.Year}", $"{status} {lead} {tech} {Display(p.Specifications)}", answer);
             }
         }
         if (section is Section.All or Section.Blog)
@@ -290,8 +317,10 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
                 if (RoboticsDataService.IsExample(a)) continue;
                 var intro = a.ContentMarkdown.Split('\n', 4, StringSplitOptions.TrimEntries)
                     .FirstOrDefault(line => line.Length > 0 && char.IsLetterOrDigit(line[0]));
+                var summary = Display(a.Summary);
+                var excerpt = English && summary != a.Summary ? "" : Plain(intro, 350);
                 yield return new(Section.Blog, a.Title, $"/Knowledge/Detail/{Uri.EscapeDataString(a.Slug)}",
-                    a.Summary, $"{a.Category} {string.Join(' ', a.Tags)}", $"{a.Author} {a.PublishedDate}. {Plain(intro, 350)}");
+                    summary, $"{a.Category} {string.Join(' ', a.Tags)}", $"{a.Author} {a.PublishedDate}. {excerpt}");
             }
         }
         if (section is Section.All or Section.Docs)
@@ -303,20 +332,20 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
                 if (Has(query, "slide", "bao cao") &&
                     !(Has(query, "slide") && Has(labels, "slide", "pptx")) &&
                     !(Has(query, "bao cao") && Has(labels, "bao cao"))) continue;
-                yield return new(Section.Docs, d.Title, $"/Docs#doc-{d.Id}", d.Description, d.Category, $"{d.Version} {d.TargetAudience}");
+                yield return new(Section.Docs, d.Title, $"/Docs#doc-{d.Id}", Display(d.Description), d.Category, $"{d.Version} {Display(d.TargetAudience)}");
             }
         }
         if (section is Section.All or Section.Research)
         {
             foreach (var r in Publications)
                 yield return new(Section.Research, r.Title, $"/Research#paper-{r.Id}",
-                    $"{r.Authors} ({r.Year}). {r.JournalOrConference}.", $"{r.Category} {r.Doi}", r.Abstract);
+                    $"{r.Authors} ({r.Year}). {r.JournalOrConference}.", $"{r.Category} {r.Doi}", Display(r.Abstract));
         }
-        if (section == Section.Magazines)
+        if (section is Section.All or Section.Magazines)
         {
             foreach (var issue in Issues)
                 yield return new(Section.Magazines, $"Số {issue.Number} · {issue.Name}", $"/tap-chi/{issue.Id}",
-                    issue.Topic, "", "");
+                    Display(issue.Topic), $"issue {issue.Number}", Plain(Display(issue.Introduction), 360), Alias: issue.Name);
         }
     }
 
@@ -366,9 +395,10 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
 
     private static Section GetSection(string query)
     {
-        if (Has(query, "bai bao", "cong bo", "ieee", "ma doi", "publication")) return Section.Research;
+        if (Has(query, "tap chi", "magazine", "magazines")) return Section.Magazines;
+        if (Has(query, "bai bao", "cong bo", "ieee", "ma doi", "publication", "publications", "paper", "papers")) return Section.Research;
         if (Has(query, "blog", "bai viet", "kien thuc", "noi dung", "article", "articles")) return Section.Blog;
-        if (Has(query, "tai lieu", "bao cao", "slide", "download", "tai ve", "tai o dau", "chinh sach", "quy chuan", "sop", "documents", "docs", "pptx", "docx")) return Section.Docs;
+        if (Has(query, "tai lieu", "bao cao", "slide", "download", "tai ve", "tai o dau", "chinh sach", "quy chuan", "sop", "document", "documents", "docs", "pptx", "docx")) return Section.Docs;
         if (Has(query, "du an", "san pham", "de tai", "projects", "project") || AsksLead(query)) return Section.Projects;
         return Section.All;
     }

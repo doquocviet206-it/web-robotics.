@@ -282,3 +282,24 @@ button[aria-busy=true]::before, .loading-status::before {
 }
 .translation-status a { color: var(--cyan-accent); text-underline-offset: .18em; }
 .translation-status span:not(:empty) { display: block; margin-top: .15rem; }
+
+/* Search and message fields use a tinted surface instead of stacked focus rings. */
+:is(input[type="search"], .project-comment-input, .ai-chat-compose, .ai-chat-compose textarea,
+    .lab-nav-search, .search-suggest-wrapper .input-group-text,
+    .lab-menu-search .lab-icon-button, .lab-nav-search button, .ai-chat-compose .ai-chat-action) {
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+@media (forced-colors: none) {
+    :is(input[type="search"], .project-comment-input, .ai-chat-compose textarea):focus {
+        outline: none !important;
+        caret-color: var(--cyan-accent);
+    }
+    :is(input[type="search"], .project-comment-input):focus,
+    :is(.lab-nav-search, .ai-chat-compose):focus-within,
+    .search-suggest-wrapper .input-group:focus-within .input-group-text {
+        background-color: color-mix(in srgb, var(--cyan-accent) 12%, var(--bg-inset)) !important;
+    }
+    .lab-nav-search input[type="search"]:focus { background-color: transparent !important; }
+}

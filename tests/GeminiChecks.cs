@@ -284,6 +284,10 @@ static async Task CheckScope()
         }
 
         foreach (var (question, url) in new[] {
+            ("tôi muốn sử dụng trang web phải sử dụng như thế nào", "/Search"),
+            ("sd web ntn", "/Projects"),
+            ("How do I use the RoboLab website?", "/Docs"),
+            ("Cách đăng ký tài khoản trên trang web này?", "/tai-khoan/dang-ky"),
             ("làm sao để liên hệ chuyển giao dự án", "/Home/Contact"),
             ("toi muon nhan chuyen giao cong nghe", "/Home/Contact"),
             ("Hợp tác nghiên cứu thế nào?", "/Home/Contact"),
@@ -537,7 +541,7 @@ static async Task CheckConversations()
         var task = await chat.ReplyAsync("2", list, null, default, ambiguous);
         Check("typed site choice", task.Reply.Contains("Lưu bản nháp") && contextHandler.Calls == 2, task);
     }
-    foreach (var (output, mode) in new[] { ("2","browse"), ("0","out_of_scope"), ("?","clarify"),
+    foreach (var (output, mode) in new[] { ("2","browse"), ("0","clarify"), ("?","clarify"),
         ("9","clarify"), ("2 trailing","clarify"), ("https://example.com","clarify"), ("failure","clarify") })
     {
         var handler = new ScopeGemini(output);
@@ -546,7 +550,8 @@ static async Task CheckConversations()
             config, NullLogger<RoboticsAssistantService>.Instance);
         var r = await service.ReplyAsync(ambiguous, single, _ => throw new Exception("Leaked classifier text"), default);
         Check("classifier " + output, handler.Calls == 1 && handler.TurnCount == 1 && r.Mode == mode &&
-            (mode == "browse" ? r.Reply.Contains("Lưu bản nháp") : r.Sources.Count == 0), r);
+            (mode == "browse" ? r.Reply.Contains("Lưu bản nháp") :
+                r.Sources.Count == 0 && r.Suggestions.Contains("Đăng dự án mới")), r);
     }
     foreach (var (refs, valid) in new (string[], bool)[]
     {

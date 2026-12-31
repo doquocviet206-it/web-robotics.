@@ -101,6 +101,10 @@ Mở biểu tượng robot ở góc dưới trang, hỏi “Robot AGV hoạt đ�
 
 Trợ lý nhận câu hỏi tiếng Việt và tiếng Anh, kể cả câu ngắn như “ds da ai”, “AI projs?”, “AGV specs?” hoặc “Who leads it?”. Với số thứ tự hoặc tên viết tắt không xác định được ngôn ngữ, trợ lý dựa vào lượt hỏi trước rồi đến ngôn ngữ giao diện. Tên, thông số và tình trạng dự án lấy từ hồ sơ công khai. Trợ lý dùng bản dịch đã có của dự án khi trả lời bằng tiếng Anh.
 
+Khi bật chatbot, RoboLab kiểm tra các dự án, bài viết, tài liệu, công bố và số tạp chí công khai khi khởi động, sau khi lưu thay đổi trong trang quản trị và mỗi 5 phút. Nếu trợ lý tra sai tiêu đề, hệ thống đọc lại dữ liệu, thử tra theo tên chính xác rồi kiểm tra câu trả lời tiếng Việt và tiếng Anh. Cả hai câu trả lời phải khớp với tiêu đề, trích đoạn và liên kết của cùng một mục trước khi hệ thống dùng cách tra này. Quá trình kiểm tra không gọi Gemini. Quy tắc đã kiểm tra được giữ trong bộ nhớ và tạo lại khi khởi động. Mỗi lượt hỏi vẫn đọc dữ liệu công khai hiện tại. Khi có nhiều mục trùng tên, người dùng có thể chọn từ các liên kết phù hợp.
+
+Chạy `dotnet run -c Release --file tests/ChatRecoveryChecks.cs` để kiểm tra khả năng tự khôi phục bằng dữ liệu thử trong bộ nhớ.
+
 Bộ lọc AI ở trang chủ, danh sách dự án, tìm kiếm và trợ lý cùng đối chiếu lĩnh vực, mô tả, công nghệ, tính năng, thông số và các chương hiển thị trên web. Ví dụ, báo cáo Filmbot mục 3.4 ghi nhận AI Vision. SLAM hoặc thị giác máy tính riêng lẻ chưa đủ để kết luận một dự án có dùng AI. Khi thêm dự án mới, hãy ghi rõ công nghệ đã sử dụng trong các trường công khai. Tệp đính kèm chưa được tự động lập chỉ mục.
 
 Máy chủ kiểm tra chủ đề trước khi gọi Gemini. Trợ lý hỗ trợ RoboLab, robot, tự động hóa và cách dùng website. Máy chủ phân biệt xem, tạo, sửa, duyệt, chuyển giao và liên hệ trước khi tìm nội dung. Hướng dẫn và liên kết được tạo theo quyền hiện tại. Email liên hệ lấy từ trang Liên hệ và hợp tác. Với chủ đề mới, trợ lý đối chiếu từ khóa với tiêu đề và thẻ của nội dung công khai.

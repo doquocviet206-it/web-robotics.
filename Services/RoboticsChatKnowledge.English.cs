@@ -5,6 +5,7 @@ public partial class RoboticsChatKnowledge
     internal const string EnglishScope = "I can only help with questions about RoboLab, robotics and automation.";
     internal bool English { get; private set; }
     private Dictionary<string, string> _cachedEnglish = [];
+    private readonly HashSet<Section> _preparedSections = [];
 
     // Acronyms, numbers and project names are language-neutral. Prefer the
     // user's current wording, then the conversation, then the interface.
@@ -13,19 +14,34 @@ public partial class RoboticsChatKnowledge
         static bool? Detect(string text)
         {
             var q = Normalize(text);
+            if (q.StartsWith("details of ", StringComparison.Ordinal)) return true;
+            if (q.StartsWith("chi tiet ", StringComparison.Ordinal)) return false;
+            if (Has(q, "xem trang web", "xem web", "xem website") && Has(q, "bang tieng anh")) return false;
+            if (Has(q, "view the site", "view the website", "view this site", "view this website",
+                "read the site", "read the website") && Has(q, "in vietnamese")) return true;
             if (Has(q, "in english", "bang tieng anh") || q.StartsWith("tell me more about the project ", StringComparison.Ordinal) ||
                 q.StartsWith("explain the article ", StringComparison.Ordinal)) return true;
+            // Short questions such as "wed j v" can switch languages mid-thread.
+            if (Has(q, "gi", "j") && IntroductionVi.IsMatch(SiteWording(q))) return false;
             if (Has(q, "in vietnamese", "bang tieng viet", "du an", "da nao", "dung", "nao", "la gi", "phu trach", "cho minh",
                 "co", "khong", "bao nhieu", "thong so", "trang thai", "tien do", "tai lieu", "tom tat", "cong nghe",
-                "ai lam", "ds", "bn", "xin chao", "chao", "cam on", "tui", "cai", "thu hai", "thu ba", "nghien cuu")) return false;
-            if (text.Any(c => c > 127 && char.IsLetter(c)) && !Has(q, "what", "how", "who", "which", "specs", "lead", "status", "tech", "docs", "articles")) return false;
+                "ai lam", "ds", "bn", "xin chao", "chao", "cam on", "tui", "cai", "thu hai", "thu ba", "nghien cuu",
+                "dang nhap", "dang xuat", "dang ky", "dang ki", "mat khau", "tai khoan", "ho so", "doi avatar",
+                "binh luan", "cmt", "bl", "che do", "ngon ngu", "lam sao", "cach", "huong dan", "doi mk", "ntn",
+                "day la", "trang nay", "trang web", "web nay", "website nay", "wed nay", "gioi thieu")) return false;
+            if (text.Any(c => c > 127 && char.IsLetter(c)) && !Has(q, "what", "how", "who", "which", "specs", "lead", "status", "tech", "docs", "articles", "details", "project")) return false;
             if (Has(q, "what", "whats", "who", "how", "where", "which", "when", "why", "is", "are", "does", "can", "do you", "do i",
                 "give", "show", "list", "find", "explain", "tell", "hello", "hey", "hi", "help", "thanks", "thank", "thx",
-                "use", "uses", "using", "project", "projects", "proj", "projs", "pj", "pjs", "specs", "spec", "specifications",
+                "use", "uses", "using", "navigate", "website guide", "site guide", "get started", "this site", "this website",
+                "project", "projects", "proj", "projs", "pj", "pjs", "specs", "spec", "specifications",
                 "lead", "leads", "leader", "hardware", "status", "tech", "technologies", "technology", "details", "more", "any", "count", "number of", "weather", "join", "hours", "location", "address", "members", "facilities", "team", "fields", "complete",
                 "first", "second", "third", "fourth", "last", "1st", "2nd", "3rd", "4th", "compare", "about",
                 "articles", "publications", "research", "magazine", "magazines", "resources", "documents", "docs", "contact",
                 "register", "login", "sign", "account", "password", "profile", "search", "home", "knowledge", "posts",
+                "logout", "log in", "log out", "signup", "username", "change avatar", "comment", "comments", "reply",
+                "replies", "withdraw", "article", "post", "dark mode", "light mode", "theme", "language", "languages",
+                "new chat", "chat history", "copy doi", "download", "preview", "filter", "filters", "menu help",
+                "bookmarks", "bookmark", "getting started", "report a bug", "send feedback", "contact support", "admin panel",
                 "artificial intelligence", "english", "ongoing", "completed", "deployment", "collaborate", "transfer")) return true;
             if (Has(q, "da", "tl", "bv", "kt", "sp", "nckh", "sd", "con", "gi", "doi")) return false;
             return null;
@@ -36,12 +52,29 @@ public partial class RoboticsChatKnowledge
 
     internal async Task PrepareEnglishAsync(string message, IReadOnlyList<ChatTurn> history, string? language, CancellationToken token)
     {
-        if (translations == null || !PreferEnglish(message, history, language) ||
-            SmallTalk(NormalizeQuestion(message)) != null) return;
-        var fields = Projects.SelectMany(p => new[] { p.Title, p.ShortDescription, p.Specifications })
+        if (translations == null || !PreferEnglish(message, history, language)) return;
+        var question = SiteWording(NormalizeQuestion(message));
+        if (SmallTalk(question) != null || IsSiteIntroduction(question) || IsSiteGuide(question)) return;
+        // Reuse the same translations prepared on publication. Only read the
+        // requested collection for direct lookups. No translation API is called.
+        var section = GetSection(question);
+        // Several questions share one scope during a catalog scan.
+        if (_preparedSections.Contains(section)) return;
+        IEnumerable<string> source = section switch
+        {
+            Section.Blog => Articles.SelectMany(a => new[] { a.Title, a.Summary }),
+            Section.Docs => Documents.SelectMany(d => new[] { d.Title, d.Description, d.TargetAudience }),
+            Section.Research => Publications.SelectMany(p => new[] { p.Title, p.Abstract }),
+            Section.Magazines => Issues.SelectMany(i => new[] { i.Name, i.Topic, i.Introduction }),
+            _ => Projects.SelectMany(p => new[] { p.Title, p.ShortDescription, p.Specifications })
+        };
+        var fields = source
             .Where(s => !string.IsNullOrWhiteSpace(s) && !translations.Catalog.ContainsKey(s) && s.Any(c => c > 127))
             .Distinct().ToArray();
-        if (fields.Length > 0) _cachedEnglish = await translations.ReadAsync(fields, token);
+        if (fields.Length > 0)
+            foreach (var (key, value) in await translations.ReadAsync(fields, token))
+                _cachedEnglish[key] = value;
+        _preparedSections.Add(section);
     }
 
     private string T(string vi, string en) => English ? en : vi;

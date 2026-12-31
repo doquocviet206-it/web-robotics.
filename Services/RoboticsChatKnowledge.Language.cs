@@ -39,7 +39,10 @@ public partial class RoboticsChatKnowledge
             .Replace("phong thi nghiem robotics", "robolab").Replace("phong thi nghiem", "phong lab");
         // "Gửi cho t bài viết" requests a link. "Gửi bài viết" is a submission.
         query = Courtesy.Replace(Recipient.Replace(query, "cho minh"), "");
-        query = Regex.Replace(query, @"\b(?:in english|bang tieng anh|in vietnamese|bang tieng viet)$", "").Trim();
+        // In "view the site in English" the language is the control being asked about.
+        if (!Has(query, "view the site", "view the website", "view this site", "view this website",
+            "read the site", "read the website", "xem trang web", "xem web", "xem website"))
+            query = Regex.Replace(query, @"\b(?:in english|bang tieng anh|in vietnamese|bang tieng viet)$", "").Trim();
         query = Regex.Replace(query, @"\b(?:who(?: s| is)? (?:leads?|runs|heads|manages|is leading|is responsible for|in charge of|responsible for)|(?:project |team )?lead(?:er)?|who is the (?:project )?lead)\b", "phu trach");
         query = Regex.Replace(query, @"\b(?:tech stack|technologies|technology stack|tech)\b", "cong nghe");
         query = Regex.Replace(query, @"\b(?:specifications?|specs?|hardware)\b", "thong so");

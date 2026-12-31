@@ -8,6 +8,8 @@ namespace web_robotics.Data;
 
 public partial class MySqlRoboticsDbContext
 {
+    internal event Action? PublicCatalogChanged;
+
     private static readonly Dictionary<Type, string> Kinds = new()
     {
         [typeof(ProjectItem)] = "Dự án", [typeof(ProjectDraft)] = "Bản nháp dự án",
@@ -40,12 +42,18 @@ public partial class MySqlRoboticsDbContext
     {
         var user = http?.HttpContext?.User;
         var pending = new List<(EntityEntry Entry, ContentChange Change)>();
-        if (user != null)
+        var catalogChanged = false;
+        if (user != null || PublicCatalogChanged != null)
         {
             foreach (var entry in ChangeTracker.Entries())
             {
                 if (!Kinds.TryGetValue(entry.Metadata.ClrType, out var kind) ||
                     entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) continue;
+
+                // Include removals and visibility changes, even for imports outside an HTTP request.
+                catalogChanged |= entry.Entity is ProjectItem or KnowledgeArticle or ResearchPublication
+                    or LabDocGuide or MagazineIssue or MagazineEntry;
+                if (user == null) continue;
 
                 var operation = entry.State switch
                 {
@@ -79,7 +87,11 @@ public partial class MySqlRoboticsDbContext
         }
 
         if (pending.Count == 0)
-            return asynchronous ? await base.SaveChangesAsync(accept, ct) : base.SaveChanges(accept);
+        {
+            var saved = asynchronous ? await base.SaveChangesAsync(accept, ct) : base.SaveChanges(accept);
+            if (catalogChanged && saved > 0 && Database.CurrentTransaction == null) PublicCatalogChanged?.Invoke();
+            return saved;
+        }
 
         // Read generated keys after saving. Keep original states until both writes succeed.
         await using var transaction = Database.CurrentTransaction == null
@@ -99,7 +111,11 @@ public partial class MySqlRoboticsDbContext
                         {change.BeforeJson}, {change.AfterJson})
                 """, ct);
         }
-        if (transaction != null) await transaction.CommitAsync(ct);
+        if (transaction != null)
+        {
+            await transaction.CommitAsync(ct);
+            if (catalogChanged) PublicCatalogChanged?.Invoke();
+        }
         if (transaction != null && warmup != null)
             foreach (var (entry, change) in pending)
                 if (change.AfterJson != null && change.AfterJson != change.BeforeJson)

@@ -59,6 +59,21 @@ foreach (var q in new[] { "dự án nào ứng dụng AI?", "ds da ai", "ĐA nà
     var r = await Ask(q, "3 dự án");
     Check(r.RelatedLinks.SequenceEqual(ai), q + " => " + r.Reply);
 }
+const string helpQuestion = "tôi muốn sử dụng trang web phải sử dụng như thế nào";
+foreach (var q in new[] { helpQuestion, "hướng dẫn sử dụng website", "dùng web này sao?",
+    "cach sd web", "t mun sd trang web ntn", "web này có gì?", "chỉ mình cách dùng trang này",
+    "Tôi muốn biết cách sử dụng website của RoboLab", "Muốn dùng trang web này thì làm sao?" })
+{
+    var guide = await Ask(q, "Tìm kiếm");
+    Check(guide.Mode == "browse" && guide.RelatedLinks.SequenceEqual(["/Search", "/Projects", "/Knowledge", "/Docs"]),
+        q + " => expected website guide links");
+}
+await Ask("Các bước?", "Tìm kiếm", [new("user", helpQuestion), new("model", "Hướng dẫn")]);
+foreach (var q in new[] { "How do I use this website?", "How do I navigate the RoboLab site?", "website guide",
+    "What can I do on this site?", "How do I get started with RoboLab?", "Can you show me how to use this site?" })
+    await Ask(q, "Search", language: "vi");
+foreach (var q in new[] { "How do I use the Amazon website?", "cách dùng web bán hàng", "how do I build a website?" })
+    Check((await service.ReplyAsync(q, [], null, default)).Mode == "out_of_scope", q);
 await Ask("How many projects does RoboLab have?", "4 projects");
 await Ask("How many projects have been completed?", "0 completed projects");
 await Ask("Project count?", "4 projects");
@@ -93,6 +108,7 @@ await Ask("How can I post a project?", "Save draft");
 await Ask("Where can I find lab resources?", "resources");
 await Ask("weather in Paris?", "I can only", language: "en");
 ChatTurn[] list = [new("user", "AI projs?"), new("model", "3 published projects", ai)];
+await Ask(helpQuestion, "Tìm kiếm", list, language: "en");
 await Ask("What about AGV?", "external AI camera", list);
 await Ask("Does it use AI?", "Which item", list);
 await Ask("Which of these use AI?", "3 published projects", list);

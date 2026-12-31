@@ -51,7 +51,18 @@ namespace web_robotics
             });
             builder.Services.AddDbContext<MySqlRoboticsDbContext>(options => options.UseMySQL(connection),
                 optionsLifetime: ServiceLifetime.Singleton);
-            builder.Services.AddScoped<RoboticsDbContext>(services => services.GetRequiredService<MySqlRoboticsDbContext>());
+            if (builder.Configuration.GetValue<bool>("Chatbot:Enabled"))
+            {
+                builder.Services.AddSingleton<Services.ChatCatalogRepairs>();
+                builder.Services.AddSingleton<Services.ChatCatalogMonitor>();
+                builder.Services.AddHostedService(sp => sp.GetRequiredService<Services.ChatCatalogMonitor>());
+            }
+            builder.Services.AddScoped<RoboticsDbContext>(services =>
+            {
+                var db = services.GetRequiredService<MySqlRoboticsDbContext>();
+                services.GetService<Services.ChatCatalogMonitor>()?.Observe(db);
+                return db;
+            });
             builder.Services.AddSingleton<Services.SiteSettingsService>();
             builder.Services.AddScoped<Services.RoboticsDataService>();
             builder.Services.AddScoped<Services.RoboticsChatKnowledge>();

@@ -1,6 +1,7 @@
 (() => {
     document.addEventListener('DOMContentLoaded', () => {
         initSearchSuggestions();
+        document.querySelectorAll('.project-comments').forEach(initDiscussion);
         initProjectCommentScroll();
         window.renderLabMath(document.querySelector('main'));
     });
@@ -35,6 +36,89 @@
             // Keep plain text readable if the CDN is unavailable.
         }
     };
+
+    function initDiscussion(section) {
+        const composer = section.querySelector('.project-comment-composer');
+        if (!composer) return;
+
+        // Follow the normal POST redirect in the background, keeping the page and
+        // its scroll position intact. Native submission still works without JS.
+        section.addEventListener('submit', async event => {
+            const form = event.target;
+            if (!form.matches('.project-comment-composer, .project-comment-reply-form')) return;
+            event.preventDefault();
+            if (section.hasAttribute('aria-busy')) return;
+            const input = form.elements.content;
+            const data = new FormData(form);
+            const parent = data.get('parentCommentId');
+            const button = form.querySelector('button[type="submit"]');
+            section.setAttribute('aria-busy', 'true');
+            button.disabled = true;
+            const notify = (text, error) => {
+                const target = parent ? form.closest('details') : section;
+                let status = target.querySelector(':scope > .alert');
+                if (!status) {
+                    status = document.createElement('p');
+                    form.after(status);
+                }
+                status.className = error ? 'alert alert-danger' : 'alert alert-success';
+                status.setAttribute('role', error ? 'alert' : 'status');
+                status.textContent = text;
+            };
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST', body: data, mode: 'same-origin', cache: 'no-store'
+                });
+                if (!response.ok) throw new Error();
+                const template = document.createElement('template');
+                template.innerHTML = await response.text();
+                const updated = template.content.getElementById(section.id);
+                const error = updated?.querySelector(':scope > .alert-danger');
+                if (error) return notify(error.textContent, true);
+                const success = updated?.querySelector(':scope > .alert-success');
+                if (!success) throw new Error();
+
+                if (parent) {
+                    const selector = 'input[name="parentCommentId"][value="' + CSS.escape(parent) + '"]';
+                    const replies = updated.querySelector(selector)?.closest('[data-comment-item]')
+                        ?.querySelector('.project-replies');
+                    if (!replies) throw new Error();
+                    const thread = form.closest('.project-comment-main');
+                    replies.open = true;
+                    thread.querySelector('.project-replies')?.remove();
+                    thread.append(replies);
+                    window.renderLabMath(replies);
+                } else {
+                    const list = updated.querySelector('[data-comment-list]');
+                    if (!list) throw new Error();
+                    // Retain existing threads, including expanded replies and unsent drafts.
+                    const oldList = section.querySelector('[data-comment-list]');
+                    for (const field of oldList?.querySelectorAll('[name="parentCommentId"]') || []) {
+                        const match = list.querySelector('[name="parentCommentId"][value="' + CSS.escape(field.value) + '"]');
+                        if (match) match.closest('[data-comment-item]').replaceWith(field.closest('[data-comment-item]'));
+                    }
+                    section.querySelector('h4').textContent = updated.querySelector('h4').textContent;
+                    section.querySelector(':scope > .text-secondary')?.remove();
+                    section.querySelector('[data-comment-scroll-hint]')?.remove();
+                    oldList?.remove();
+                    const hint = updated.querySelector('[data-comment-scroll-hint]');
+                    if (hint) section.append(hint);
+                    section.append(list);
+                    initProjectCommentScroll();
+                    window.renderLabMath(list);
+                }
+                if (input.value === data.get('content')) input.value = '';
+                notify(success.textContent, false);
+            } catch {
+                notify(document.documentElement.lang.startsWith('en')
+                    ? 'Could not confirm your post. Check the discussion before retrying.'
+                    : 'Chưa xác nhận được bài gửi. Hãy kiểm tra bình luận trước khi gửi lại.', true);
+            } finally {
+                section.removeAttribute('aria-busy');
+                button.disabled = false;
+            }
+        });
+    }
 
     function initProjectCommentScroll() {
         const list = document.querySelector('[data-comment-list]');
