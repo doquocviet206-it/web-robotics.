@@ -4,6 +4,6 @@
         <img src="@Url.Action("Cover", "Magazines", new { id = Model.Id, v = Model.Version })" alt="" width="300" height="400" loading="lazy" />
     </div>
     <p class="lab-kicker">Số @Model.Number · <time datetime="@Model.ReleaseDate.ToString("yyyy-MM-dd")">@Model.ReleaseDate.ToString("dd/MM/yyyy")</time></p>
-    <h3><a asp-controller="Magazines" asp-action="Read" asp-route-id="@Model.Id" class="stretched-link">@Model.Name</a></h3>
-    <p>@Model.Topic</p>
+    <h3 mt-public><a asp-controller="Magazines" asp-action="Read" asp-route-id="@Model.Id" class="stretched-link">@Model.Name</a></h3>
+    <p mt-public>@Model.Topic</p>
 </article>

@@ -39,7 +39,7 @@
             <a asp-action="Index" class="btn btn-sm @(ViewBag.CurrentCategory == "All" ? "btn-cyan" : "btn-outline-secondary") rounded-pill">Tất cả tài liệu</a>
             @foreach (var category in categories)
             {
-                <a asp-action="Index" asp-route-category="@category" asp-route-search="@ViewBag.Search" class="btn btn-sm @(ViewBag.CurrentCategory == category ? "btn-cyan" : "btn-outline-secondary") rounded-pill">@category</a>
+                <a mt-public asp-action="Index" asp-route-category="@category" asp-route-search="@ViewBag.Search" class="btn btn-sm @(ViewBag.CurrentCategory == category ? "btn-cyan" : "btn-outline-secondary") rounded-pill">@category</a>
             }
         </nav>
     }
@@ -58,7 +58,7 @@
     <div class="document-catalog mb-4">
         @foreach (var doc in Model)
         {
-            <article id="doc-@doc.Id">
+            <article mt-public id="doc-@doc.Id">
                 <div class="document-meta">
                     @if (!string.IsNullOrWhiteSpace(doc.Category))
                     {

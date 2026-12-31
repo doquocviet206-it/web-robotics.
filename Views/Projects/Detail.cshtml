@@ -9,8 +9,8 @@
     var hasDocument = !string.IsNullOrWhiteSpace(Model.RelatedDocumentUrl) && MarkdownContentHelper.IsSafeUrl(Model.RelatedDocumentUrl);
     var related = ViewBag.RelatedProjects as List<ProjectItem> ?? new();
     var articles = ViewBag.ProjectArticles as List<KnowledgeArticle> ?? new();
-    var showDescription = !string.IsNullOrWhiteSpace(Model.DetailedDescription) &&
-        (sections.Count == 0 || !LabProjectContent.HasOriginalDescription(Model));
+    var description = LabProjectContent.VisibleDescription(Model);
+    var imageContent = LabProjectContent.VisibleImageContent(Model);
 }
 
 <div class="container page-section project-dossier">
@@ -18,7 +18,7 @@
         <ol class="breadcrumb fs-sm">
             <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-cyan text-decoration-none">Trang chủ</a></li>
             <li class="breadcrumb-item"><a asp-action="Index" class="text-cyan text-decoration-none">Dự án Robot</a></li>
-            <li class="breadcrumb-item active text-secondary" aria-current="page">@Model.Title</li>
+            <li mt-public="title" class="breadcrumb-item active text-secondary" aria-current="page">@Model.Title</li>
         </ol>
     </nav>
 
@@ -33,15 +33,16 @@
                 <span class="status-pill @(Model.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
                     <span class="status-dot"></span>@Model.Status
                 </span>
-                <span class="text-secondary fs-sm">@ContentChoices.Domain(Model.Category)</span>
+                <span mt-public class="text-secondary fs-sm">@ContentChoices.Domain(Model.Category)</span>
+                <partial name="_ProjectAiLabel" model="ProjectTechnology.UsesAi(Model)" />
                 @if (Model.Year > 0)
                 {
                     <span class="text-secondary fs-sm">@Model.Year</span>
                 }
             </div>
-            <h1 class="page-title mb-3">@Model.Title</h1>
+            <h1 mt-public="title" class="page-title mb-3">@Model.Title</h1>
             <partial name="_ContentCredit" model="@(new ContentCredit(Model.LeadResearcher, Model.AuthorJobTitle, Model.AuthorOrganization))" />
-            <p class="project-dossier-lead mb-0">@Model.ShortDescription</p>
+            <p mt-public class="project-dossier-lead mb-0">@Model.ShortDescription</p>
             @if (hasDocument || resources.Count > 0 || Model.AttachmentUrl != null)
             {
                 <a href="#tai-lieu-du-an" class="btn btn-outline-cyan rounded-pill mt-4">
@@ -53,14 +54,14 @@
             <img project-cover="@Model.CoverImageUrl" alt="@Model.Title">
             @if (!string.IsNullOrWhiteSpace(Model.ImageCaption))
             {
-                <figcaption>@Model.ImageCaption</figcaption>
+                <figcaption mt-public>@Model.ImageCaption</figcaption>
             }
         </figure>
     </header>
 
     @if (sections.Count > 0)
     {
-        <nav class="project-dossier-toc border-bottom border-secondary-subtle" aria-labelledby="project-toc-title">
+        <nav mt-public class="project-dossier-toc border-bottom border-secondary-subtle" aria-labelledby="project-toc-title">
             <h2 id="project-toc-title" class="h6 fw-bold text-light mb-3">Mục lục</h2>
             <ul class="list-unstyled mb-0">
                 @foreach (var chapter in sections)
@@ -73,22 +74,22 @@
 
     <div class="project-dossier-body">
         <div class="project-dossier-article">
-            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl) && Model.AttachmentUrl == null && !string.IsNullOrWhiteSpace(Model.ImageContent))
+            @if (!string.IsNullOrWhiteSpace(imageContent))
             {
-                <p class="project-dossier-asset-text text-break mb-4">@Model.ImageContent</p>
+                <p mt-public class="project-dossier-asset-text text-break mb-4">@imageContent</p>
             }
 
-            @if (showDescription)
+            @if (!string.IsNullOrWhiteSpace(description))
             {
-                <section class="project-dossier-section">
+                <section mt-public class="project-dossier-section">
                     <h2 class="h4 fw-bold text-light mb-3">@(sections.Count == 0 ? "Mô tả kỹ thuật" : "Cập nhật từ nhóm dự án")</h2>
-                    <div class="markdown-body">@Html.Raw(MarkdownContentHelper.RenderWithImages(Model.DetailedDescription, includeImageContent: true))</div>
+                    <div class="markdown-body">@Html.Raw(MarkdownContentHelper.RenderWithImages(description, includeImageContent: true))</div>
                 </section>
             }
 
             @foreach (var chapter in sections)
             {
-                <section id="@chapter.Id" class="project-dossier-section" aria-labelledby="@(chapter.Id + "-title")">
+                <section mt-public id="@chapter.Id" class="project-dossier-section" aria-labelledby="@(chapter.Id + "-title")">
                     <h2 id="@(chapter.Id + "-title")" class="h3 fw-bold text-light mb-3">@chapter.Title</h2>
                     @foreach (var paragraph in chapter.Paragraphs)
                     {
@@ -148,7 +149,7 @@
             {
                 <section class="project-dossier-section">
                     <h2 class="h4 fw-bold text-light mb-3">Tính năng</h2>
-                    <ul class="project-dossier-features mb-0">
+                    <ul mt-public="feature" class="project-dossier-features mb-0">
                         @foreach (var feature in Model.KeyFeatures)
                         {
                             <li>@feature</li>
@@ -164,7 +165,7 @@
                     <ul class="list-unstyled project-dossier-reading">
                         @foreach (var article in articles)
                         {
-                            <li><a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@article.Slug">@article.Title</a></li>
+                            <li><a mt-public="title" asp-controller="Knowledge" asp-action="Detail" asp-route-id="@article.Slug">@article.Title</a></li>
                         }
                     </ul>
                     <a asp-controller="Knowledge" asp-action="Index" asp-route-search="@blogTag" class="btn btn-sm btn-outline-cyan rounded-pill">
@@ -177,7 +178,8 @@
             {
                 <div class="d-flex justify-content-end mb-4">
                     <button type="button" class="btn btn-outline-cyan rounded-pill"
-                            data-chat-question="Cho tôi biết thêm chi tiết về dự án @Model.Title">
+                            data-chat-question="Cho tôi biết thêm chi tiết về dự án @Model.Title"
+                            data-chat-question-en="Tell me more about the project @Model.Title">
                         <i class="bi bi-robot me-1" aria-hidden="true"></i>Hỏi trợ lý về dự án
                     </button>
                 </div>
@@ -200,7 +202,7 @@
                         {
                             <li>
                                 <a href="@resource.Url" download>
-                                    <i class="bi bi-download" aria-hidden="true"></i><span>@resource.Title</span>
+                                    <i class="bi bi-download" aria-hidden="true"></i><span mt-public>@resource.Title</span>
                                 </a>
                             </li>
                         }
@@ -229,11 +231,11 @@
                         <dd>@Model.LeadResearcher</dd>
                     }
                     <dt>Công nghệ</dt>
-                    <dd>@Model.TechStack</dd>
+                    <dd mt-public>@Model.TechStack</dd>
                     @if (!string.IsNullOrWhiteSpace(Model.Specifications))
                     {
                         <dt>Cấu hình</dt>
-                        <dd>@Model.Specifications</dd>
+                        <dd mt-public>@Model.Specifications</dd>
                     }
                 </dl>
             </section>
@@ -248,7 +250,7 @@
                             <li>
                                 <a asp-action="Detail" asp-route-id="@project.Slug">
                                     <img project-cover="@project.CoverImageUrl" loading="lazy" alt="" width="64" height="48">
-                                    <span>@project.Title</span>
+                                    <span mt-public="title">@project.Title</span>
                                 </a>
                             </li>
                         }

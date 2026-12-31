@@ -15,7 +15,7 @@
     <div class="article-context">
         @if (!string.IsNullOrWhiteSpace(category))
         {
-            <p class="lab-kicker">@category</p>
+            <p mt-public class="lab-kicker">@category</p>
         }
         <p class="editorial-article-date">
             @if (!string.IsNullOrWhiteSpace(Model.PublishedDate))
@@ -30,13 +30,13 @@
         </p>
     </div>
     <div class="article-description">
-        <h3><a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@Model.Slug">@Model.Title</a></h3>
+        <h3 mt-public="title"><a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@Model.Slug">@Model.Title</a></h3>
         <partial name="_ContentCredit" model="@(new ContentCredit(Model.Author, Model.AuthorJobTitle, Model.AuthorOrganization))" />
         @if (!string.IsNullOrWhiteSpace(Model.Summary))
         {
             <details>
                 <summary>Xem tóm tắt</summary>
-                <p>@Model.Summary</p>
+                <p mt-public>@Model.Summary</p>
             </details>
         }
     </div>

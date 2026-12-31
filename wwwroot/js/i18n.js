@@ -3,6 +3,24 @@
     const root = document.documentElement;
 
     const viToEn = new Map([
+        ["Tìm toàn trang…", "Search site…"],
+        ["Tìm kiếm toàn trang", "Site search"],
+        ["Tìm dự án, bài viết, công bố khoa học, tài liệu và tạp chí.", "Search projects, articles, publications, documents and magazines."],
+        ["Tìm theo chủ đề, tác giả hoặc nội dung…", "Search by topic, author or content…"],
+        ["Chuyên mục", "Section"],
+        ["Trang thông tin", "Site pages"],
+        ["Thử từ khóa ngắn hơn hoặc bỏ bộ lọc.", "Try fewer keywords or clear the filters."],
+        ["Cơ điện tử", "Mechatronics"],
+        ["Internet vạn vật (IoT)", "Internet of Things (IoT)"],
+        ["Robot công nghiệp", "Industrial robotics"],
+        ["Công nghệ phần mềm", "Software engineering"],
+        ["Kết quả nghiên cứu và công bố khoa học", "Research and publications"],
+        ["kết quả phù hợp", "matching results"],
+        ["#Blog Tuần", "#Weekly blog"],
+        ["#Xe quay phim tự hành", "#Autonomous filming robot"],
+        ["#Camera đơn", "#Monocular camera"],
+        ["#Hiệu chuẩn camera", "#Camera calibration"],
+        ["#Bản đồ 3D", "#3D map"],
         ["Chỉnh sửa tài khoản", "Edit account"],
         ["Quay lại tra cứu", "Back to search"],
         ["Hồ sơ", "Profile"],
@@ -609,6 +627,8 @@
         ["Robot AGV hoạt động thế nào?", "How does an AGV work?"],
         ["Filmbot dùng để làm gì?", "What is Filmbot used for?"],
         ["SLAM là gì?", "What is SLAM?"],
+        ["Dự án nào sử dụng AI?", "Which projects use AI?"],
+        ["Ứng dụng AI", "Uses AI"],
         ["Tìm tài liệu của Lab ở đâu?", "Where can I find lab resources?"],
         ["Dừng trả lời", "Stop response"],
         ["Hội thoại có thể được gửi đến Gemini.", "Messages may be sent to Gemini."],
@@ -818,6 +838,10 @@
         ['Cánh Tay Robot 7-DoF', '7-DoF Robotic Arms'],
         ['Xưởng Chế Tác Vi Mạch & SMT', 'PCB & SMT Fabrication Lab'],
         ['Robot AGV vận chuyển nội bộ', 'AGV for Internal Transport'],
+        ['Filmbot – Xe tự hành quay phim', 'Filmbot – Autonomous filming robot'],
+        ['Tái tạo kiến trúc 3D và trải nghiệm VR', '3D architectural reconstruction and virtual reality'],
+        ['Khảo sát phương pháp ước lượng khoảng cách với camera', 'Camera-based distance estimation methods'],
+        ['So sánh ba cách suy ra khoảng cách từ camera đơn cho xe quay phim tự hành và chọn phương án thử nghiệm đầu tiên.', 'We compare three ways to estimate distances with a single camera on an autonomous filming robot and select one for the first trial.'],
         ['Nghiên cứu lập bản đồ, định vị và dẫn đường cho xe vận chuyển giữa các trạm trong kho và nhà xưởng.', 'Research on mapping, localization and navigation for vehicles carrying goods between stations in warehouses and factories.'],
         ['Kết nối robot, camera AI và thiết bị công nghiệp dùng các giao thức khác nhau.', 'Connects robots, AI cameras and industrial equipment that use different protocols.'],
         ['Tái tạo 3D trên kính VR', '3D Reconstruction in VR'],
@@ -1413,6 +1437,8 @@
 
     const patternRules = {
         en: [
+            [/^Bình luận \((\d+)\)$/, 'Comments ($1)'],
+            [/^Số (\d+)( · .+)?$/, 'Issue $1$2'],
             [/^Hiển thị (\d+–\d+\/\d+) dự án$/, 'Showing $1 projects'],
             [/^Trạng thái · (.+)$/, 'Status · $1'],
             [/^Thao tác · (.+)$/, 'Actions · $1'],
@@ -1549,12 +1575,12 @@
         if (!trimmed) return text;
         const map = targetLang === 'en' ? viToEn : enToVi;
         const mapped = map.get(trimmed) ?? map.get(trimmed.replace(/\s+/g, ' '));
-        if (mapped) return text.replace(trimmed, mapped);
+        if (mapped) return text.replace(trimmed, () => mapped);
 
         const rules = patternRules[targetLang] || [];
         for (const [regex, replacement] of rules) {
             if (regex.test(trimmed)) {
-                return text.replace(trimmed, trimmed.replace(regex, replacement));
+                return text.replace(trimmed, () => trimmed.replace(regex, replacement));
             }
         }
         return text;
@@ -1573,19 +1599,147 @@
     const translatedAttributes = ['placeholder', 'data-placeholder', 'aria-label', 'title', 'alt'];
     const attributeSelector = translatedAttributes.map(attr => `[${attr}]`).join(', ');
 
+    const machineTranslations = new Map();
+    const normalize = text => text.trim().replace(/\s+/g, ' ');
+    const vietnamese = /[àáảãạăâèéẻẽẹêìíỉĩịòóỏõọôơùúủũụưỳýỷỹỵđ\u1ea0-\u1ef9]/iu;
+    const excluded = 'script, style, textarea, code, pre, [translate="no"], .katex, .MathJax';
+    let machine;
+
+    // Only English pages need this catalog. Share the request across toggles.
+    const scriptUrl = document.currentScript?.src;
+    let catalog;
+    const loadCatalog = () => catalog ??= scriptUrl && document.querySelector('[data-mt-status]')
+        ? fetch(new URL('../i18n/public.en.json', scriptUrl), { cache: 'no-cache' })
+            .then(response => response.ok ? response.json() : {})
+            .then(entries => {
+                for (const [source, english] of Object.entries(entries)) viToEn.set(source, english);
+            }).catch(() => { /* Keep the built-in dictionary and local model available. */ })
+        : Promise.resolve();
+
+    function readCache(element) {
+        if (!element.hasAttribute('data-mt-cache')) return;
+        const entries = JSON.parse(element.getAttribute('data-mt-cache'));
+        for (const [source, english] of Object.entries(entries)) machineTranslations.set(source, english);
+    }
+
+    // Start the whole page together. A slow, uncached paragraph must never
+    // delay the display of any ready translation, including those below it.
+    function startTranslation(status) {
+        const controller = new AbortController();
+        const { signal } = controller;
+        const pending = new Map();
+        let busy = false;
+        let failed = 0;
+        let total = 0;
+        let done = 0;
+
+        function show() {
+            if (signal.aborted) return;
+            status.hidden = false;
+            status.querySelector('span').textContent = pending.size
+                ? 'Translating ' + done + ' of ' + total + '…'
+                : failed ? 'Some text remains in Vietnamese.' : '';
+        }
+
+        function apply(node, value, english) {
+            if (!english || signal.aborted || !node.isConnected || node.nodeValue !== value ||
+                !node.parentElement?.closest('[data-mt]') || node.parentElement.closest(excluded)) return;
+            const next = value.replace(value.trim(), () => english);
+            originalText.set(node, { vietnamese: value, english: next });
+            node.nodeValue = next;
+        }
+
+        async function drain() {
+            if (busy || signal.aborted) return;
+            busy = true;
+            for (const [source, nodes] of pending) {
+                if (signal.aborted) return;
+                show();
+                try {
+                    const response = await fetch(status.dataset.mtStatus, {
+                        method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(source)
+                    });
+                    if (!response.ok || response.status === 204) {
+                        failed++;
+                    } else {
+                        const { english } = await response.json();
+                        if (signal.aborted) return;
+                        machineTranslations.set(source, english);
+                        for (const [node, value] of nodes) apply(node, value, english);
+                        if (normalize(pageHeading) === source) document.title = english + titleSuffix;
+                        document.querySelectorAll('main [alt], main [aria-label], main [title]').forEach(el => {
+                            if (['alt', 'aria-label', 'title'].some(attr => el.getAttribute(attr)?.endsWith(source)))
+                                translateAttributes(el, 'en');
+                        });
+                    }
+                } catch {
+                    if (signal.aborted) return;
+                    failed++;
+                }
+                pending.delete(source);
+                done++;
+            }
+            busy = false;
+            show();
+        }
+
+        return {
+            enqueue(node) {
+                const value = node.nodeValue;
+                const source = normalize(value);
+                if (machineTranslations.has(source)) {
+                    apply(node, value, machineTranslations.get(source));
+                    show();
+                    return;
+                }
+                if (node.parentElement.closest('[data-mt="cached"]') ||
+                    source.length < 2 || source.length > 4096 || /@|:\/\/|<\||\$\$|\\[([]/.test(source) ||
+                    !vietnamese.test(source)) return;
+                if (!pending.has(source)) {
+                    pending.set(source, new Map());
+                    total++;
+                    if (!busy && pending.size === 1) queueMicrotask(drain);
+                }
+                pending.get(source).set(node, value);
+            },
+            stop() {
+                controller.abort();
+                pending.clear();
+                status.hidden = true;
+            }
+        };
+    }
+
     function translatedValue(value, lang, originals, key) {
         const saved = originals.get(key);
         if (saved?.english === value) return lang === 'vi' ? saved.vietnamese : value;
-
-        const next = translateText(value, lang);
-        if (lang === 'en' && next !== value) originals.set(key, { vietnamese: value, english: next });
+        if (lang === 'vi') return value;
+        let next = translateText(value, lang);
+        if (key === 'aria-label' || key === 'title' || key === 'alt') {
+            const label = value.match(/^(Xem chi tiết |Đọc bài )?(.+?)( Mở ảnh ở tab mới\.)?$/);
+            if (label) {
+                const prefix = label[1] === 'Xem chi tiết ' ? 'View details for ' : label[1] ? 'Read ' : '';
+                const title = viToEn.get(normalize(label[2])) || machineTranslations.get(normalize(label[2]));
+                if (title) next = prefix + title + (label[3] ? ' Open image in a new tab.' : '');
+            }
+        }
+        if (next !== value) originals.set(key, { vietnamese: value, english: next });
         return next;
     }
 
     function translateNode(node, lang) {
         const parent = node.parentElement;
-        if (!parent || parent.isContentEditable || parent.closest('script, style, textarea, code, pre, [translate="no"], .katex, .MathJax')) return;
+        if (!parent || parent.isContentEditable || parent.closest(excluded)) return;
 
+        // UI rules such as "Cập nhật …" must not replace just the first
+        // words of a user-supplied title and hide its full translation.
+        if (machine && originalText.get(node)?.english !== node.nodeValue &&
+            vietnamese.test(node.nodeValue) && parent.closest('[data-mt]') &&
+            !viToEn.has(normalize(node.nodeValue))) {
+            machine.enqueue(node);
+            return;
+        }
         const next = translatedValue(node.nodeValue, lang, originalText, node);
         if (next !== node.nodeValue) node.nodeValue = next;
     }
@@ -1610,6 +1764,10 @@
             return;
         }
         if (node.nodeType !== Node.ELEMENT_NODE) return;
+        if (lang === 'en') {
+            readCache(node);
+            node.querySelectorAll('[data-mt-cache]').forEach(readCache);
+        }
         const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) translateNode(walker.currentNode, lang);
         if (node.matches(attributeSelector)) translateAttributes(node, lang);
@@ -1617,6 +1775,9 @@
     }
 
     const originalTitle = document.title;
+    const siteSeparator = originalTitle.lastIndexOf(' - ');
+    const pageHeading = siteSeparator < 0 ? originalTitle : originalTitle.slice(0, siteSeparator);
+    const titleSuffix = originalTitle.slice(pageHeading.length);
     const editorFieldTranslations = new Map();
 
     function setupEditorFieldTranslations() {
@@ -1644,10 +1805,19 @@
         });
     }
 
-    function applyLanguage(lang) {
+    let requestedLanguage = root.lang;
+    async function applyLanguage(lang) {
+        requestedLanguage = lang;
+        machine?.stop();
+        if (lang === 'en') await loadCatalog();
+        if (requestedLanguage !== lang) return;
+        const status = document.querySelector('[data-mt-status]');
+        machine = lang === 'en' && status ? startTranslation(status) : null;
         root.lang = lang;
-        document.title = originalTitle.split(/( · | - )/).map(part => translateText(part, lang)).join('');
         translateTree(document.body, lang);
+        const heading = viToEn.get(normalize(pageHeading)) || machineTranslations.get(normalize(pageHeading));
+        document.title = lang === 'vi' ? originalTitle : heading ? heading + titleSuffix :
+            originalTitle.split(/( · | - )/).map(part => translateText(part, lang)).join('');
         for (const [field, { original, english, linked }] of editorFieldTranslations) {
             if (field.value === original || field.value === english) {
                 field.value = lang === 'en' ? english : original;
@@ -1683,7 +1853,7 @@
 
         document.querySelectorAll('[data-lang-toggle]').forEach(btn => {
             btn.addEventListener('click', () => {
-                const next = root.lang === 'en' ? 'vi' : 'en';
+                const next = requestedLanguage === 'en' ? 'vi' : 'en';
                 try { localStorage.setItem(langKey, next); } catch { }
                 try { document.cookie = `${langKey}=${next}; Max-Age=31536000; Path=/; SameSite=Lax`; } catch { }
                 applyLanguage(next);

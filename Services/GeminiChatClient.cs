@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace web_robotics.Services;
 
-public sealed class GeminiChatClient(HttpClient http, IConfiguration configuration)
+public sealed partial class GeminiChatClient(HttpClient http, IConfiguration configuration)
 {
     private const string Instructions = $"""
         Bạn là trợ lý của RoboLab, hỗ trợ tra cứu phòng Lab, robot và tự động hóa.
@@ -56,8 +56,9 @@ public sealed class GeminiChatClient(HttpClient http, IConfiguration configurati
 
     public IAsyncEnumerable<string> StreamAsync(
         string message, IReadOnlyList<ChatTurn> history, IReadOnlyList<ChatSource> sources,
-        CancellationToken cancellationToken) =>
-        StreamCoreAsync(Instructions, message, history, sources, cancellationToken);
+        CancellationToken cancellationToken, bool english = false) =>
+        StreamCoreAsync(english ? Instructions.Replace(RoboticsChatKnowledge.ScopeReply, RoboticsChatKnowledge.EnglishScope) +
+            "\nAnswer in English, including for abbreviations, short follow-ups and Vietnamese source excerpts." : Instructions, message, history, sources, cancellationToken);
 
     private async IAsyncEnumerable<string> StreamCoreAsync(string instruction,
         string message, IReadOnlyList<ChatTurn> history, IReadOnlyList<ChatSource> sources,

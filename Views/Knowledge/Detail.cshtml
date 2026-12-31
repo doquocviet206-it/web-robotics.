@@ -10,7 +10,7 @@
         <ol class="breadcrumb fs-sm">
             <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-cyan text-decoration-none">Trang chủ</a></li>
             <li class="breadcrumb-item"><a asp-controller="Knowledge" asp-action="Index" class="text-cyan text-decoration-none">Kiến thức Robot</a></li>
-            <li class="breadcrumb-item active text-secondary" aria-current="page">@Model.Title</li>
+            <li mt-public="title" class="breadcrumb-item active text-secondary" aria-current="page">@Model.Title</li>
         </ol>
     </nav>
 
@@ -25,7 +25,7 @@
             <div class="document-meta">
                 @if (!string.IsNullOrWhiteSpace(Model.Category))
                 {
-                    <span>@ContentChoices.Domain(Model.Category)</span>
+                    <span mt-public>@ContentChoices.Domain(Model.Category)</span>
                 }
                 @if (!string.IsNullOrWhiteSpace(Model.Level))
                 {
@@ -34,7 +34,7 @@
                 <span>@Model.ReadTimeMinutes phút đọc</span>
             </div>
 
-            <h1 class="page-title mb-3">@Model.Title</h1>
+            <h1 mt-public="title" class="page-title mb-3">@Model.Title</h1>
 
             <div class="d-flex flex-wrap align-items-center gap-3 pb-3 mb-4 border-bottom border-secondary fs-sm text-secondary">
                 <partial name="_ContentCredit" model="@(new ContentCredit(Model.Author, Model.AuthorJobTitle, Model.AuthorOrganization))" />
@@ -49,11 +49,11 @@
 
             @if (!string.IsNullOrWhiteSpace(Model.Summary))
             {
-                <p class="text-secondary fs-5 mb-4">@Model.Summary</p>
+                <p mt-public class="text-secondary fs-5 mb-4">@Model.Summary</p>
             }
 
             <!-- Content with MathJax/KaTeX & Code Blocks -->
-            <div class="markdown-body reading-copy fs-6 mb-5">
+            <div mt-public class="markdown-body reading-copy fs-6 mb-5">
                 @Html.Raw(web_robotics.Services.MarkdownContentHelper.RenderWithImages(Model.ContentMarkdown))
             </div>
 
@@ -65,7 +65,7 @@
                 <span class="fs-sm text-secondary me-2">Từ khóa liên quan:</span>
                 @foreach (var tag in Model.Tags)
                 {
-                    <a asp-action="Index" asp-route-search="@tag" class="badge bg-darker text-cyan border border-secondary text-decoration-none me-1 p-2">
+                    <a mt-public asp-action="Index" asp-route-search="@tag" class="badge bg-darker text-cyan border border-secondary text-decoration-none me-1 p-2">
                         #@tag
                     </a>
                 }
@@ -81,7 +81,8 @@
                             <h5 class="fw-bold text-light mb-1">Bạn muốn tìm hiểu thêm?</h5>
                             <p class="text-secondary fs-sm mb-0">Đặt câu hỏi về nội dung bài viết.</p>
                         </div>
-                        <button type="button" class="btn btn-cyan rounded-pill px-4" data-chat-question="Giải thích thêm về nội dung: @Model.Title">
+                        <button type="button" class="btn btn-cyan rounded-pill px-4" data-chat-question="Giải thích thêm về nội dung: @Model.Title"
+                                data-chat-question-en="Explain the article @Model.Title">
                             Hỏi trợ lý RoboLab
                         </button>
                     </div>
@@ -99,12 +100,12 @@
                     <div class="position-relative py-3 border-top">
                         @if (!string.IsNullOrWhiteSpace(item.Category))
                         {
-                            <span class="lab-kicker text-cyan mb-1">@ContentChoices.Domain(item.Category)</span>
+                            <span mt-public class="lab-kicker text-cyan mb-1">@ContentChoices.Domain(item.Category)</span>
                         }
                         <h3 class="h6 fw-semibold lh-base mb-1">
-                            <a asp-action="Detail" asp-route-id="@item.Slug" class="stretched-link text-light text-decoration-none hover-cyan">@item.Title</a>
+                            <a mt-public="title" asp-action="Detail" asp-route-id="@item.Slug" class="stretched-link text-light text-decoration-none hover-cyan">@item.Title</a>
                         </h3>
-                        <p class="text-secondary fs-sm mb-1 line-clamp-2">@item.Summary</p>
+                        <p mt-public class="text-secondary fs-sm mb-1 line-clamp-2">@item.Summary</p>
                         <span class="fs-xs text-muted">@item.ReadTimeMinutes phút đọc</span>
                     </div>
                 }

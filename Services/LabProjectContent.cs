@@ -14,6 +14,14 @@ public static class LabProjectContent
         OriginalDescriptions.TryGetValue(project.Slug, out var description) &&
         description == project.DetailedDescription.ReplaceLineEndings("\n").Trim();
 
+    public static string? VisibleDescription(ProjectItem project) =>
+        LabProjectDetails.GetSections(project.Slug).Count > 0 && HasOriginalDescription(project)
+            ? null : project.DetailedDescription;
+
+    public static string? VisibleImageContent(ProjectItem project) =>
+        !string.IsNullOrWhiteSpace(project.ImageUrl) && project.AttachmentUrl == null
+            ? project.ImageContent : null;
+
     public static List<ProjectItem> GetProjects() =>
     [
         new()

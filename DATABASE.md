@@ -29,6 +29,7 @@ Khi khởi động, ứng dụng áp dụng migration còn thiếu và nhập d�
 | bai_viet_trong_so | Danh sách và thứ tự bài trong từng số |
 | anh_bia_tap_chi | Ảnh bìa từng số |
 | lich_su_khoi_tao | Trạng thái nhập dữ liệu mẫu |
+| ban_dich_tieng_anh | Bản dịch của từng đoạn công khai, nguồn dịch và thời điểm tạo UTC. Khóa chính `SourceHash` là mã SHA-256 của đoạn gốc đã chuẩn hóa khoảng trắng. |
 
 Các bảng nội dung có khóa chính `Id`. Slug dự án và bài viết có chỉ mục duy nhất. Có chỉ mục phân loại và năm công bố. `Highlights`, `KeyFeatures`, `Tags` được lưu dạng mảng JSON và ánh xạ về `List<string>`.
 

@@ -7,7 +7,7 @@ using web_robotics.Models;
 namespace web_robotics.Services;
 
 public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfiguration configuration,
-    IHttpContextAccessor? httpContext = null, ChatTopicFilter? topics = null)
+    IHttpContextAccessor? httpContext = null, ChatTopicFilter? topics = null, TranslationStore? translations = null)
 {
     private readonly ChatTopicFilter _topics = topics ?? new(configuration);
     private readonly ClaimsPrincipal? _user = httpContext?.HttpContext?.User;
@@ -41,6 +41,7 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
     private static readonly HashSet<string> StopWords = new(
         ("xin chao ban toi minh em cho hoi giup muon can biet tim them ve co la gi nao o dau " +
          "cua va voi trong cac nhung mot duoc khong the xem nay do no con nhu sao dang dung de lam " +
+         "the does do has have are there it its for of about that one this which list show me please " +
          "lab robolab phong robot robotics projects project blog slide download publication tai doc").Split(' '));
 
     // The homepage uses both "RoboLab" and "Robotics Lab". Also accept "RobotLab".
@@ -63,7 +64,7 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
         _topics.FilterHistory(history, (question, answer) =>
         {
             var query = NormalizeQuestion(question);
-            return query.Any(char.IsLetter) && (IsLabTopic(query) || WebsiteHelp(query, []) is { Mode: "browse" } ||
+            return (query.Any(char.IsLetter) || query is [>= '1' and <= '4']) && (IsLabTopic(query) || WebsiteHelp(query, []) is { Mode: "browse" } ||
                 MatchesPublicTopic(query, question) ||
                 answer.References is { Length: > 0 } refs && PreviousItems(refs, query).Count > 0);
         });
@@ -83,9 +84,18 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
     internal const string ScopeReply = "Mình chỉ hỗ trợ các câu hỏi về RoboLab, robot và tự động hóa.";
     internal static ChatbotResponse OutOfScope() => new() { Mode = "out_of_scope", Reply = ScopeReply };
 
-    public ChatbotResponse Search(string message, IReadOnlyList<ChatTurn> history)
+    public ChatbotResponse Search(string message, IReadOnlyList<ChatTurn> history, string? language = null)
+    {
+        English = PreferEnglish(message, history, language);
+        var response = SearchCore(message, history);
+        return Localize(response);
+    }
+
+    private ChatbotResponse SearchCore(string message, IReadOnlyList<ChatTurn> history)
     {
         var query = NormalizeQuestion(message);
+        if (query is [>= '1' and <= '4'] && history.LastOrDefault()?.References is { Length: > 0 })
+            query = "so " + query;
         // The one configured football question has already been handled by the assistant.
         // Check arithmetic on the original text because normalization strips operators.
         if (!query.Any(char.IsLetter) || Has(query, "goat", "bong da", "football", "soccer", "ronaldo", "cr7", "messi") ||
@@ -94,21 +104,23 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
             return OutOfScope();
 
         if (SmallTalk(query) is { } greeting) return greeting;
-        if (history.Count == 0 && _topics.IsFollowUp(query)) return OutOfScope();
+        if (history.Count == 0 && _topics.IsFollowUp(query))
+            return English && AsksProjectFact(query) ? AskWhich(Catalog(Section.Projects, ""), query) : OutOfScope();
 
         if (LabIntroduction.IsMatch(query) || query is "what is robolab" or "what does robolab do" or "tell me about robolab")
             return new()
             {
-                Reply = "RoboLab là phòng nghiên cứu về robot và tự động hóa. Nhóm ứng dụng trí tuệ nhân tạo và thị giác máy tính để phát triển các hệ thống như xe AGV vận chuyển nội bộ và robot quay phim tự hành Filmbot.",
+                Reply = English ? "RoboLab is a robotics and automation research lab. Its projects include an AGV for internal transport and Filmbot, an autonomous filming robot." : "RoboLab là phòng nghiên cứu về robot và tự động hóa. Nhóm ứng dụng trí tuệ nhân tạo và thị giác máy tính để phát triển các hệ thống như xe AGV vận chuyển nội bộ và robot quay phim tự hành Filmbot.",
                 Sources = [new("Lĩnh vực nghiên cứu", "/#research-fields", "")],
                 RelatedLinks = ["/#research-fields"],
                 Suggestions = ["Các dự án của Lab", "Tài liệu phòng Lab"]
             };
 
+        query = ContinueQuestion(query, history);
+        if (ProjectsByTechnology(query, history) is { } technology) return technology;
         if (ProjectDirectory(query) is { } directory) return directory;
         if (Statistics(query) is { } statistics) return statistics;
         if (WebsiteHelp(query, history) is { } help) return help;
-        query = ContinueQuestion(query, history);
 
         var section = GetSection(query);
         var terms = Terms(query, message);
@@ -131,7 +143,7 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
             return Choose(true, Action.Projects, Action.Ongoing, Action.Completed, Action.Deployed);
         if (!inScope && matches.Count == 0) return OutOfScope();
         if (focus.Count > 1 && comparison)
-            return Compare(focus);
+            return Compare(focus, query);
         // A request for links is complete once we have ranked the public entries.
         // Re-sending the previous question to a generator can make it answer that instead.
         var listing = section is Section.Blog or Section.Research &&
@@ -172,7 +184,7 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
                 Section.Research => "công bố khoa học",
                 _ => "thông tin"
             };
-            response.Reply = $"Mình chưa tìm thấy {label} phù hợp trên RoboLab. Bạn có thể cho mình tên dự án hoặc một từ khóa cụ thể hơn không?";
+            response.Reply = English ? "I couldn’t find a matching public record. Could you give me the project name or a more specific keyword?" : $"Mình chưa tìm thấy {label} phù hợp trên RoboLab. Bạn có thể cho mình tên dự án hoặc một từ khóa cụ thể hơn không?";
             return response;
         }
 
@@ -182,11 +194,11 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
             response.Mode = "browse";
             var label = section == Section.Blog ? "bài viết" : "công bố khoa học";
             var about = resolved.Subject == null ? "" : $" đến **{Plain(resolved.Subject.Title, 140)}**";
-            response.Reply = $"Bạn có thể xem các {label} liên quan{about} dưới đây.";
+            response.Reply = English ? (section == Section.Blog ? "Here are the related articles." : "Here are the related publications.") : $"Bạn có thể xem các {label} liên quan{about} dưới đây.";
         }
         else if (first.Section == Section.Projects && (terms.Length > 0 || focus.Count > 0))
         {
-            response.Reply = $"{response.Sources[0].Title}\n{(first.Answer == null ? response.Sources[0].Excerpt : Plain(first.Answer, 450))}";
+            response.Reply = $"{Display(response.Sources[0].Title)}\n{(first.Answer == null ? response.Sources[0].Excerpt : Plain(Display(first.Answer), 450))}";
             response.Suggestions = ["Tài liệu của dự án này", "Bài viết về dự án này", "Các dự án"];
         }
         else if (first.Section == Section.Docs)
@@ -195,11 +207,11 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
         }
         else if (first.Section == Section.Blog && (matches.Count == 1 || Has(query, "giai thich", "chi tiet")))
         {
-            response.Reply = $"{response.Sources[0].Title}\n{response.Sources[0].Excerpt}";
+            response.Reply = $"{Display(response.Sources[0].Title)}\n{response.Sources[0].Excerpt}";
         }
         else
         {
-            response.Reply = string.Join("\n\n", matches.Select(item => $"{Plain(item.Title, 160)}\n{Plain(item.Summary, 180)}"));
+            response.Reply = string.Join("\n\n", matches.Select(item => $"{Plain(Display(item.Title), 160)}\n{Plain(Display(item.Summary), 180)}"));
         }
         return response;
     }
@@ -211,7 +223,7 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
             "kien thuc" or "bai kien thuc" or "bai viet" or "blog" or "blog tuan" or "knowledge" or "articles" or "latest posts" =>
                 Links("Các bài viết mới nhất trong mục Kiến thức của RoboLab", "Xem tất cả bài viết", "/Knowledge", Section.Blog),
             "du an" => ProjectDirectory(name),
-            "tai lieu" or "docs" or "documents" or "lab resources" =>
+            "tai lieu" or "docs" or "documents" or "resources" or "lab resources" =>
                 Links("Tài liệu của RoboLab", "Xem tất cả tài liệu", "/Docs", Section.Docs),
             "nghien cuu" or "cong trinh nghien cuu" or "cong bo" or "cong bo khoa hoc" or "bai bao" or "research" or "publications" =>
                 Links("Các công bố khoa học mới nhất của RoboLab", "Xem tất cả công bố", "/Research", Section.Research),
@@ -219,7 +231,7 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
                 Links("Các số tạp chí mới nhất của RoboLab", "Xem tất cả số tạp chí", "/tap-chi", Section.Magazines),
             "trang chu" or "home" => Links("Bạn có thể xem tổng quan về RoboLab tại trang chủ.", "Trang chủ", "/"),
             "linh vuc nghien cuu" or "huong nghien cuu" or "nghien cuu linh vuc" or "research fields" =>
-                Links("RoboLab nghiên cứu robot tự hành, thị giác máy tính, trí tuệ nhân tạo, tự động hóa công nghiệp, hệ thống nhúng, tái tạo không gian 3D và điều khiển chuyển động.", "Lĩnh vực nghiên cứu", "/#research-fields"),
+                Links(English ? "RoboLab researches mobile robots, computer vision, artificial intelligence, industrial automation, embedded systems, 3D reconstruction and motion control." : "RoboLab nghiên cứu robot tự hành, thị giác máy tính, trí tuệ nhân tạo, tự động hóa công nghiệp, hệ thống nhúng, tái tạo không gian 3D và điều khiển chuyển động.", "Lĩnh vực nghiên cứu", "/#research-fields"),
             "tim kiem" or "search" => Links("Nhập từ khóa để tìm dự án, bài viết, công bố hoặc tài liệu của RoboLab.", "Tìm kiếm", "/Search"),
             _ => null
         };
@@ -242,29 +254,33 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
         return response;
     }
 
+    private static string ProjectUrl(ProjectItem project) => "/Projects/Detail/" + Uri.EscapeDataString(project.Slug);
+
     // Read only public catalog fields. RoboticsDataService keeps the published article filter in place.
-    private IEnumerable<Entry> Catalog(Section section, string query)
+    private IEnumerable<Entry> Catalog(Section section, string query, IEnumerable<ProjectItem>? projectOrder = null)
     {
         if (section is Section.All or Section.Projects)
         {
-            foreach (var p in Projects)
+            foreach (var p in projectOrder ?? Projects)
             {
                 if (Has(query, "hoan thanh") && !Has(query, "hoan thanh chua", "hoan thanh khong") && !p.IsCompletedProduct) continue;
                 if (Has(query, "dang nghien cuu") && Normalize(p.Status) != "dang nghien cuu") continue;
-                var lead = string.IsNullOrWhiteSpace(p.LeadResearcher) ? "" : $"{p.LeadResearcher} phụ trách chính.";
-                var tech = string.IsNullOrWhiteSpace(p.TechStack) ? "" : $"Dự án sử dụng {p.TechStack}.";
-                var status = string.IsNullOrWhiteSpace(p.Status) ? "" : p.Year > 0 ? $"{p.Status} ({p.Year})." : p.Status;
+                var lead = string.IsNullOrWhiteSpace(p.LeadResearcher) ? "" :
+                    T($"{p.LeadResearcher} phụ trách chính.", $"{p.LeadResearcher} leads the project.");
+                var tech = string.IsNullOrWhiteSpace(p.TechStack) ? "" :
+                    T($"Dự án sử dụng {p.TechStack}.", $"The project uses {p.TechStack}.");
+                var status = string.IsNullOrWhiteSpace(p.Status) ? "" : p.Year > 0 ? $"{Display(p.Status)} ({p.Year})." : Display(p.Status);
                 var answer = AsksLead(query) ? lead
-                    : RequestsDeployment(query) ? $"{status} Hồ sơ công khai chưa xác nhận việc đưa dự án vào vận hành thực tế.".Trim()
-                    : Has(query, "thong so", "cau hinh", "phan cung") ? p.Specifications
+                    : RequestsDeployment(query) ? (status + T(" Hồ sơ công khai chưa xác nhận việc đưa dự án vào vận hành thực tế.", " Real-world deployment has not been confirmed.")).Trim()
+                    : Has(query, "thong so", "cau hinh", "phan cung") ? Display(p.Specifications)
                     : Has(query, "cong nghe", "tech stack") ? tech
                     : Has(query, "tinh trang", "tien do", "giai doan", "trang thai", "hoan thanh chua", "hoan thanh khong") ? status
-                    : Has(query, "hoat dong", "nguyen ly", "de lam gi", "la gi") ? p.ShortDescription
+                    : Has(query, "hoat dong", "nguyen ly", "de lam gi", "la gi", "what is", "how does", "used for") ? Display(p.ShortDescription)
                     : null;
                 if (answer != null && string.IsNullOrWhiteSpace(answer))
                     answer = "Hồ sơ công khai của dự án chưa ghi thông tin này.";
-                yield return new(Section.Projects, p.Title, $"/Projects/Detail/{Uri.EscapeDataString(p.Slug)}",
-                    p.ShortDescription, $"{p.Slug} {p.Category} {ContentChoices.Domain(p.Category)} {p.Year}", $"{status} {lead} {tech} {p.Specifications}", answer);
+                yield return new(Section.Projects, p.Title, ProjectUrl(p),
+                    Display(p.ShortDescription), $"{p.Slug} {p.Category} {ContentChoices.Domain(p.Category)} {p.Year}", $"{status} {lead} {tech} {Display(p.Specifications)}", answer);
             }
         }
         if (section is Section.All or Section.Blog)
@@ -357,16 +373,19 @@ public partial class RoboticsChatKnowledge(RoboticsDataService data, IConfigurat
         return Section.All;
     }
 
-    private static (string Reply, string[] Terms)? Explain(string query)
+    private (string Reply, string[] Terms)? Explain(string query)
     {
+        if (query is "what is ai" or "ai la gi" or "what is artificial intelligence" or "tri tue nhan tao la gi")
+            return (T("Trí tuệ nhân tạo (AI) giúp máy thực hiện các tác vụ như nhận diện vật thể hoặc dự đoán từ dữ liệu.",
+                "Artificial intelligence (AI) enables machines to perform tasks such as detecting objects or making predictions from data."), ["ai"]);
         if (Has(query, "slam", "lap ban do"))
-            return ("SLAM giúp robot vừa dựng bản đồ vừa ước lượng vị trí trên bản đồ đó. Robot đối chiếu dữ liệu cảm biến mới với những gì đã quan sát. Khi nhận ra một nơi từng đi qua, nó có thể hiệu chỉnh sai số tích lũy trên quãng đường đã đi.", ["slam"]);
+            return (English ? "SLAM stands for simultaneous localization and mapping. A robot uses sensor observations to build a map and estimate its position in that map. Recognizing a previously visited place helps correct accumulated errors." : "SLAM giúp robot vừa dựng bản đồ vừa ước lượng vị trí trên bản đồ đó. Robot đối chiếu dữ liệu cảm biến mới với những gì đã quan sát. Khi nhận ra một nơi từng đi qua, nó có thể hiệu chỉnh sai số tích lũy trên quãng đường đã đi.", ["slam"]);
         if (Has(query, "ros2", "middleware"))
-            return ("ROS 2 cho phép các mô-đun robot tìm thấy nhau và trao đổi dữ liệu mà không cần roscore như ROS 1. Với QoS, bạn có thể ưu tiên dữ liệu cảm biến mới nhất hoặc yêu cầu truyền tin cậy cho từng kênh.", ["ros2"]);
+            return (English ? "ROS 2 is a robotics middleware framework. Nodes exchange data over topics and use services or actions to request work. Quality of service settings control reliability and how much data to keep." : "ROS 2 cho phép các mô-đun robot tìm thấy nhau và trao đổi dữ liệu mà không cần roscore như ROS 1. Với QoS, bạn có thể ưu tiên dữ liệu cảm biến mới nhất hoặc yêu cầu truyền tin cậy cho từng kênh.", ["ros2"]);
         if (Has(query, "foc", "bldc"))
-            return ("FOC là phương pháp điều khiển định hướng từ trường. Bộ điều khiển biến đổi dòng điện ba pha sang hai thành phần trên hệ trục quay theo rôto. Nhờ đó có thể điều chỉnh riêng từ thông và mô-men của động cơ.", ["foc", "bldc"]);
+            return (English ? "Field-oriented control (FOC) transforms three-phase currents into a rotating reference frame so the motor controller can regulate torque and flux separately." : "FOC là phương pháp điều khiển định hướng từ trường. Bộ điều khiển biến đổi dòng điện ba pha sang hai thành phần trên hệ trục quay theo rôto. Nhờ đó có thể điều chỉnh riêng từ thông và mô-men của động cơ.", ["foc", "bldc"]);
         if (Has(query, "dong hoc", "kinematics"))
-            return ("Động học thuận tính vị trí và hướng của đầu công tác từ thông số các khớp. Động học nghịch tìm các giá trị khớp để đạt vị trí và hướng mong muốn. Một tư thế có thể có nhiều nghiệm hoặc nằm ngoài tầm với.", ["dong hoc", "kinematics"]);
+            return (English ? "Forward kinematics computes the tool pose from the joint values. Inverse kinematics finds joint values for a target pose, which can have several solutions or be out of reach." : "Động học thuận tính vị trí và hướng của đầu công tác từ thông số các khớp. Động học nghịch tìm các giá trị khớp để đạt vị trí và hướng mong muốn. Một tư thế có thể có nhiều nghiệm hoặc nằm ngoài tầm với.", ["dong hoc", "kinematics"]);
         return null;
     }
 

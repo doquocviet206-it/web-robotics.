@@ -1,3 +1,4 @@
+@using web_robotics.Services
 @model List<ProjectItem>
 @if (ViewBag.Time is TimeFilter { Invalid: true })
 {
@@ -17,6 +18,10 @@
         <a asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill" data-clear-projects>Xóa bộ lọc</a>
     </div>
 }
+else if (ViewBag.HomeProjectGrid is HomeProjectGrid grid)
+{
+    <partial name="_HomeProjectGrid" model="grid" />
+}
 else
 {
     <div class="project-catalog">
@@ -26,25 +31,26 @@ else
                 <img project-cover="@proj.CoverImageUrl" class="card-img-top" alt="" loading="lazy">
                 <div class="card-body">
                     <div class="project-facts">
-                        <span>@ContentChoices.Domain(proj.Category)</span>
+                        <span mt-public>@ContentChoices.Domain(proj.Category)</span>
+                        <partial name="_ProjectAiLabel" model="ProjectTechnology.UsesAi(proj)" />
                         <span>@proj.Year</span>
                         <span class="status-pill @(proj.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
                             <span class="status-dot"></span>@proj.Status
                         </span>
                     </div>
                     <h2>
-                        <a asp-action="Detail" asp-route-id="@proj.Slug" class="stretched-link">@proj.Title<i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                        <a mt-public="title" asp-action="Detail" asp-route-id="@proj.Slug" class="stretched-link">@proj.Title<i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
                     </h2>
                     @if (!string.IsNullOrWhiteSpace(proj.ShortDescription))
                     {
-                        <p>@proj.ShortDescription</p>
+                        <p mt-public>@proj.ShortDescription</p>
                     }
                     @if (!string.IsNullOrWhiteSpace(proj.TechStack) || !string.IsNullOrWhiteSpace(proj.LeadResearcher))
                     {
                         <div class="project-credits">
                             @if (!string.IsNullOrWhiteSpace(proj.TechStack))
                             {
-                                <span><strong>Công nghệ:</strong> @proj.TechStack</span>
+                                <span mt-public><strong>Công nghệ:</strong> @proj.TechStack</span>
                             }
                             @if (!string.IsNullOrWhiteSpace(proj.LeadResearcher))
                             {

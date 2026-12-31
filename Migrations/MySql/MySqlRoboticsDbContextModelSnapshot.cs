@@ -125,6 +125,27 @@ namespace web_robotics.Migrations.MySql
                     b.ToTable("lich_su_khoi_tao", (string)null);
                 });
 
+            modelBuilder.Entity("web_robotics.Data.EnglishTranslation", b =>
+                {
+                    b.Property<string>("SourceHash")
+                        .HasColumnType("char(64)");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("English")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("varchar(128)");
+
+                    b.HasKey("SourceHash");
+
+                    b.ToTable("ban_dich_tieng_anh", (string)null);
+                });
+
             modelBuilder.Entity("web_robotics.Models.ArticleComment", b =>
                 {
                     b.Property<int>("Id")

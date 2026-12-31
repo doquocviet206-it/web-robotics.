@@ -59,7 +59,7 @@ public static partial class LabProjectDetails
             "thi-giac-va-uoc-luong-khoang-cach",
             "Ước lượng khoảng cách từ một webcam",
             [
-                "Laptop phát hiện người trong luồng webcam. Người vận hành chọn một diễn viên trên màn hình, sau đó bộ theo dõi dùng mép dưới khung bao làm vị trí gần điểm chân chạm sàn. Chiều cao và góc nghiêng của webcam cùng các thông số nội tại cho phép quy đổi điểm ảnh đó thành khoảng cách và góc lệch tương đối so với robot.",
+                "Theo mục 3.4 của báo cáo Filmbot, hệ thống AI Vision trên laptop phát hiện người trong luồng webcam. Người vận hành chọn một diễn viên trên màn hình, sau đó bộ theo dõi dùng mép dưới khung bao làm vị trí gần điểm chân chạm sàn. Chiều cao và góc nghiêng của webcam cùng các thông số nội tại cho phép quy đổi điểm ảnh đó thành khoảng cách và góc lệch tương đối so với robot.",
                 "Với h là chiều cao webcam, α là góc nghiêng, vᵦ là hàng điểm ảnh dưới cùng của khung bao và fᵧ, cᵧ là tham số camera theo phương dọc, báo cáo mô tả khoảng cách d = h / tan(α + arctan((vᵦ − cᵧ) / fᵧ)). Góc lệch ngang được tính từ tâm khung bao, tâm ảnh và tiêu cự theo phương ngang.",
                 "Kết quả gửi về Pi gồm vị trí chủ thể trong ảnh, độ tin cậy bám, khoảng cách, cờ hợp lệ, mã khung hình và dấu thời gian. Pi kiểm tra tuổi và tính hợp lệ của dữ liệu trước khi điều khiển. Phép đo phụ thuộc vào tư thế webcam đã hiệu chuẩn và giả định sàn phẳng. Khi chân bị che hoặc camera đổi góc mà chưa cập nhật cấu hình, kết quả cần được loại khỏi vòng điều khiển."
             ],

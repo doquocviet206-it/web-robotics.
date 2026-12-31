@@ -88,7 +88,7 @@
             picture.style.setProperty('--glint-x', (68 + x * 10) + '%');
             picture.style.setProperty('--glint-y', (8 + y * 64) + '%');
         });
-        for (const link of document.querySelectorAll('[data-field-image]')) {
+        for (const link of document.querySelectorAll('.lab-field-row[href][data-field-image]')) {
             link.addEventListener('pointermove', event => {
                 if (!pointer.matches || reduced.matches) return;
                 if (preview.getAttribute('src') !== link.dataset.fieldImage) preview.src = link.dataset.fieldImage;

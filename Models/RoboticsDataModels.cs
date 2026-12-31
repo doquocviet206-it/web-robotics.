@@ -116,6 +116,8 @@ namespace web_robotics.Models
         public string DownloadOrViewUrl { get; set; } = string.Empty;
     }
 
+    public sealed record HomeProjectGrid(IReadOnlyList<ProjectItem> Projects, IReadOnlyDictionary<int, DateTime> ProjectUpdatedDates);
+
     public class LabOverviewViewModel
     {
         public static List<ProjectItem> SelectFeatured(IReadOnlyList<ProjectItem> projects)

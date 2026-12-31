@@ -19,7 +19,7 @@ namespace web_robotics.Controllers
             _db = db;
         }
 
-        public IActionResult Index(string? category, string? status, string? search, TimeFilter time, bool resultsOnly = false)
+        public IActionResult Index(string? category, string? status, string? search, TimeFilter time, bool resultsOnly = false, bool homeGrid = false)
         {
             var catalog = _data.GetProjects();
             var projects = ProjectSearch.Find(catalog, search, category, status);
@@ -32,6 +32,8 @@ namespace web_robotics.Controllers
 
             ViewBag.Time = time;
             var results = time.Apply(projects, _ => null, p => p.Year, preserveOrder: !string.IsNullOrWhiteSpace(search));
+            if (resultsOnly && homeGrid && results.Count > 0)
+                ViewBag.HomeProjectGrid = new HomeProjectGrid(results, _data.GetProjectUpdatedDates());
             return resultsOnly ? PartialView("_ProjectResults", results) : View(results);
         }
 

@@ -16,6 +16,20 @@ public static partial class MarkdownContentHelper
     [GeneratedRegex(@"^<!--rl1:(?<x>[0-9]{1,3}),(?<y>[0-9]{1,6}),(?<w>[0-9]{1,3}),(?<size>[0-9]{2}),(?<align>[012]),(?<bold>[01])-->\n", RegexOptions.Multiline)]
     private static partial Regex LayoutMarker();
 
+    // Search visible labels and captions without indexing upload paths or editor coordinates.
+    public static string SearchText(string content)
+    {
+        var text = LayoutMarker().Replace(content.ReplaceLineEndings("\n"), "");
+        return string.Join(' ', text.Split('\n').Select(line =>
+        {
+            var trimmed = line.Trim();
+            var image = ImageLineRegex().Match(trimmed);
+            if (image.Success) return image.Groups["alt"].Value;
+            var link = LinkLineRegex().Match(trimmed);
+            return link.Success ? link.Groups["label"].Value : trimmed;
+        }));
+    }
+
     public static string RenderWithImages(string? content, bool includeImageContent = false, string? localImageOrigin = null)
     {
         if (string.IsNullOrEmpty(content)) return string.Empty;

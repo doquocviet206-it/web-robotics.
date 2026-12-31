@@ -1,3 +1,4 @@
+@using web_robotics.Services
 @model List<web_robotics.Models.ProjectItem>
 @{
     ViewData["Title"] = "Sản phẩm hoàn thành";
@@ -35,19 +36,20 @@
                         <div class="col-lg-7 p-4 d-flex flex-column">
                             <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
                                 <span class="status-pill status-pill-done"><span class="status-dot"></span>Sản phẩm hoàn thành</span>
-                                <span class="text-secondary fs-sm">@ContentChoices.Domain(proj.Category)</span>
+                                <span mt-public class="text-secondary fs-sm">@ContentChoices.Domain(proj.Category)</span>
+                                <partial name="_ProjectAiLabel" model="ProjectTechnology.UsesAi(proj)" />
                             </div>
 
                             <h3 class="fw-bold text-light mb-2">
-                                <a asp-action="Detail" asp-route-id="@proj.Slug" class="stretched-link text-reset text-decoration-none">@proj.Title</a>
+                                <a mt-public="title" asp-action="Detail" asp-route-id="@proj.Slug" class="stretched-link text-reset text-decoration-none">@proj.Title</a>
                             </h3>
-                            <p class="text-secondary fs-sm leading-relaxed mb-3">@proj.ShortDescription</p>
+                            <p mt-public class="text-secondary fs-sm leading-relaxed mb-3">@proj.ShortDescription</p>
 
                             @if (!string.IsNullOrWhiteSpace(proj.Specifications))
                             {
                                 <div class="card bg-darker-subtle p-3 rounded-3 mb-3">
                                     <div class="fs-sm text-secondary mb-1 fw-semibold"><i class="bi bi-sliders me-1 text-cyan"></i>Thông số kỹ thuật</div>
-                                    <div class="fs-sm text-light font-mono">@proj.Specifications</div>
+                                    <div mt-public class="fs-sm text-light font-mono">@proj.Specifications</div>
                                 </div>
                             }
 

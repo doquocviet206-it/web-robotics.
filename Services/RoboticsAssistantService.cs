@@ -26,7 +26,7 @@ public class RoboticsAssistantService(
     ILogger<RoboticsAssistantService> logger)
 {
     public async Task<ChatbotResponse> ReplyAsync(string message, IReadOnlyList<ChatTurn> history,
-        Func<string, Task>? onDelta, CancellationToken cancellationToken, string? pendingQuestion = null)
+        Func<string, Task>? onDelta, CancellationToken cancellationToken, string? pendingQuestion = null, string? language = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         // Match only the current question, before searching the catalog or contacting Gemini.
@@ -42,7 +42,8 @@ public class RoboticsAssistantService(
         history = knowledge.FilterHistory(history);
         if (!string.IsNullOrWhiteSpace(pendingQuestion))
             message = knowledge.ResolveChoice(message, pendingQuestion, history);
-        var answer = knowledge.Search(message, history);
+        await knowledge.PrepareEnglishAsync(message, history, language, cancellationToken);
+        var answer = knowledge.Search(message, history, language);
         if (!gemini.IsConfigured || (!answer.AllowGeneration && answer.Options.Count == 0)) return answer;
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -56,11 +57,11 @@ public class RoboticsAssistantService(
             if (answer.Options.Count > 0)
             {
                 var selected = await gemini.ChooseAsync(message, answer.Options, timeout.Token);
-                if (selected == 0) return RoboticsChatKnowledge.OutOfScope();
-                return selected > 0 ? answer.Options[selected - 1].Resolve() : answer;
+                if (selected == 0) return knowledge.Localize(RoboticsChatKnowledge.OutOfScope());
+                return selected > 0 ? knowledge.Localize(answer.Options[selected - 1].Resolve()) : answer;
             }
             var context = answer.UsesHistory ? history : [];
-            await foreach (var delta in gemini.StreamAsync(message, context, answer.Sources, timeout.Token))
+            await foreach (var delta in gemini.StreamAsync(message, context, answer.Sources, timeout.Token, knowledge.English))
             {
                 text.Append(delta);
                 if (onDelta != null) await onDelta(delta);
@@ -68,7 +69,7 @@ public class RoboticsAssistantService(
 
             if (text.ToString().Trim() is { Length: > 0 } reply)
             {
-                if (reply == RoboticsChatKnowledge.ScopeReply) return RoboticsChatKnowledge.OutOfScope();
+                if (reply is RoboticsChatKnowledge.ScopeReply or RoboticsChatKnowledge.EnglishScope) return knowledge.Localize(RoboticsChatKnowledge.OutOfScope());
                 answer.Reply = reply;
                 answer.Mode = "gemini";
             }

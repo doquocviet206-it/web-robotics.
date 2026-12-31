@@ -32,7 +32,7 @@
                     <option value="All">Tất cả lĩnh vực</option>
                     @foreach (var category in (List<string>)ViewBag.Categories)
                     {
-                        <option value="@category" selected="@((string)ViewBag.CurrentCategory != "All" && ContentChoices.DomainMatches(category, (string)ViewBag.CurrentCategory))">@category</option>
+                        <option mt-public value="@category" selected="@((string)ViewBag.CurrentCategory != "All" && ContentChoices.DomainMatches(category, (string)ViewBag.CurrentCategory))">@category</option>
                     }
                 </select>
             </div>

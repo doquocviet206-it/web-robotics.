@@ -4,8 +4,11 @@ using System.Text.Json;
 
 namespace web_robotics.Data;
 
-public partial class MySqlRoboticsDbContext(DbContextOptions<MySqlRoboticsDbContext> options, IHttpContextAccessor? http = null) : RoboticsDbContext(options)
+public partial class MySqlRoboticsDbContext(DbContextOptions<MySqlRoboticsDbContext> options,
+    IHttpContextAccessor? http = null, Services.TranslationWarmup? warmup = null) : RoboticsDbContext(options)
 {
+    public DbSet<EnglishTranslation> EnglishTranslations => Set<EnglishTranslation>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -36,6 +39,10 @@ public partial class MySqlRoboticsDbContext(DbContextOptions<MySqlRoboticsDbCont
         modelBuilder.Entity<Models.ProjectItem>().Property(x => x.Category).HasColumnType("varchar(191)").HasMaxLength(191);
         modelBuilder.Entity<Models.KnowledgeArticle>().Property(x => x.Category).HasColumnType("varchar(191)").HasMaxLength(191);
         modelBuilder.Entity<Models.LabDocGuide>().Property(x => x.Category).HasColumnType("varchar(191)").HasMaxLength(191);
+        var translations = modelBuilder.Entity<EnglishTranslation>();
+        translations.ToTable("ban_dich_tieng_anh").HasKey(x => x.SourceHash);
+        translations.Property(x => x.SourceHash).HasColumnType("char(64)").ValueGeneratedNever();
+        translations.Property(x => x.Provider).HasColumnType("varchar(128)");
         AdminAccountDbContext.ConfigureAccounts(modelBuilder);
         ConfigureList(modelBuilder.Entity<Models.LabMember>().Property(x => x.Highlights));
         ConfigureList(modelBuilder.Entity<Models.ProjectItem>().Property(x => x.KeyFeatures));

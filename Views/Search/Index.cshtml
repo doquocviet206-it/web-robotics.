@@ -1,189 +1,136 @@
 @model web_robotics.Controllers.SearchViewModel
+@using web_robotics.Services
 @{
-    var groupRoutes = ((TimeFilter)ViewBag.Time).Route;
-    groupRoutes["category"] = ViewBag.Category as string ?? "";
     ViewData["Title"] = "Tìm kiếm RoboLab";
+    string? ResultsLink(string filter, int page = 1)
+    {
+        var route = new Microsoft.AspNetCore.Routing.RouteValueDictionary();
+        foreach (var entry in Model.Time.Route) route[entry.Key] = entry.Value;
+        route["category"] = Model.Category;
+        route["filter"] = filter;
+        route["q"] = Model.Query.Section != null && filter != Model.Filter ? Model.Query.Keywords : Model.Query.Original;
+        if (page > 1) route["page"] = page;
+        return Url.Action("Index", "Search", route);
+    }
+    var currentSection = SiteSearchQuery.Sections.FirstOrDefault(s => s.Id == Model.Filter);
 }
-
 <div class="container page-section">
     <header class="page-heading">
-        <partial name="_PageHeading" model='@(ValueTuple.Create("Tìm kiếm RoboLab", "Tìm dự án, bài viết, công bố khoa học và tài liệu.", ""))' />
+        <partial name="_PageHeading" model='@(ValueTuple.Create("Tìm kiếm RoboLab", "Tìm dự án, bài viết, công bố khoa học, tài liệu và tạp chí.", ""))' />
     </header>
 
-    <!-- Search Input Form -->
     <div class="filter-panel">
-        <form role="search" method="get" class="row g-2">
+        <form role="search" method="get" class="row g-2" asp-controller="Search" asp-action="Index">
             <div class="col-md-9">
-                <partial name="_SearchField" model='@(new SearchField("q", Model.Query, "Tìm dự án, bài viết, tài liệu…",
+                <partial name="_SearchField" model='@(new SearchField("q", Model.Query.Original, "Tìm theo chủ đề, tác giả hoặc nội dung…",
                     SuggestUrl: Url.Action("Suggest", "Search")))' />
             </div>
             <div class="col-md-3">
                 <button type="submit" class="btn btn-cyan w-100 rounded-pill">
-                    <i class="bi bi-search me-1"></i> Tìm kiếm
+                    <i class="bi bi-search me-1" aria-hidden="true"></i> Tìm kiếm
                 </button>
             </div>
             <div class="col-12">
-                <div class="search-groups">
-                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="all" aria-current="@(Model.Filter == "all" ? "true" : null)">Tất cả <span>(@Model.GroupCounts.Sum())</span></a>
-                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="projects" aria-current="@(Model.Filter == "projects" ? "true" : null)">Dự án <span>(@Model.GroupCounts[0])</span></a>
-                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="knowledge" aria-current="@(Model.Filter == "knowledge" ? "true" : null)">Kiến thức <span>(@Model.GroupCounts[1])</span></a>
-                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="research" aria-current="@(Model.Filter == "research" ? "true" : null)">Công bố khoa học <span>(@Model.GroupCounts[2])</span></a>
-                    <a asp-action="Index" asp-route-q="@Model.Query" asp-all-route-data="@groupRoutes" asp-route-filter="docs" aria-current="@(Model.Filter == "docs" ? "true" : null)">Tài liệu <span>(@Model.GroupCounts[3])</span></a>
-                </div>
+                <nav class="search-groups" aria-label="Loại nội dung">
+                    <a href="@ResultsLink("all")" aria-current="@(Model.Filter == "all" ? "page" : null)">Tất cả @if (Model.HasSearch) { <span>(@Model.Counts["all"])</span> }</a>
+                    @foreach (var section in SiteSearchQuery.Sections)
+                    {
+                        <a href="@ResultsLink(section.Id)" aria-current="@(Model.Filter == section.Id ? "page" : null)">
+                            <span>@(section.Name)</span>
+                            @if (Model.HasSearch) { <span>(@Model.Counts.GetValueOrDefault(section.Id))</span> }
+                        </a>
+                    }
+                </nav>
             </div>
             <div class="col-md-6">
                 <label for="search-category">Lĩnh vực</label>
                 <select id="search-category" name="category" class="form-select">
                     <option value="">Tất cả lĩnh vực</option>
-                    @foreach (var category in (List<string>)ViewBag.Categories)
+                    @foreach (var category in Model.Categories)
                     {
-                        <option value="@category" selected="@(category == (string?)ViewBag.Category)">@category</option>
+                        <option mt-public value="@category" selected="@(category == Model.Category)">@category</option>
                     }
                 </select>
             </div>
-            <input type="hidden" name="filter" value="@Model.Filter" />
-            <partial name="_TimeFilter" model="@((TimeFilter)ViewBag.Time)" />
+            @if (currentSection != null && Model.Query.Section == null)
+            {
+                <input type="hidden" name="filter" value="@Model.Filter" />
+            }
+            <partial name="_TimeFilter" model="Model.Time" view-data='@(new ViewDataDictionary(ViewData) { ["OffersRelevanceSort"] = true })' />
         </form>
-        @if (((TimeFilter)ViewBag.Time).Invalid)
+        @if (Model.Time.Invalid)
         {
             <p role="alert" class="text-warning mt-2">Hãy nhập đủ hai ngày và chọn ngày bắt đầu không sau ngày kết thúc.</p>
         }
-        @if (((TimeFilter)ViewBag.Time).Active)
+        @if (Model.Time.Active)
         {
             <p class="small text-secondary mt-2 mb-0">Mục chỉ có năm xuất hiện khi khoảng lọc bao trọn năm đó. Mục không có ngày bị bỏ qua.</p>
         }
     </div>
 
-    @if (ViewBag.HasSearch != true)
+    @if (!Model.HasSearch || Model.TotalMatches == 0)
     {
         <div class="empty-state" role="status">
-            <h2 class="h5 fw-semibold mb-3">Tìm theo chủ đề</h2>
-            <div class="d-flex flex-wrap justify-content-center gap-2">
-                <a asp-action="Index" asp-route-q="ROS 2" class="btn btn-sm btn-outline-secondary rounded-pill">ROS 2</a>
-                <a asp-action="Index" asp-route-q="SLAM" class="btn btn-sm btn-outline-secondary rounded-pill">SLAM</a>
-                <a asp-action="Index" asp-route-q="FOC" class="btn btn-sm btn-outline-secondary rounded-pill">FOC BLDC</a>
-                <a asp-action="Index" asp-route-q="AeroBot" class="btn btn-sm btn-outline-secondary rounded-pill">AeroBot-AMR</a>
-                <a asp-action="Index" asp-route-q="CyberArm" class="btn btn-sm btn-outline-secondary rounded-pill">CyberArm 7-DoF</a>
-            </div>
-        </div>
-    }
-    else if (Model.TotalMatches == 0)
-    {
-        <div class="empty-state" role="status">
-            <i class="bi bi-question-circle fs-1 text-warning d-block mb-3"></i>
-            <h4 class="fw-bold text-light text-break">Không tìm thấy kết quả phù hợp</h4>
-            @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
+            @if (Model.HasSearch)
             {
-                <p class="text-secondary mb-4">Thử từ khóa khác hoặc hỏi trợ lý RoboLab.</p>
-                <button type="button" class="btn btn-cyan rounded-pill px-4" data-chat-question="@Model.Query">
-                    <i class="bi bi-robot me-1"></i> Hỏi trợ lý RoboLab
-                </button>
+                @if (Model.Filter == "magazines" && !Model.Query.HasTerms && Model.Query.IssueNumber == null &&
+                     !Model.Time.Active && string.IsNullOrEmpty(Model.Category))
+                {
+                    <h2 class="h5 fw-semibold">Chưa có số tạp chí nào được xuất bản.</h2>
+                }
+                else
+                {
+                    <h2 class="h5 fw-semibold">Không tìm thấy kết quả phù hợp</h2>
+                    <p>Thử từ khóa ngắn hơn hoặc bỏ bộ lọc.</p>
+                }
+                @if (currentSection != null)
+                {
+                    <a class="lab-link" href="@currentSection.Url">@currentSection.Name <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                }
+                @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled") && Model.Query.Original.Length > 0)
+                {
+                    <button type="button" class="btn btn-outline-cyan rounded-pill mx-2" data-chat-question="@Model.Query.Original">
+                        <i class="bi bi-robot me-1" aria-hidden="true"></i> Hỏi trợ lý RoboLab
+                    </button>
+                }
             }
+            <h2 class="h5 fw-semibold my-3">Tìm theo chủ đề</h2>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                @foreach (var topic in new[] { "AGV", "ROS 2", "SLAM", "Filmbot", "Liên hệ" })
+                {
+                    <a asp-action="Index" asp-route-q="@topic" class="btn btn-sm btn-outline-secondary rounded-pill">@topic</a>
+                }
+            </div>
         </div>
     }
     else
     {
-        <div class="mb-4 text-secondary fs-sm">
+        <div class="mb-3 text-secondary fs-sm" role="status">
             Tìm thấy <strong class="text-cyan">@Model.TotalMatches</strong> kết quả phù hợp
-                @if (!string.IsNullOrWhiteSpace(Model.Query))
-                {
-                    <span>cho từ khóa <strong class="text-light text-break">"@Model.Query"</strong></span>
-                }
+            @if (Model.Query.Original.Length > 0)
+            {
+                <span>cho từ khóa <strong translate="no" class="text-light text-break">“@Model.Query.Original”</strong></span>
+            }
         </div>
-
-        <!-- 1. Projects matches -->
-        @if (Model.Projects.Any())
-        {
-            <div class="mb-5">
-                <h4 class="fw-semibold text-light mb-3">Dự án <span>(@Model.GroupCounts[0])</span></h4>
-                <div class="row catalog-grid">
-                    @foreach (var p in Model.Projects)
-                    {
-                        <div class="col-md-6">
-                            <div class="card bg-dark-card rounded-3 p-3 h-100 card-hover-effect">
-                                <div class="d-flex justify-content-between mb-1">
-                                    <span class="badge bg-darker text-cyan border border-secondary fs-xs">@ContentChoices.Domain(p.Category)</span>
-                                    <span class="status-pill @(p.IsCompletedProduct ? "status-pill-done" : "status-pill-active")"><span class="status-dot"></span>@p.Status</span>
-                                </div>
-                                <h6 class="fw-bold text-light mb-1">
-                                    <a asp-controller="Projects" asp-action="Detail" asp-route-id="@p.Slug" class="stretched-link text-light text-decoration-none hover-cyan">@p.Title</a>
-                                </h6>
-                                <p class="text-secondary fs-xs mb-2">@p.ShortDescription</p>
-                                <div class="fs-xs text-info font-mono mt-auto"><i class="bi bi-cpu me-1"></i>@p.TechStack</div>
-                            </div>
-                        </div>
-                    }
-                </div>
-            </div>
-        }
-
-        <!-- 2. Knowledge Articles matches -->
-        @if (Model.Articles.Any())
-        {
-            <div class="mb-5">
-                <h4 class="fw-semibold text-light mb-3">Kiến thức <span>(@Model.GroupCounts[1])</span></h4>
-                <div class="row catalog-grid">
-                    @foreach (var a in Model.Articles)
-                    {
-                        <div class="col-md-6">
-                            <div class="card bg-dark-card rounded-3 p-3 h-100 card-hover-effect">
-                                <div class="d-flex justify-content-between mb-1">
-                                    <span class="badge bg-primary-subtle text-primary fs-xs">@ContentChoices.Domain(a.Category)</span>
-                                    <span class="text-muted fs-xs">@a.ReadTimeMinutes phút đọc</span>
-                                </div>
-                                <h6 class="fw-bold text-light mb-1">
-                                    <a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@a.Slug" class="stretched-link text-light text-decoration-none hover-cyan">@a.Title</a>
-                                </h6>
-                                <p class="text-secondary fs-xs mb-2">@a.Summary</p>
-                                <div class="fs-xs text-secondary mt-auto"><i class="bi bi-person me-1"></i>@a.Author</div>
-                            </div>
-                        </div>
-                    }
-                </div>
-            </div>
-        }
-
-        <!-- 3. Publications matches -->
-        @if (Model.Publications.Any())
-        {
-            <div class="mb-5">
-                <h4 class="fw-semibold text-light mb-3">Công bố khoa học <span>(@Model.GroupCounts[2])</span></h4>
-                <div class="space-y-3">
-                    @foreach (var pub in Model.Publications)
-                    {
-                        <div class="card bg-dark-card rounded-3 p-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="badge bg-danger-subtle text-danger fs-xs">@pub.CitationRank</span>
-                                <span class="fs-xs text-muted">Năm @pub.Year</span>
-                            </div>
-                            <h6 class="fw-bold text-light mb-1"><a href="@pub.PaperUrl" target="_blank" class="text-light text-decoration-none hover-cyan">@pub.Title</a></h6>
-                            <p class="text-secondary fs-xs mb-2">@pub.Abstract</p>
-                            <div class="fs-xs text-cyan">Tác giả: @pub.Authors &bull; DOI: @pub.Doi</div>
-                        </div>
-                    }
-                </div>
-            </div>
-        }
-
-        <!-- 4. Docs matches -->
-        @if (Model.Docs.Any())
-        {
-            <div class="mb-5">
-                <h4 class="fw-semibold text-light mb-3">Tài liệu <span>(@Model.GroupCounts[3])</span></h4>
-                <div class="row catalog-grid">
-                    @foreach (var d in Model.Docs)
-                    {
-                        <div class="col-md-6">
-                            <div class="card bg-dark-card rounded-3 p-3">
-                                <span class="badge bg-info-subtle text-info fs-xs mb-1 w-fit">@d.Category</span>
-                                <h6 class="fw-bold text-light mb-1">@d.Title</h6>
-                                <p class="text-secondary fs-xs mb-2">@d.Description</p>
-                                <a asp-controller="Docs" asp-action="Index" class="btn btn-xs btn-outline-cyan rounded-pill w-fit">Xem tài liệu</a>
-                            </div>
-                        </div>
-                    }
-                </div>
-            </div>
-        }
+        <div class="site-results">
+            @foreach (var hit in Model.Results)
+            {
+                <article class="site-result">
+                    <div class="site-result-meta">
+                        <span class="text-cyan"><i class="bi @hit.Section.Icon" aria-hidden="true"></i> @hit.Section.Name</span>
+                        @if (hit.Detail.Length > 0) { <span>@hit.Detail</span> }
+                        @if (hit.Category.Length > 0) { <span mt-public>@hit.Category</span> }
+                        <partial name="_ProjectAiLabel" model="hit.UsesAi" />
+                        @if (hit.Date.HasValue) { <time>@hit.Date.Value.ToString("dd/MM/yyyy")</time> }
+                        else if (hit.Year > 0) { <span>@hit.Year</span> }
+                    </div>
+                    <h2 class="h5 fw-bold my-2"><a mt-public="title" href="@hit.Url" class="stretched-link">@hit.Title</a></h2>
+                    @if (hit.Summary.Length > 0) { <p mt-public>@hit.Summary</p> }
+                    @if (hit.Credit.Length > 0) { <small translate="no">@hit.Credit</small> }
+                    <i class="bi bi-arrow-up-right site-result-arrow" aria-hidden="true"></i>
+                </article>
+            }
+        </div>
+        <partial name="_Pagination" model="@(ValueTuple.Create(Model.Page, Model.Pages, ResultsLink(Model.Filter, Model.Page - 1), ResultsLink(Model.Filter, Model.Page + 1)))" />
     }
 </div>

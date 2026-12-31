@@ -1,0 +1,29 @@
+@using web_robotics.Services
+@using System.Globalization
+@model HomeProjectGrid
+<div class="lab-project-grid" data-project-count="@Model.Projects.Count">
+    @foreach (var project in Model.Projects)
+    {
+        <article class="lab-project-card">
+            <a class="lab-project-image" asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug" aria-label="@project.Title">
+                <img project-cover="@project.CoverImageUrl" alt="" width="640" height="480" loading="lazy" />
+                <span>@project.Status</span>
+            </a>
+            <div class="lab-project-copy">
+                <div class="lab-project-labels">
+                    <span mt-public class="lab-kicker">@ContentChoices.Domain(project.Category)</span>
+                    <partial name="_ProjectAiLabel" model="ProjectTechnology.UsesAi(project)" />
+                </div>
+                <h3 mt-public="title"><a asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug">@project.Title</a></h3>
+                <p mt-public>@project.ShortDescription</p>
+                <partial name="_ContentCredit" model="@(new ContentCredit(project.LeadResearcher, project.AuthorJobTitle, project.AuthorOrganization))" />
+                @if (Model.ProjectUpdatedDates.TryGetValue(project.Id, out var updated))
+                {
+                    var vn = updated.AddHours(7);
+                    <small>Cập nhật <time datetime="@DateTime.SpecifyKind(updated, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture)">@vn.ToString("dd/MM/yyyy")</time></small>
+                }
+                <a class="lab-link" asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug" aria-label="Xem chi tiết @project.Title">Xem chi tiết <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+            </div>
+        </article>
+    }
+</div>

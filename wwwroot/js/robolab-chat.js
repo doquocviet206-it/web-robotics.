@@ -46,7 +46,7 @@
             start = match.index + match[0].length;
         }
         node.append(value.slice(start));
-        window.renderMathInElement?.(node, { throwOnError: false, trust: false });
+        window.renderLabMath?.(node);
     }
 
     function addSources(bubble, data) {
@@ -59,6 +59,9 @@
             : (data.relatedLinks ?? []).map(url => ({ url, title: labels[url] || url }));
         const links = element('div', data.mode === 'browse' ? 'chat-sources chat-browse' : 'chat-sources');
         const linked = new Set();
+        // A local list already names each project. Link those names directly
+        // so readers on small screens can open a source without a second list.
+        const headings = data.mode === 'browse' ? [...bubble.querySelectorAll('.chat-text strong')] : [];
         for (const { url, title } of sources) {
             if (typeof url !== 'string' || !url.startsWith('/') || url.startsWith('//') || linked.has(url)) continue;
             const link = element('a', '', title || labels[url] || url);
@@ -67,7 +70,9 @@
             linked.add(url);
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
-            links.append(link);
+            const heading = headings.find(item => item.textContent === title && !item.querySelector('a'));
+            if (heading && url.startsWith('/Projects/Detail/')) heading.replaceChildren(link);
+            else links.append(link);
         }
         if (links.childElementCount) {
             if (data.mode !== 'browse') links.prepend(element('strong', '', 'Nguồn tham khảo'));
@@ -151,7 +156,7 @@
             const response = await fetch(form.action, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-                body: JSON.stringify({ message, history, pendingQuestion }),
+                body: JSON.stringify({ message, history, pendingQuestion, language: document.documentElement.lang === 'en' ? 'en' : 'vi' }),
                 signal: controller.signal
             });
             if (response.status === 429) errorMessage = 'Bạn gửi câu hỏi quá nhanh. Hãy đợi một lát rồi thử lại.';
@@ -242,8 +247,7 @@
         updateComposer();
     });
     welcome.querySelectorAll('button').forEach(button => {
-        const question = button.textContent;
-        button.addEventListener('click', () => ask(question, button.textContent));
+        button.addEventListener('click', () => ask(button.textContent.trim()));
     });
     window.askPresetQuestion = text => {
         bootstrap.Modal.getOrCreateInstance(modal).show();
@@ -252,7 +256,8 @@
     document.querySelectorAll('button[data-chat-question]').forEach(button => {
         button.addEventListener('click', () => {
             modal.addEventListener('hidden.bs.modal', () => button.focus(), { once: true });
-            window.askPresetQuestion(button.dataset.chatQuestion);
+            const english = document.documentElement.lang === 'en' && button.dataset.chatQuestionEn;
+            window.askPresetQuestion(english || button.dataset.chatQuestion);
         });
     });
 })();

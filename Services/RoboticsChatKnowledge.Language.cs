@@ -18,6 +18,9 @@ public partial class RoboticsChatKnowledge
     private static string NormalizeQuestion(string message)
     {
         var text = Address.Replace(LabName.Replace(message.Normalize(NormalizationForm.FormC), "RoboLab"), "");
+        text = Regex.Replace(text, @"\b([dđ])\.\s*a\b", "da", RegexOptions.IgnoreCase);
+        text = Regex.Replace(text, @"\bRoboLab[’']s\b", "RoboLab", RegexOptions.IgnoreCase);
+        text = Regex.Replace(text, @"\ba\.\s*i\b", "AI", RegexOptions.IgnoreCase);
         var tokens = QuestionWord.Matches(text);
         var words = tokens.Select(token => FoldText(token.Value)).ToArray();
         for (var i = 0; i < words.Length; i++)
@@ -35,7 +38,34 @@ public partial class RoboticsChatKnowledge
         var query = NormalizePhrases(string.Join(' ', words))
             .Replace("phong thi nghiem robotics", "robolab").Replace("phong thi nghiem", "phong lab");
         // "Gửi cho t bài viết" requests a link. "Gửi bài viết" is a submission.
-        return Courtesy.Replace(Recipient.Replace(query, "cho minh"), "");
+        query = Courtesy.Replace(Recipient.Replace(query, "cho minh"), "");
+        query = Regex.Replace(query, @"\b(?:in english|bang tieng anh|in vietnamese|bang tieng viet)$", "").Trim();
+        query = Regex.Replace(query, @"\b(?:who(?: s| is)? (?:leads?|runs|heads|manages|is leading|is responsible for|in charge of|responsible for)|(?:project |team )?lead(?:er)?|who is the (?:project )?lead)\b", "phu trach");
+        query = Regex.Replace(query, @"\b(?:tech stack|technologies|technology stack|tech)\b", "cong nghe");
+        query = Regex.Replace(query, @"\b(?:specifications?|specs?|hardware)\b", "thong so");
+        query = Regex.Replace(query, @"\bin progress\b", "ongoing");
+        query = Regex.Replace(query, @"\b(?:status|progress)\b", "tien do");
+        if (Regex.IsMatch(query, @"^(?:(?:what|which) (?:are |is )?)?(?:(?:the|your|robolab|lab|main) )*research (?:areas|fields|topics)(?: (?:at|of) (?:robolab|the lab))?$"))
+            return "research fields";
+        query = Regex.Replace(query, @"\b(?:this|that) project\b", "du an nay");
+        query = Regex.Replace(query, @"\b(?:first|second|third|fourth|last|[1234](?:st|nd|rd|th)) (?:one|project)\b", m => m.Value.Split(' ')[0]);
+        query = Regex.Replace(query, @"\b(?:docs|documents) (?:of|for|about)\b", "tai lieu cua");
+        query = Regex.Replace(query, @"\barticles (?:on|about|for)\b", "bai viet ve");
+        query = Regex.Replace(query, @"\b(?:what s|whats)\b", "what is");
+        query = Regex.Replace(query, @"^(?:how|what) about ", "con ");
+        return query switch
+        {
+            "who" or "who s in charge" or "ai phu trach vay" => "phu trach",
+            "what do you do" or "about robolab" or "what is the robotics lab" or "what is the robolab" => "what is robolab",
+            "projects count" or "project count" or "number of projects" => "how many projects",
+            "any ai" or "any ai here" => "ai projects",
+            "contact info" or "contact information" or "how can i contact you" => "contact",
+            "how can i join robolab" or "how do i join robolab" or "join robolab" => "tham gia robolab",
+            "more" or "tell me more" or "details" => "chi tiet hon",
+            "where can i find lab resources" or "resources" => "lab resources",
+            "thank you" or "thx" => "thanks",
+            _ => query
+        };
     }
 
     private static bool IsSpeaker(string original, string previous, string next)
@@ -77,7 +107,10 @@ public partial class RoboticsChatKnowledge
             "bv" when listSlot => "bai viet",
             "tl" when listSlot => "tai lieu",
             "sp" when listSlot => "san pham",
-            "da" when listSlot && original == "da" &&
+            "proj" or "projs" or "pj" or "pjs" => "projects",
+            "sd" when original == "sd" && next is "ai" or "cong" or "ros" or "ros2" or "slam" => "su dung",
+            "cn" when next == "ai" || previous == "dung" => "cong nghe",
+            "da" when listSlot && original is "da" or "đa" &&
                 next is not ("trien" or "duoc" or "dc" or "hoan" or "lam" or "thuc" or "dua") => "du an",
             "nckh" when previous == "bo" => "khoa hoc",
             "nckh" => "nghien cuu",

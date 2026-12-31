@@ -18,6 +18,7 @@ namespace web_robotics
 
             var adminPort = builder.Configuration.GetValue<int?>("AdminPortal:Port") ?? 5192;
             builder.Services.AddControllersWithViews();
+            builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddSingleton<web_robotics.Services.MagazinePdf>();
             builder.Services.AddSingleton<Services.ReviewListUpdates>();
@@ -48,18 +49,29 @@ namespace web_robotics
                 options.OnRejected = async (rejection, ct) =>
                     await rejection.HttpContext.Response.WriteAsync("Bạn đã thử quá nhiều lần. Vui lòng thử lại sau ít phút.", ct);
             });
-            builder.Services.AddDbContext<MySqlRoboticsDbContext>(options => options.UseMySQL(connection));
+            builder.Services.AddDbContext<MySqlRoboticsDbContext>(options => options.UseMySQL(connection),
+                optionsLifetime: ServiceLifetime.Singleton);
             builder.Services.AddScoped<RoboticsDbContext>(services => services.GetRequiredService<MySqlRoboticsDbContext>());
             builder.Services.AddSingleton<Services.SiteSettingsService>();
             builder.Services.AddScoped<Services.RoboticsDataService>();
             builder.Services.AddScoped<Services.RoboticsChatKnowledge>();
             builder.Services.AddScoped<Services.ChatTopicFilter>();
             builder.Services.AddScoped<Services.RoboticsAssistantService>();
+            builder.Services.AddSingleton<Services.IEnglishTranslator, Services.HunyuanTranslator>();
+            builder.Services.AddSingleton<Services.TranslationStore>();
+            builder.Services.AddSingleton<Services.TranslationService>();
+            builder.Services.AddSingleton<Services.TranslationWarmup>();
+            builder.Services.AddHostedService(sp => sp.GetRequiredService<Services.TranslationWarmup>());
             builder.Services.AddHttpClient<Services.GeminiChatClient>()
-                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+                .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+                {
+                    AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+                });
             builder.Services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.AddPolicy("translation", context => RateLimitPartition.GetConcurrencyLimiter(
+                    "local-model", _ => new ConcurrencyLimiterOptions { PermitLimit = 5, QueueLimit = 0 }));
                 options.AddPolicy("chat", context => RateLimitPartition.GetFixedWindowLimiter(
                     context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                     _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
@@ -152,6 +164,29 @@ namespace web_robotics
 
             if (!app.Environment.IsDevelopment())
                 app.UseWhen(ctx => ctx.Connection.LocalPort != adminPort, branch => branch.UseHttpsRedirection());
+            // Compress public assets only. Personalized pages and chat streams
+            // should never pass through the compression middleware.
+            app.UseWhen(context =>
+                context.Request.Path.StartsWithSegments("/css") ||
+                context.Request.Path.StartsWithSegments("/js") ||
+                context.Request.Path.StartsWithSegments("/lib") ||
+                context.Request.Path.StartsWithSegments("/i18n"), assets =>
+            {
+                assets.UseResponseCompression();
+                assets.UseStaticFiles(new StaticFileOptions
+                {
+                    OnPrepareResponse = ctx =>
+                    {
+                        if (ctx.Context.Request.Query["v"].ToString().Length == 43)
+                            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+                    }
+                });
+                assets.Run(context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return Task.CompletedTask;
+                });
+            });
             app.UseStaticFiles();
             app.UseRouting();
             app.UseRateLimiter();

@@ -5,13 +5,13 @@
     var showPostLinks = !User.IsInRole(AdminAccount.Administrator);
     var menu = new[]
     {
-        (Name: "Trang chủ", Controller: "Home", Action: "Index", Anchor: "", Image: "/images/robolab-studio.webp"),
+        (Name: "Trang chủ", Controller: "Home", Action: "Index", Anchor: "", Image: ""),
         (Name: "Lĩnh vực nghiên cứu", Controller: "Home", Action: "Index", Anchor: "research-fields", Image: "/lab/projects/oia/nhan-dien-nguoi-va-xe.png"),
         (Name: "Dự án", Controller: "Projects", Action: "Index", Anchor: "", Image: "/lab/projects/robot-agv.jpg"),
         (Name: "Kiến thức", Controller: "Knowledge", Action: "Index", Anchor: "", Image: "/lab/projects/filmbot/khung-hinh-demo-follow.jpeg"),
         (Name: "Tạp chí", Controller: "Magazines", Action: "Index", Anchor: "", Image: "/images/home-circuit-board.jpg"),
         (Name: "Tài liệu", Controller: "Docs", Action: "Index", Anchor: "", Image: "/lab/projects/3d-vr.jpg"),
-        (Name: "Liên hệ", Controller: "Home", Action: "Contact", Anchor: "", Image: "/images/robolab-studio.webp")
+        (Name: "Liên hệ", Controller: "Home", Action: "Contact", Anchor: "", Image: "/lab/projects/agv/demo-agv.jpg")
     };
     var email = web_robotics.Services.AccountMail.ValidEmail(Configuration["LabContact:Email"]);
 }
@@ -31,7 +31,7 @@
                 <a asp-controller="Magazines" asp-action="Index" aria-current="@(Model.Controller == "Magazines" ? "page" : null)">Tạp chí</a>
             </div>
             <form role="search" aria-label="Tìm kiếm toàn trang" class="lab-nav-search search-suggest-wrapper" asp-controller="Search" asp-action="Index" method="get">
-                <input type="search" name="q" aria-label="Tìm kiếm nội dung" placeholder="Tìm kiếm…" autocomplete="off" data-search-suggest="true" />
+                <input type="search" name="q" maxlength="200" aria-label="Tìm kiếm nội dung" placeholder="Tìm toàn trang…" autocomplete="off" data-search-suggest="true" />
                 <button type="submit" aria-label="Tìm kiếm"><i class="bi bi-search" aria-hidden="true"></i></button>
             </form>
             @if (showPostLinks && User.CanWriteArticle())
@@ -79,11 +79,16 @@
                 }
             </nav>
             <div class="lab-menu-aside">
-                <img data-menu-preview src="~/images/robolab-studio-small.webp" width="640" height="480" alt="" loading="lazy" />
+                <template data-menu-preview>
+                    @if (!Model.IsHome)
+                    {
+                        <partial name="~/Views/Home/_HeroArtwork.cshtml" />
+                    }
+                </template>
                 <form role="search" class="lab-menu-search search-suggest-wrapper" asp-controller="Search" asp-action="Index" method="get">
                     <label for="lab-menu-query">Tìm kiếm nội dung</label>
                     <div class="lab-actions">
-                        <input id="lab-menu-query" type="search" name="q" class="form-control" placeholder="Dự án, bài viết, tài liệu…" autocomplete="off" data-search-suggest="true" />
+                        <input id="lab-menu-query" type="search" name="q" maxlength="200" class="form-control" placeholder="Tìm toàn trang…" autocomplete="off" data-search-suggest="true" />
                         <button class="lab-icon-button" type="submit" aria-label="Tìm kiếm"><i class="bi bi-search" aria-hidden="true"></i></button>
                     </div>
                 </form>

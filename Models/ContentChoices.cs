@@ -44,6 +44,8 @@ public static class ContentChoices
         ["humanoid robotics"] = Domains[0], ["robot quay phim"] = Domains[0]
     };
 
+    private static readonly Dictionary<string, string> DomainNames = Domains.ToDictionary(SearchKey);
+
     public static string SearchKey(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return "";
@@ -64,7 +66,7 @@ public static class ContentChoices
     {
         var key = SearchKey(value);
         if (DomainAliases.TryGetValue(key, out var standard)) return standard;
-        return Domains.FirstOrDefault(item => SearchKey(item) == key) ?? Clean(value);
+        return DomainNames.TryGetValue(key, out var name) ? name : Clean(value);
     }
 
     public static bool DomainMatches(string? value, string? filter) =>

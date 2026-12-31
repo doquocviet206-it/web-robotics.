@@ -65,6 +65,32 @@ public partial class RoboticsChatKnowledge
         _ => throw new ArgumentOutOfRangeException(nameof(action))
     };
 
+    private static string EnglishLabel(Action action) => action switch
+    {
+        Action.Projects => "View projects",
+        Action.Ongoing => "Ongoing projects",
+        Action.Completed => "Completed projects",
+        Action.Deployed => "Deployed projects",
+        Action.Create => "Post a project",
+        Action.Review => "Approve a project",
+        Action.Edit => "Edit a project",
+        Action.Transfer => "Request a project transfer",
+        Action.Contact => "Contact RoboLab",
+        Action.Collaborate => "Research collaboration",
+        Action.Articles => "View articles",
+        Action.Write => "Write an article",
+        Action.Documents => "View documents",
+        Action.Read => "Preview and download documents",
+        Action.AddDocument => "Add a document",
+        Action.ReadMagazine => "Read the magazine",
+        Action.Login => "Sign in",
+        Action.Register => "Create an account",
+        Action.Reset => "Forgot password",
+        Action.Profile => "Edit profile",
+        Action.Fields => "Research fields",
+        _ => throw new ArgumentOutOfRangeException(nameof(action))
+    };
+
     private ChatbotResponse Answer(Action action) => action switch
     {
         Action.Projects => Browse("du an")!,
@@ -75,26 +101,28 @@ public partial class RoboticsChatKnowledge
         Action.Create => ProjectPublishingHelp(false),
         Action.Review => ProjectPublishingHelp(true),
         Action.Edit => EditorHelp("projects", "Dự án",
-            "Mở **Dự án**, chọn **Sửa** ở dự án cần cập nhật rồi **Lưu bản nháp**. Thay đổi chỉ hiển thị sau khi được duyệt.", false),
+            English ? "Open **Projects**, select **Edit**, then **Save draft**. Changes appear after approval." : "Mở **Dự án**, chọn **Sửa** ở dự án cần cập nhật rồi **Lưu bản nháp**. Thay đổi chỉ hiển thị sau khi được duyệt.", false),
         Action.AddDocument => EditorHelp("documents", "Tài liệu",
-            "Chọn **Tài liệu** → **Thêm tài liệu**, nhập tên và đường dẫn tải hoặc xem rồi lưu tài liệu.", true),
+            English ? "Open **Documents**, select **Add a document**, enter the title and file URL, then save." : "Chọn **Tài liệu** → **Thêm tài liệu**, nhập tên và đường dẫn tải hoặc xem rồi lưu tài liệu.", true),
         Action.Transfer => ContactHelp(true, false),
         Action.Contact => ContactHelp(false, false),
         Action.Collaborate => ContactHelp(false, true),
         Action.Write => _user?.Identity?.IsAuthenticated == true && !_user.CanWriteArticle()
-            ? new() { Mode = "browse", Reply = "Tài khoản của bạn chưa có quyền viết bài. Hãy nhờ quản trị viên cấp quyền biên tập mục **Kiến thức**." }
-            : Links((_user?.Identity?.IsAuthenticated == true ? "Chọn" : "Đăng nhập rồi chọn") +
+            ? new() { Mode = "browse", Reply = English ? "Your account cannot write articles. Ask an administrator for access to Knowledge." : "Tài khoản của bạn chưa có quyền viết bài. Hãy nhờ quản trị viên cấp quyền biên tập mục **Kiến thức**." }
+            : Links(English ? (_user?.Identity?.IsAuthenticated == true ? "Select" : "Sign in and select") +
+                " **Write an article** to submit your draft. Member articles appear in Knowledge after approval." :
+                (_user?.Identity?.IsAuthenticated == true ? "Chọn" : "Đăng nhập rồi chọn") +
                 " **Viết bài mới** để soạn và gửi bài. Bài của thành viên sẽ xuất hiện trong mục Kiến thức sau khi được duyệt.",
                 "Viết bài mới", "/tai-khoan/chia-se-kien-thuc"),
-        Action.Reset => Links("Mở **Quên mật khẩu** và làm theo hướng dẫn. Nếu đăng nhập bằng Google, hãy dùng liên kết khôi phục của Google trên trang này.",
+        Action.Reset => Links(English ? "Select **Forgot password** and follow the instructions. For Google sign-in, use the Google recovery link on that page." : "Mở **Quên mật khẩu** và làm theo hướng dẫn. Nếu đăng nhập bằng Google, hãy dùng liên kết khôi phục của Google trên trang này.",
             "Quên mật khẩu", "/tai-khoan/quen-mat-khau"),
-        Action.Register => Links("Mở **Đăng ký tài khoản**, nhập thông tin và chọn **Tạo tài khoản**.", "Đăng ký tài khoản", "/tai-khoan/dang-ky"),
-        Action.Profile => Links("Sau khi đăng nhập, mở **Chỉnh sửa hồ sơ** để cập nhật thông tin cá nhân hoặc ảnh đại diện.",
+        Action.Register => Links(English ? "Open registration, enter your details, then select **Create account**." : "Mở **Đăng ký tài khoản**, nhập thông tin và chọn **Tạo tài khoản**.", "Đăng ký tài khoản", "/tai-khoan/dang-ky"),
+        Action.Profile => Links(English ? "Sign in and open **Edit profile** to update your details or photo." : "Sau khi đăng nhập, mở **Chỉnh sửa hồ sơ** để cập nhật thông tin cá nhân hoặc ảnh đại diện.",
             "Chỉnh sửa hồ sơ", "/tai-khoan/ho-so/chinh-sua"),
-        Action.Login => Links("Mở trang đăng nhập và nhập tên đăng nhập cùng mật khẩu của bạn.", "Đăng nhập", "/tai-khoan/dang-nhap"),
-        Action.Read => Links("Vào **Tài liệu**, tìm tệp cần đọc rồi chọn **Xem trước** nếu có. Nút **Tải về** lưu tệp gốc về máy.",
+        Action.Login => Links(English ? "Open **Sign in** and enter your username and password." : "Mở trang đăng nhập và nhập tên đăng nhập cùng mật khẩu của bạn.", "Đăng nhập", "/tai-khoan/dang-nhap"),
+        Action.Read => Links(English ? "Open **Documents**. Select **Preview** if available or **Download** to save the file." : "Vào **Tài liệu**, tìm tệp cần đọc rồi chọn **Xem trước** nếu có. Nút **Tải về** lưu tệp gốc về máy.",
             "Tài liệu phòng Lab", "/Docs"),
-        Action.ReadMagazine => Links("Mở số tạp chí bạn muốn đọc. Chọn **Mục lục** để tìm bài hoặc **Tải toàn bộ PDF** để lưu cả số.",
+        Action.ReadMagazine => Links(English ? "Open an issue, then use the table of contents or download the complete PDF." : "Mở số tạp chí bạn muốn đọc. Chọn **Mục lục** để tìm bài hoặc **Tải toàn bộ PDF** để lưu cả số.",
             "Tạp chí", "/tap-chi"),
         _ => throw new ArgumentOutOfRangeException(nameof(action))
     };
@@ -102,9 +130,9 @@ public partial class RoboticsChatKnowledge
     private ChatbotResponse EditorHelp(string module, string title, string steps, bool create)
     {
         if (_user?.Identity?.IsAuthenticated != true)
-            return Links($"Bạn cần đăng nhập bằng tài khoản có quyền biên tập mục **{title}**. {steps}", "Đăng nhập", "/tai-khoan/dang-nhap");
+            return Links(English ? $"Sign in with editing access to **{Display(title)}**. {steps}" : $"Bạn cần đăng nhập bằng tài khoản có quyền biên tập mục **{title}**. {steps}", "Đăng nhập", "/tai-khoan/dang-nhap");
         if (!_user.Allows(module, ContentAccess.Edit))
-            return new() { Mode = "browse", Reply = $"Tài khoản của bạn chưa có quyền biên tập mục **{title}**. Bạn có thể đề nghị quản trị viên cấp quyền." };
+            return new() { Mode = "browse", Reply = English ? $"Ask an administrator for editing access to **{Display(title)}**." : $"Tài khoản của bạn chưa có quyền biên tập mục **{title}**. Bạn có thể đề nghị quản trị viên cấp quyền." };
         return _user.IsInRole(AdminAccount.Administrator)
             ? Links(steps, "Mở trang quản trị", "/tai-khoan/nguoi-dung")
             : Links(steps, title, "/quan-tri-noi-bo?tab=" + module + (create ? "&edit=0" : ""));
@@ -115,11 +143,12 @@ public partial class RoboticsChatKnowledge
         Mode = "clarify",
         Reply = "Bạn muốn thực hiện thao tác nào?",
         Suggestions = actions.Select(Label).ToList(),
-        Options = infer ? actions.Select(action => new ChatOption(Label(action), () => Answer(action))).ToList() : []
+        Options = infer ? actions.Select(action => new ChatOption(English ? EnglishLabel(action) : Label(action), () => Answer(action))).ToList() : []
     };
 
     private static readonly Dictionary<string, Action> ActionLabels =
-        Enum.GetValues<Action>().ToDictionary(action => Normalize(Label(action)));
+        Enum.GetValues<Action>().SelectMany(action => new[] { Label(action), EnglishLabel(action) }
+            .Select(label => (Key: Normalize(label), Value: action))).ToDictionary(pair => pair.Key, pair => pair.Value);
 
     private static readonly Regex ProcedureFollowUp = new(
         @"^(?:vay |the |con )?(?:minh )?(?:can quyen gi|can quyen nao|ai duoc phep|ai co quyen|co can dang nhap khong|lam the nao|lam sao|cac buoc|huong dan cu the|o dau)(?: vay)?$",
@@ -159,7 +188,7 @@ public partial class RoboticsChatKnowledge
 
         var project = Has(query, "du an", "san pham", "de tai", "project", "projects");
         var article = Has(query, "bai viet", "bai dang", "blog", "article", "post", "dang bai", "viet bai", "gui bai", "gui duyet bai", "chia se kien thuc");
-        var doc = Has(query, "tai lieu", "bao cao", "slide", "docx", "pptx", "document", "documents");
+        var doc = Has(query, "docs", "tai lieu", "bao cao", "slide", "docx", "pptx", "document", "documents");
         var lab = Has(query, "lab", "robolab", "phong thi nghiem");
         var account = Has(query, "tai khoan", "mat khau", "ho so", "account", "password");
         var contact = Has(query, "lien he", "lien lac", "ket noi voi", "contact", "reach out");
@@ -176,19 +205,19 @@ public partial class RoboticsChatKnowledge
         if (lab && Has(query, "thuc tap", "tham gia", "gia nhap", "tuyen", "tuyen dung", "nhan sinh vien", "can them thanh vien"))
         {
             var join = Answer(Action.Contact);
-            join.Reply = (Has(query, "tuyen", "can them thanh vien", "nhan sinh vien") ? "Mình chưa có thông tin xác nhận Lab đang tuyển thành viên. " : "") +
+            join.Reply = English ? "To ask about joining RoboLab, describe your experience, interests and availability on the contact page. " + join.Reply : (Has(query, "tuyen", "can them thanh vien", "nhan sinh vien") ? "Mình chưa có thông tin xác nhận Lab đang tuyển thành viên. " : "") +
                 "Để hỏi về cơ hội tham gia nhóm, bạn có thể giới thiệu ngắn gọn chuyên môn, đề tài quan tâm và thời gian có thể tham gia qua mục **Liên hệ và hợp tác**.\n\n" + join.Reply;
             return join;
         }
         if ((contact && work) || subject is "lien he" or "lien lac" or "lien he voi ai" or "lien he ai" or "contact" or "thong tin lien he" ||
             lab && Has(query, "email", "dia chi", "so dien thoai")) return Answer(Action.Contact);
 
-        if (Has(query, "quen mat khau", "dat lai mat khau", "khoi phuc mat khau", "forgot password", "reset password"))
+        if (Has(query, "forgot my password", "reset my password", "quen mat khau", "dat lai mat khau", "khoi phuc mat khau", "forgot password", "reset password"))
             return Answer(Action.Reset);
-        if (Has(query, "dang ky tai khoan", "dang ki tai khoan", "tao tai khoan", "register", "sign up") || subject is "dang ky" or "dang ki")
+        if (Has(query, "create an account", "create account", "dang ky tai khoan", "dang ki tai khoan", "tao tai khoan", "register", "sign up") || subject is "dang ky" or "dang ki")
             return Answer(Action.Register);
         if (Has(query, "chinh sua ho so", "cap nhat ho so", "doi anh dai dien", "edit profile")) return Answer(Action.Profile);
-        if (subject is "dang nhap" or "dang nhap tai khoan" or "login" or "sign in") return Answer(Action.Login);
+        if (subject is "dang nhap" or "dang nhap tai khoan" or "login" or "sign in" || Has(query, "log in", "sign in", "login")) return Answer(Action.Login);
 
         // Treat the verb and its object as separate signals. "xem thêm" and "đang
         // nghiên cứu" must not be confused with "thêm" or "đăng" after accent folding.
@@ -203,11 +232,11 @@ public partial class RoboticsChatKnowledge
         var write = Has(query, "dang bai", "viet bai", "gui bai", "gui duyet bai", "chia se kien thuc", "submit an article");
         if (write && Has(query, "dang du an", "tao du an", "them du an")) return Choose(false, Action.Create, Action.Write);
         if (write || article && create && !project) return Answer(Action.Write);
-        if (doc && Has(query, "tai len", "dang tai lieu", "them tai lieu", "upload", "dua tai lieu len"))
+        if (doc && Has(query, "add a document", "tai len", "dang tai lieu", "them tai lieu", "upload", "dua tai lieu len"))
             return Answer(Action.AddDocument);
-        if (doc && !Has(query, "du an nay", "du an do") && Position(query) == 0 &&
+        if (doc && !Has(query, "this project", "that project", "du an nay", "du an do") && Position(query) == 0 &&
             !IsLabTopic(subject) && Has(query, "xem truoc", "doc truc tiep", "xem truc tiep", "khong can tai", "khong tai",
-            "cach tai", "preview", "doc online", "tai ve may", "lam sao de tai", "lam the nao de tai"))
+            "cach tai", "preview", "download documents", "download a document", "doc online", "tai ve may", "lam sao de tai", "lam the nao de tai"))
             return Answer(Action.Read);
         if (Has(query, "tap chi", "magazine") && Has(query, "pdf", "tai ve", "doc", "tai tap chi", "download"))
             return Answer(Action.ReadMagazine);
@@ -241,10 +270,11 @@ public partial class RoboticsChatKnowledge
 
     private ChatbotResponse ProjectPublishingHelp(bool review)
     {
-        const string create = "Vào **Dự án** → **Thêm dự án**, nhập tên, lĩnh vực, chủ nhiệm đề tài và công nghệ sử dụng, rồi chọn **Lưu bản nháp**.";
-        const string publish = "Mở **Dự án chờ duyệt**, chọn bản nháp, kiểm tra nội dung rồi bấm **Duyệt và xuất bản**.";
+        var create = English ? "Open **Projects** → **Add project**, enter the title, discipline, lead and technologies, then select **Save draft**." : "Vào **Dự án** → **Thêm dự án**, nhập tên, lĩnh vực, chủ nhiệm đề tài và công nghệ sử dụng, rồi chọn **Lưu bản nháp**.";
+        var publish = English ? "Open **Projects awaiting review**, check the draft, then select **Approve and publish**." : "Mở **Dự án chờ duyệt**, chọn bản nháp, kiểm tra nội dung rồi bấm **Duyệt và xuất bản**.";
         if (_user?.Identity?.IsAuthenticated != true)
-            return Links(review
+            return Links(English ? (review ? "Only authorized reviewers can publish. " + publish :
+                "Sign in with permission to add projects. " + create + " The project becomes public once a reviewer selects **Approve and publish**.") : review
                 ? "Chỉ quản trị viên hoặc biên tập viên có quyền duyệt dự án mới được xuất bản. " + publish
                 : "Bạn cần đăng nhập bằng tài khoản quản trị viên hoặc biên tập viên có quyền thêm dự án.\n\n" +
                   create + " Dự án chỉ hiện trên web sau khi người có quyền duyệt chọn **Duyệt và xuất bản**.",
@@ -252,9 +282,9 @@ public partial class RoboticsChatKnowledge
 
         if (!_user.Allows("projects", ContentAccess.Edit))
         {
-            const string denied = "Tài khoản của bạn chưa có quyền đăng dự án. Hãy nhờ quản trị viên cấp quyền biên tập mục **Dự án**.";
+            var denied = English ? "Your account cannot post projects. Ask an administrator for editing access to Projects." : "Tài khoản của bạn chưa có quyền đăng dự án. Hãy nhờ quản trị viên cấp quyền biên tập mục **Dự án**.";
             return _user.CanWriteArticle()
-                ? Links(denied + "\n\nNếu chỉ muốn giới thiệu dự án, bạn có thể gửi bài vào mục **Kiến thức**.",
+                ? Links(denied + T("\n\nNếu chỉ muốn giới thiệu dự án, bạn có thể gửi bài vào mục **Kiến thức**.", " You can submit an article about the project in Knowledge."),
                     "Viết bài giới thiệu", "/tai-khoan/chia-se-kien-thuc")
                 : new ChatbotResponse { Mode = "browse", Reply = denied };
         }
@@ -263,9 +293,9 @@ public partial class RoboticsChatKnowledge
         var answer = (review, canPublish) switch
         {
             (true, true) => publish,
-            (true, false) => "Bạn có thể sửa bản nháp trong **Dự án chờ duyệt**. Người có quyền duyệt dự án sẽ thực hiện bước xuất bản.",
-            (false, true) => create + " Kiểm tra bản nháp rồi chọn **Duyệt và xuất bản**.",
-            (false, false) => create + " Bản nháp sẽ nằm trong **Dự án chờ duyệt** để người có quyền duyệt xuất bản."
+            (true, false) => English ? "You can edit a draft in **Projects awaiting review**. An authorized reviewer must publish it." : "Bạn có thể sửa bản nháp trong **Dự án chờ duyệt**. Người có quyền duyệt dự án sẽ thực hiện bước xuất bản.",
+            (false, true) => English ? create + " " + publish : create + " Kiểm tra bản nháp rồi chọn **Duyệt và xuất bản**.",
+            (false, false) => English ? create + " An authorized reviewer must publish it." : create + " Bản nháp sẽ nằm trong **Dự án chờ duyệt** để người có quyền duyệt xuất bản."
         };
 
         // Administrators use the separate portal. The account page redirects to its configured URL.
@@ -285,16 +315,21 @@ public partial class RoboticsChatKnowledge
             : _hasContactAddress
                 ? "Bạn có thể xem địa chỉ của RoboLab ở trang Liên hệ và hợp tác."
                 : "RoboLab chưa công bố email hoặc địa chỉ liên hệ trên website.";
+        if (English) channel = _contactEmail != null ? $"Email RoboLab at {_contactEmail}." : _hasContactAddress
+            ? "The lab address is on the Contact and collaboration page." : "RoboLab has not published an email or address on the website.";
         if (!transfer)
         {
-            if (collaboration) channel += " Khi đề xuất hợp tác, bạn nên nêu mục tiêu và nội dung muốn trao đổi.";
+            if (collaboration) channel += English ? " Include your goals and the topic you would like to discuss." : " Khi đề xuất hợp tác, bạn nên nêu mục tiêu và nội dung muốn trao đổi.";
             return Links(channel, "Liên hệ và hợp tác", "/Home/Contact");
         }
 
         var steps = Projects.Any(p => p.IsCompletedProduct)
             ? "Vào **Sản phẩm hoàn thành**, tìm dự án rồi chọn **Liên hệ chuyển giao**."
             : "Mục **Sản phẩm hoàn thành** hiện chưa có dự án nào. Khi có sản phẩm phù hợp, hãy chọn **Liên hệ chuyển giao** trên thẻ sản phẩm.";
-        var result = Links($"{steps}\n\n{channel} Khi liên hệ, hãy nêu tên dự án và nhu cầu ứng dụng.",
+        if (English) steps = Projects.Any(p => p.IsCompletedProduct)
+            ? "Open **Completed products** and select **Request transfer** on the project."
+            : "There are no completed products listed yet.";
+        var result = Links(English ? $"{steps}\n\n{channel} Include the project name and your intended use." : $"{steps}\n\n{channel} Khi liên hệ, hãy nêu tên dự án và nhu cầu ứng dụng.",
             "Liên hệ và hợp tác", "/Home/Contact");
         result.Sources.Add(new("Sản phẩm hoàn thành", "/Projects/Completed", ""));
         result.RelatedLinks.Add("/Projects/Completed");

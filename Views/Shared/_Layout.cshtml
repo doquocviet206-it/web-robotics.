@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="~/images/robolab-favicon.png" asp-append-version="true" />
     <link rel="shortcut icon" type="image/png" href="~/images/robolab-favicon.png" asp-append-version="true" />
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
     <title>@ViewData["Title"] - @siteTheme.SiteName</title>
     <meta name="description" content="@(ViewData["Description"] ?? "RoboLab – Phòng nghiên cứu Robotics và Tự động hóa. Khám phá dự án, kiến thức và tài liệu kỹ thuật.")" />
     <meta property="og:title" content="@ViewData["Title"] - @siteTheme.SiteName" />
@@ -22,10 +22,7 @@
     
     <!-- Bootstrap 5 CSS & Bootstrap Icons -->
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
-    
-    <!-- KaTeX for Math Equations -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
-    
+
     <!-- Custom site styling -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/refinement.css" asp-append-version="true" />
@@ -50,7 +47,14 @@
     <a class="skip-link" href="#main-content">Đến nội dung chính</a>
     <partial name="_SiteHeader" model="@(ValueTuple.Create(siteTheme.SiteName, isHome, showChat, false))" />
 
-    <!-- Main Content Body -->
+    <div class="translation-status" translate="no" lang="en" role="status" hidden
+         data-mt-status="@Url.Action("English", "Translation")">
+        AI translation · Gemini /
+        <a href="https://huggingface.co/tencent/Hunyuan-MT-7B/raw/main/License.txt" target="_blank" rel="noopener noreferrer"
+           title="Hunyuan-MT-7B license">Hunyuan-MT-7B</a>
+        <span></span>
+    </div>
+
     <main id="main-content" role="main" class="flex-grow-1">
         @RenderBody()
     </main>
@@ -93,7 +97,7 @@
                             <div class="chat-starters" role="group" aria-label="Câu hỏi gợi ý">
                                 <button type="button"><i class="bi bi-truck" aria-hidden="true"></i>Robot AGV hoạt động thế nào?</button>
                                 <button type="button"><i class="bi bi-camera-video" aria-hidden="true"></i>Filmbot dùng để làm gì?</button>
-                                <button type="button"><i class="bi bi-map" aria-hidden="true"></i>SLAM là gì?</button>
+                                <button type="button"><i class="bi bi-cpu" aria-hidden="true"></i>Dự án nào sử dụng AI?</button>
                                 <button type="button"><i class="bi bi-folder2-open" aria-hidden="true"></i>Tìm tài liệu của Lab ở đâu?</button>
                             </div>
                         </div>
@@ -126,11 +130,8 @@
     <partial name="_LabFooter" model="siteTheme.SiteName" />
 
     <script src="~/js/lab-navigation.js" asp-append-version="true" defer></script>
-    <!-- Bootstrap & KaTeX Scripts -->
+    <!-- Bootstrap -->
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" 
-            onload="renderMathInElement(document.body);"></script>
 
     @if (showChat)
     {

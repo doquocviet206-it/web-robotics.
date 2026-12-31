@@ -36,6 +36,10 @@ public class RoboticsDataService(RoboticsDbContext db)
     public List<MagazineIssue> GetLatestIssues() => db.MagazineIssues.AsNoTracking().Where(issue => issue.IsPublished)
         .OrderByDescending(issue => issue.ReleaseDate).ThenByDescending(issue => issue.Id).Take(3).ToList();
 
+    public List<MagazineIssue> GetPublishedIssues() => db.MagazineIssues.AsNoTracking()
+        .Where(issue => issue.IsPublished).Include(issue => issue.Entries)
+        .OrderByDescending(issue => issue.ReleaseDate).ThenByDescending(issue => issue.Id).ToList();
+
     public int GetMemberCount() => db.Members.Count();
 
     public LabOverviewViewModel GetLabOverview()
@@ -48,7 +52,7 @@ public class RoboticsDataService(RoboticsDbContext db)
             TotalProjects = projects.Count,
             CompletedProducts = projects.Count(x => x.IsCompletedProduct),
             ActivePublications = publications.Count,
-            Projects = projects,
+            Projects = projects.OrderByDescending(p => p.Year).ToList(),
             RecentPublications = publications.Take(3).ToList(),
             ArticleCount = articles.Count,
             MemberCount = GetMemberCount(),

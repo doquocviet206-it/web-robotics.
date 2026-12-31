@@ -1,5 +1,51 @@
 # web-robotics
 
+## Tìm kiếm toàn trang
+
+Gợi ý trên thanh điều hướng và trang `/Search` dùng chung `SiteSearch`. Có thể nhập `kien thuc`, `bai viet ve SLAM`, `tai lieu AGV`, `tap chi so 2` hoặc `lien he`. Dùng phím mũi tên để chọn gợi ý rồi nhấn Enter. Nhấn Enter khi chưa chọn gợi ý để xem danh sách có bộ lọc.
+
+Tìm kiếm bỏ dấu, nhận diện tên chuyên mục, một số cách diễn đạt thông dụng và thuật ngữ tương đương trong `SiteSearchQuery`. Hệ thống đọc dữ liệu công khai tại thời điểm tìm, bao gồm nội dung bài viết, các chương dự án, thông tin công bố và các bài trong số tạp chí đã xuất bản. Tài liệu được tìm theo thông tin trên trang, chưa trích xuất chữ bên trong tệp đính kèm. Truy vấn được xử lý cục bộ và độc lập với model dịch thuật.
+
+Chạy `dotnet run --file tests/SiteSearchChecks.cs` để kiểm tra với SQLite trong bộ nhớ. Khi web đang chạy với dữ liệu mẫu RoboLab, kiểm tra trên Edge bằng `dotnet run --file tests/SiteSearchBrowserChecks.cs -- http://localhost:5191`.
+
+## Dịch bài viết và dự án sang tiếng Anh
+
+Chọn **EN** trên trang công khai để đổi ngôn ngữ cho cả trang, kể cả phần chưa cuộn tới. Các nhãn giao diện trong `wwwroot/js/i18n.js` và bản dịch sẵn của nội dung mẫu trong `wwwroot/i18n/public.en.json` dùng được cả khi tắt model. Tệp JSON này công khai, chỉ dành cho nội dung mẫu đã có trong mã nguồn.
+
+Sau khi duyệt bài, xuất bản dự án hoặc lưu chỉnh sửa, máy chủ đưa nội dung công khai vào hàng đợi dịch nền. Bản nháp, bài chờ duyệt và dự án ẩn không vào hàng đợi. Khi chọn **EN**, trang dùng ngay những bản dịch đã lưu và chỉ yêu cầu phần còn thiếu. Chọn **VI** để khôi phục nguyên văn.
+
+Máy chủ dùng chung khóa và model Gemini của chatbot, với hướng dẫn riêng cho dịch thuật. Mỗi yêu cầu gửi tối đa 20 đoạn hoặc 6.000 ký tự của nội dung công khai tới Google. Câu hỏi và lịch sử chat không đi kèm. Dịch thuật và chatbot dùng chung hạn mức API. Đặt `Translation__Gemini__Enabled=false` để tắt riêng việc gửi nội dung dịch tới Gemini. Đặt `Translation__Enabled=false` để tắt cả hai model và tiếp tục dùng bản dịch đã lưu.
+
+Trước khi gọi Gemini, máy chủ đối chiếu nội dung mẫu, tra bảng `ban_dich_tieng_anh` trong MySQL và dùng từ điển chuyên ngành cho các nhãn đã biết. Bảng được tạo khi khởi động bằng migration `EnglishTranslationCache`. Mỗi dòng lưu mã băm của đoạn nguồn, bản dịch, nguồn dịch và thời điểm tạo. Sửa một đoạn chỉ cần dịch lại đoạn đó. Bản dịch có thể còn trong bảng sau khi bài bị gỡ. API chỉ phục vụ văn bản đã được đăng ký từ trang công khai.
+
+Hàng đợi nền chứa tối đa 128 lượt cập nhật trong bộ nhớ. Khi khởi động lại, khi quá tải, khi dự án đến giờ công khai theo lịch hoặc khi nội dung được thêm ngoài quy trình quản trị, phần còn thiếu được dịch khi xem EN. Các đoạn dài hơn 4096 ký tự, không có dấu tiếng Việt, chứa địa chỉ email, URL hoặc một số ký hiệu toán học được bỏ qua.
+
+Tiêu đề và tính năng được gửi kèm ngữ cảnh. Nếu Gemini lỗi hoặc hết thời gian chờ 25 giây, máy chủ thử Hunyuan cục bộ khi có sẵn. Nếu một phần bị mất số liệu, sai đơn vị hoặc thiếu mã kỹ thuật trong danh sách kiểm tra, chỉ phần đó được thử lại bằng Hunyuan. Khi cả hai đều không cho kết quả hợp lệ, trang giữ nguyên tiếng Việt. Người viết vẫn cần đối chiếu kết luận, điều kiện thử nghiệm và thuật ngữ mới.
+
+### Cài Hunyuan-MT-7B dự phòng nếu cần
+
+Dùng PowerShell trên Windows x64 có trình điều khiển Vulkan. Cần khoảng 5 GB đĩa trống. Đọc [giấy phép Tencent](https://huggingface.co/tencent/Hunyuan-MT-7B/blob/main/License.txt) trước khi sử dụng.
+
+```powershell
+.\tools\Install-Hunyuan.ps1
+dotnet run
+```
+
+Script tải [llama.cpp b13837](https://github.com/ggml-org/llama.cpp/releases/tag/b13837) và [bản GGUF Q4_K_M của mradermacher](https://huggingface.co/mradermacher/Hunyuan-MT-7B-GGUF) từ [model gốc của Tencent](https://huggingface.co/tencent/Hunyuan-MT-7B), rồi kiểm tra SHA-256. Tệp mặc định ở `%LOCALAPPDATA%\RoboLab\Translation` của tài khoản chạy web, bên ngoài Git. Để dùng thư mục khác, cài với `-Directory` và đặt `Translation__Directory` trỏ tới cùng đường dẫn tuyệt đối.
+
+- Hunyuan mặc định chỉ bật trong Development khi có đủ tệp. Gemini mặc định hoạt động ở mọi môi trường đã cấu hình khóa chatbot.
+- Web tự mở tiến trình trên cổng loopback riêng khi cần. Lần đầu có thể mất vài chục giây. Model nghỉ sau 120 giây không sử dụng. Ứng dụng vẫn đọc các bản dịch Hunyuan cũ trong `App_Data/translations/hunyuan-mt-7b-q4-v3-en` nếu có.
+- Chỉ thêm `mt-public` vào các phần Razor chứa nội dung đã công khai. API đối chiếu từng đoạn với nội dung máy chủ đã dựng. Không gắn vào biểu mẫu, bình luận, thông tin tài khoản hoặc bản nháp. Không dịch nội dung bên trong tệp đính kèm. Hãy kiểm tra lại thuật ngữ, số liệu và hướng dẫn kỹ thuật trước khi sử dụng.
+- Trước khi bật ngoài Development bằng `Translation__Enabled=true`, cần rà soát [điều khoản phân phối và phạm vi lãnh thổ của Tencent](https://huggingface.co/tencent/Hunyuan-MT-7B/blob/main/License.txt), gồm hạn chế đối với EU, Vương quốc Anh và Hàn Quốc cho cả đầu ra. Website có nhãn bản dịch AI và liên kết giấy phép. Ứng dụng chưa tự giới hạn truy cập theo quốc gia.
+
+### Kiểm thử dịch thuật
+
+Chạy `dotnet run --file tests/TranslationChecks.cs` và `dotnet run --file tests/GeminiTranslationChecks.cs` để kiểm tra dịch vụ, luồng xuất bản, bộ nhớ đệm và lỗi API bằng SQLite và HTTP mô phỏng. Để kiểm tra trên Edge, chạy web với dữ liệu mẫu, rồi chạy `dotnet run --file tests/TranslationBrowserChecks.cs -- http://localhost:5191` hoặc thay bằng URL cục bộ đang dùng. Thêm `--all-articles` sau URL để kiểm tra toàn bộ kho bài mẫu với API dịch bị chặn.
+
+Để đo bằng Gemini thật, chạy `dotnet run --file tests/TranslationModelChecks.cs -c Release -- --gemini --mysql --browser`. Kiểm thử tạo và duyệt bài, xuất bản dự án trên SQLite riêng và gửi nội dung mẫu sau khi công khai tới API. Với `--mysql`, tác vụ dịch nền ghi trực tiếp vào bảng MySQL tạm trên máy. Kiểm thử đo đến lúc ghi xong, rồi tạo lại dịch vụ với cả hai model đã tắt và đối chiếu từng bản dịch đọc từ cơ sở dữ liệu. Tùy chọn `--browser` kiểm tra chuyển VI ↔ EN trên hai trang chi tiết bằng Edge. Bỏ `--gemini` để chạy cùng mẫu bằng Hunyuan cục bộ.
+
+Thay `--gemini` bằng `--fallback` để mô phỏng Gemini trả về HTTP 429 và kiểm tra dịch dự phòng bằng Hunyuan thật. Chế độ này cần model cục bộ và không gửi yêu cầu ra ngoài.
+
 ## Đọc tài liệu tại /Docs
 
 Nút **… Xem thêm** mở tài liệu trong trang. Với tệp PDF trong `wwwroot`, dùng đường dẫn công khai của chính tệp, bắt đầu bằng `/`. Với Word hoặc PowerPoint, xuất toàn bộ tài liệu thành PDF rồi đặt cạnh tệp gốc, giữ cả đuôi gốc trong tên. Ví dụ, đặt `robot-agv.docx.pdf` cạnh `robot-agv.docx` và `robot-agv.pptx.pdf` cạnh `robot-agv.pptx`. Khi sửa bản gốc, xuất lại PDF cùng lúc. Chỉ đưa nội dung công khai vào `wwwroot`.
@@ -53,6 +99,10 @@ Tệp JSON thử nghiệm cần có dạng sau, với tên đăng nhập và m�
 
 Mở biểu tượng robot ở góc dưới trang, hỏi “Robot AGV hoạt động thế nào?” rồi hỏi tiếp “Ai phụ trách?”. Trợ lý tìm trong dự án, bài đã xuất bản, tài liệu và công bố của Lab. Nút **Cuộc trò chuyện mới** xóa lịch sử trên trang. Tải lại trang cũng bắt đầu một cuộc trò chuyện mới.
 
+Trợ lý nhận câu hỏi tiếng Việt và tiếng Anh, kể cả câu ngắn như “ds da ai”, “AI projs?”, “AGV specs?” hoặc “Who leads it?”. Với số thứ tự hoặc tên viết tắt không xác định được ngôn ngữ, trợ lý dựa vào lượt hỏi trước rồi đến ngôn ngữ giao diện. Tên, thông số và tình trạng dự án lấy từ hồ sơ công khai. Trợ lý dùng bản dịch đã có của dự án khi trả lời bằng tiếng Anh.
+
+Bộ lọc AI ở trang chủ, danh sách dự án, tìm kiếm và trợ lý cùng đối chiếu lĩnh vực, mô tả, công nghệ, tính năng, thông số và các chương hiển thị trên web. Ví dụ, báo cáo Filmbot mục 3.4 ghi nhận AI Vision. SLAM hoặc thị giác máy tính riêng lẻ chưa đủ để kết luận một dự án có dùng AI. Khi thêm dự án mới, hãy ghi rõ công nghệ đã sử dụng trong các trường công khai. Tệp đính kèm chưa được tự động lập chỉ mục.
+
 Máy chủ kiểm tra chủ đề trước khi gọi Gemini. Trợ lý hỗ trợ RoboLab, robot, tự động hóa và cách dùng website. Máy chủ phân biệt xem, tạo, sửa, duyệt, chuyển giao và liên hệ trước khi tìm nội dung. Hướng dẫn và liên kết được tạo theo quyền hiện tại. Email liên hệ lấy từ trang Liên hệ và hợp tác. Với chủ đề mới, trợ lý đối chiếu từ khóa với tiêu đề và thẻ của nội dung công khai.
 
 Khi thao tác chưa rõ, Gemini có thể chọn một chức năng trong danh sách do máy chủ cung cấp. Máy chủ kiểm tra lựa chọn và tự tạo hướng dẫn. Nếu thiếu khóa, lựa chọn không hợp lệ hoặc quá thời gian chờ phân loại (tối đa 8 giây), trợ lý đưa ra các lựa chọn để người dùng xác nhận. Trong lượt kế tiếp, giao diện gửi riêng câu hỏi đang chờ làm rõ. Người dùng có thể bấm nút hoặc gõ số thứ tự.
@@ -76,6 +126,8 @@ Khi cần tạo câu trả lời, máy chủ gửi cho Gemini câu hỏi và t�
 Đặt `Chatbot:Enabled` thành `false` để tắt giao diện và API. `POST /Search/Chat` nhận tin nhắn dài tối đa 1.200 ký tự, giới hạn 20 lượt mỗi phút theo địa chỉ IP. Phản hồi mặc định là JSON. Khi trình duyệt yêu cầu `text/event-stream`, mỗi sự kiện `delta` nối thêm văn bản và sự kiện `done` trả về toàn bộ câu trả lời cùng nguồn tham khảo.
 
 Chạy `dotnet run --file tests/ChatTopicChecks.cs` để kiểm tra bộ lọc và lịch sử. Chạy `dotnet run --file tests/GeminiChecks.cs` để kiểm tra cách diễn đạt, phạm vi chủ đề, phân quyền, hội thoại nhiều lượt, nguồn công khai và phản hồi Gemini mô phỏng. Kiểm tra này không cần khóa Gemini hoặc MySQL.
+
+Chạy `dotnet run --file tests/ChatLanguageChecks.cs -c Release` để kiểm tra hai ngôn ngữ, câu hỏi viết tắt và sự nhất quán với bộ lọc AI bằng dữ liệu trong bộ nhớ. Chạy `dotnet run --file tests/WebsiteBrowserChecks.cs -c Release -- http://localhost:5191` với web cục bộ và bốn dự án mẫu để kiểm tra các trang công khai, menu, giao diện sáng, chuyển ngôn ngữ, bộ lọc và hội thoại nhiều lượt ở các kích thước màn hình khác nhau.
 
 ## Liên hệ phòng Lab
 

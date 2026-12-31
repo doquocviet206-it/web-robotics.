@@ -100,6 +100,10 @@ public partial class MySqlRoboticsDbContext
                 """, ct);
         }
         if (transaction != null) await transaction.CommitAsync(ct);
+        if (transaction != null && warmup != null)
+            foreach (var (entry, change) in pending)
+                if (change.AfterJson != null && change.AfterJson != change.BeforeJson)
+                    warmup.Published(entry.Entity);
         if (accept) ChangeTracker.AcceptAllChanges();
         return count;
     }

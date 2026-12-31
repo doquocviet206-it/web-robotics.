@@ -17,27 +17,31 @@ namespace web_robotics.Controllers
         public string Url { get; set; } = string.Empty;
         public string Icon { get; set; } = "bi-search";
     }
-    public class SearchViewModel
+    public sealed class SearchViewModel
     {
-        public string Query { get; set; } = string.Empty;
-        public string Filter { get; set; } = "all";
-        public List<Models.ProjectItem> Projects { get; set; } = new();
-        public List<Models.KnowledgeArticle> Articles { get; set; } = new();
-        public List<Models.ResearchPublication> Publications { get; set; } = new();
-        public List<Models.LabDocGuide> Docs { get; set; } = new();
-        public int[] GroupCounts { get; set; } = new int[4];
-        public int TotalMatches => Projects.Count + Articles.Count + Publications.Count + Docs.Count;
+        public required SiteSearchQuery Query { get; init; }
+        public required string Filter { get; init; }
+        public required IReadOnlyList<SiteHit> Results { get; init; }
+        public required Dictionary<string, int> Counts { get; init; }
+        public required TimeFilter Time { get; init; }
+        public string? Category { get; init; }
+        public required IReadOnlyList<string> Categories { get; init; }
+        public bool HasSearch { get; init; }
+        public int Page { get; init; }
+        public int Pages { get; init; }
+        public int TotalMatches => Counts.GetValueOrDefault(Filter);
     }
 
     public class ChatRequest
     {
         public string Message { get; set; } = string.Empty;
+        public string? Language { get; set; }
         public string? PendingQuestion { get; set; }
         public List<ChatTurn> History { get; set; } = [];
 
         public bool IsValid()
         {
-            if (string.IsNullOrWhiteSpace(Message) || Message.Length > 1200 || PendingQuestion?.Length > 1200 ||
+            if (Language is not (null or "vi" or "en") || string.IsNullOrWhiteSpace(Message) || Message.Length > 1200 || PendingQuestion?.Length > 1200 ||
                 History is null || History.Count > 8 || History.Count % 2 != 0)
                 return false;
 
@@ -58,176 +62,69 @@ namespace web_robotics.Controllers
         }
     }
 
-    public class SearchController : Controller
+    public class SearchController(RoboticsAssistantService assistantService, RoboticsDataService data,
+        SiteSettingsService? settings = null) : Controller
     {
-        private readonly RoboticsAssistantService _assistantService;
-
-        private readonly RoboticsDataService _data;
-
-        public SearchController(RoboticsAssistantService assistantService, RoboticsDataService data)
+        private static string Filter(SiteSearchQuery query, string? filter)
         {
-            _assistantService = assistantService;
-            _data = data;
+            if (query.Section != null) return query.Section.Id;
+            var id = filter?.ToLowerInvariant();
+            return SiteSearchQuery.Sections.Any(section => section.Id == id) ? id! : "all";
         }
 
-        public IActionResult Index(string? q, string? filter, string? category, TimeFilter time)
+        public IActionResult Index(string? q, string? filter, string? category, TimeFilter time, int page = 1)
         {
-            var query = q?.Trim() ?? string.Empty;
-            filter = string.IsNullOrWhiteSpace(filter) ? "all" : filter.ToLower();
-
-            var vm = new SearchViewModel
+            if (q?.Length > 200) return BadRequest();
+            var query = new SiteSearchQuery(q);
+            var scope = Filter(query, filter);
+            var active = query.Original.Length > 0 || time.Active || !string.IsNullOrWhiteSpace(category)
+                || !string.IsNullOrEmpty(time.Sort) || !string.IsNullOrEmpty(filter);
+            var search = new SiteSearch(data, settings?.GetSettings());
+            var hits = search.Find(query, category, time, categoriesOnly: !active || query.IsNoise);
+            var counts = hits.GroupBy(h => h.Section.Id).ToDictionary(g => g.Key, g => g.Count());
+            counts["all"] = hits.Count;
+            const int pageSize = 12;
+            var pages = Math.Max(1, (counts.GetValueOrDefault(scope) + pageSize - 1) / pageSize);
+            page = Math.Clamp(page, 1, pages);
+            return View(new SearchViewModel
             {
-                Query = query,
-                Filter = filter
-            };
-
-            var projects = _data.GetProjects();
-            var articles = _data.GetKnowledgeArticles();
-            var publications = _data.GetPublications();
-            var docs = _data.GetLabDocs();
-            var categories = ContentChoices.DomainOptions(projects.Select(p => p.Category)
-                .Concat(articles.Select(a => a.Category))).Concat(publications.Select(p => p.Category))
-                .Concat(docs.Select(d => d.Category));
-            ViewBag.Categories = categories.Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().Order().ToList();
-            ViewBag.Category = category;
-            ViewBag.Time = time;
-            ViewBag.HasSearch = query.Length > 0 || time.Active || !string.IsNullOrWhiteSpace(category) || !string.IsNullOrEmpty(time.Sort);
-            if (ViewBag.HasSearch == true)
-            {
-                var lower = query.ToLower();
-
-                vm.Projects = ProjectSearch.Find(projects, query, category).ToList();
-
-                vm.Articles = articles
-                    .Where(a => a.Title.ToLower().Contains(lower) ||
-                                a.Summary.ToLower().Contains(lower) ||
-                                a.Tags.Any(t => t.ToLower().Contains(lower)) ||
-                                a.Category.ToLower().Contains(lower))
-                    .ToList();
-
-                vm.Publications = publications
-                    .Where(p => p.Title.ToLower().Contains(lower) ||
-                                p.Authors.ToLower().Contains(lower) ||
-                                p.Abstract.ToLower().Contains(lower) ||
-                                p.JournalOrConference.ToLower().Contains(lower))
-                    .ToList();
-
-                vm.Docs = docs
-                    .Where(d => d.Title.ToLower().Contains(lower) ||
-                                d.Description.ToLower().Contains(lower) ||
-                                d.Category.ToLower().Contains(lower))
-                    .ToList();
-            }
-
-            bool InCategory(string value) => string.IsNullOrWhiteSpace(category) || string.Equals(value, category, StringComparison.OrdinalIgnoreCase);
-            vm.Projects = time.Apply(vm.Projects, _ => null, p => p.Year, preserveOrder: !string.IsNullOrWhiteSpace(query));
-            vm.Articles = time.Apply(vm.Articles.Where(a => ContentChoices.DomainMatches(a.Category, category)), TimeFilter.ArticleDate);
-            vm.Publications = time.Apply(vm.Publications.Where(p => InCategory(p.Category)), _ => null, p => p.Year);
-            vm.Docs = time.Apply(vm.Docs.Where(d => InCategory(d.Category)), _ => null);
-            vm.GroupCounts = [vm.Projects.Count, vm.Articles.Count, vm.Publications.Count, vm.Docs.Count];
-            if (filter != "all" && filter != "projects") vm.Projects.Clear();
-            if (filter != "all" && filter != "knowledge") vm.Articles.Clear();
-            if (filter != "all" && filter != "research") vm.Publications.Clear();
-            if (filter != "all" && filter != "docs") vm.Docs.Clear();
-            return View(vm);
+                Query = query, Filter = scope, Counts = counts, Time = time, HasSearch = active,
+                Category = category, Categories = search.Categories.Order().ToList(),
+                Page = page, Pages = pages,
+                Results = hits.Where(h => scope == "all" || scope == h.Section.Id)
+                    .Skip((page - 1) * pageSize).Take(pageSize).ToList()
+            });
         }
 
         [HttpGet]
-        public IActionResult Suggest(string? q)
+        public IActionResult Suggest(string? q, string? filter = null, string? category = null, TimeFilter? time = null)
         {
-            var query = q?.Trim() ?? string.Empty;
+            if (q?.Length > 200) return BadRequest();
+            var query = new SiteSearchQuery(q);
+            if (query.IsNoise) return Json(new List<SearchSuggestion>());
+            var scope = Filter(query, filter);
             var suggestions = new List<SearchSuggestion>();
-
-            if (string.IsNullOrWhiteSpace(query))
+            if (!query.HasTerms && query.IssueNumber == null)
             {
-                suggestions.AddRange(new[]
+                foreach (var section in SiteSearchQuery.Sections.Where(s => s.Id != "pages" &&
+                    (scope == "all" || scope == s.Id)))
+                    suggestions.Add(new() { Title = section.Name, Category = "Chuyên mục", Url = section.Url, Icon = section.Icon });
+                if (query.Original.Length == 0 && scope == "all")
                 {
-                    new SearchSuggestion { Title = "ROS 2", Category = "Từ khóa phổ biến", Url = "/Search?q=ROS+2", Icon = "bi-fire" },
-                    new SearchSuggestion { Title = "SLAM", Category = "Từ khóa phổ biến", Url = "/Search?q=SLAM", Icon = "bi-fire" },
-                    new SearchSuggestion { Title = "FOC BLDC", Category = "Từ khóa phổ biến", Url = "/Search?q=FOC", Icon = "bi-fire" },
-                    new SearchSuggestion { Title = "Inverse Kinematics", Category = "Từ khóa phổ biến", Url = "/Search?q=Inverse+Kinematics", Icon = "bi-fire" }
-                });
-
-                foreach (var p in _data.GetProjects().Take(2))
-                {
-                    suggestions.Add(new SearchSuggestion
-                    {
-                        Title = p.Title,
-                        Category = "Dự án",
-                        Url = $"/Projects/Detail/{p.Slug}",
-                        Icon = "bi-cpu"
-                    });
+                    foreach (var term in new[] { "AGV", "ROS 2", "SLAM" })
+                        suggestions.Add(new() { Title = term, Category = "Từ khóa phổ biến",
+                            Url = "/Search?q=" + Uri.EscapeDataString(term), Icon = "bi-search" });
+                    return Json(suggestions);
                 }
-
-                foreach (var a in _data.GetKnowledgeArticles().Take(2))
-                {
-                    suggestions.Add(new SearchSuggestion
-                    {
-                        Title = a.Title,
-                        Category = "Kiến thức",
-                        Url = $"/Knowledge/Detail/{a.Slug}",
-                        Icon = "bi-journal-code"
-                    });
-                }
-
-                return Json(suggestions);
             }
 
-            var lower = query.ToLower();
-
-            suggestions.AddRange(ProjectSearch.Find(_data.GetProjects(), query)
-                .Take(3)
-                .Select(p => new SearchSuggestion
-                {
-                    Title = p.Title,
-                    Category = "Dự án",
-                    Url = $"/Projects/Detail/{p.Slug}",
-                    Icon = "bi-cpu"
-                }));
-
-            suggestions.AddRange(_data.GetKnowledgeArticles()
-                .Where(a => a.Title.ToLower().Contains(lower) ||
-                            a.Category.ToLower().Contains(lower) ||
-                            a.Tags.Any(t => t.ToLower().Contains(lower)))
-                .Take(3)
-                .Select(a => new SearchSuggestion
-                {
-                    Title = a.Title,
-                    Category = "Kiến thức",
-                    Url = $"/Knowledge/Detail/{a.Slug}",
-                    Icon = "bi-journal-code"
-                }));
-
-            suggestions.AddRange(_data.GetPublications()
-                .Where(p => p.Title.ToLower().Contains(lower) ||
-                            p.JournalOrConference.ToLower().Contains(lower) ||
-                            p.Category.ToLower().Contains(lower))
-                .Take(2)
-                .Select(p => new SearchSuggestion
-                {
-                    Title = p.Title,
-                    Category = "Công bố",
-                    Url = $"/Search?q={Uri.EscapeDataString(p.Title)}&filter=research",
-                    Icon = "bi-award"
-                }));
-
-            suggestions.AddRange(_data.GetLabDocs()
-                .Where(d => d.Title.ToLower().Contains(lower) ||
-                            d.Category.ToLower().Contains(lower))
-                .Take(2)
-                .Select(d => new SearchSuggestion
-                {
-                    Title = d.Title,
-                    Category = "Tài liệu",
-                    Url = "/Docs",
-                    Icon = "bi-file-earmark-text"
-                }));
-
-            return Json(suggestions
-                .GroupBy(s => s.Title, StringComparer.OrdinalIgnoreCase)
-                .Select(g => g.First())
-                .Take(8)
-                .ToList());
+            var hits = new SiteSearch(data, settings?.GetSettings()).Find(query, category, time ?? new(), scope);
+            // Show a strong match from each relevant section before filling the remaining slots.
+            var first = hits.DistinctBy(h => h.Section.Id);
+            foreach (var hit in first.Concat(hits).DistinctBy(h => h.Url).Take(8 - suggestions.Count))
+                suggestions.Add(new() { Title = hit.Section.Id == "magazines" ? $"{hit.Detail} · {hit.Title}" : hit.Title,
+                    Category = hit.Section.Name, Url = hit.Url, Icon = hit.Section.Icon });
+            return Json(suggestions);
         }
 
         [HttpPost]
@@ -250,8 +147,8 @@ namespace web_robotics.Controllers
                 HttpContext.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
             }
 
-            var result = await _assistantService.ReplyAsync(request.Message.Trim(), request.History,
-                stream ? text => WriteEvent(new { type = "delta", text }) : null, cancellationToken, request.PendingQuestion);
+            var result = await assistantService.ReplyAsync(request.Message.Trim(), request.History,
+                stream ? text => WriteEvent(new { type = "delta", text }) : null, cancellationToken, request.PendingQuestion, request.Language);
             var response = new
             {
                 type = "done",

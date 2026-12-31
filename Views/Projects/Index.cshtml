@@ -27,7 +27,7 @@
                     <option value="All" selected="@(ViewBag.CurrentCategory == "All")">Tất cả lĩnh vực</option>
                     @foreach (var category in (List<string>)ViewBag.Categories)
                     {
-                        <option value="@category" selected="@(ViewBag.CurrentCategory == category)">
+                        <option mt-public value="@category" selected="@(ViewBag.CurrentCategory == category)">
                             @category
                         </option>
                     }

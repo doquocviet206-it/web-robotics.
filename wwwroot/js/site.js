@@ -2,7 +2,39 @@
     document.addEventListener('DOMContentLoaded', () => {
         initSearchSuggestions();
         initProjectCommentScroll();
+        window.renderLabMath(document.querySelector('main'));
     });
+
+    // Articles, project descriptions and chat replies can contain equations.
+    // Share the renderer and its stylesheet across all replies on the page.
+    let mathReady;
+    window.renderLabMath = async node => {
+        if (!node || !/\\(?:\(|\[|begin\{)|\$\$/.test(node.textContent)) return;
+        const base = 'https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/';
+        function script(path) {
+            return new Promise((resolve, reject) => {
+                const tag = document.createElement('script');
+                tag.src = base + path;
+                tag.onload = resolve;
+                tag.onerror = reject;
+                document.head.append(tag);
+            });
+        }
+        try {
+            mathReady ??= (async () => {
+                const css = document.createElement('link');
+                css.rel = 'stylesheet';
+                css.href = base + 'katex.min.css';
+                document.head.append(css);
+                await script('katex.min.js');
+                await script('contrib/auto-render.min.js');
+            })();
+            await mathReady;
+            if (node.isConnected) window.renderMathInElement?.(node, { throwOnError: false, trust: false });
+        } catch {
+            // Keep plain text readable if the CDN is unavailable.
+        }
+    };
 
     function initProjectCommentScroll() {
         const list = document.querySelector('[data-comment-list]');
@@ -64,24 +96,34 @@
         const inputs = document.querySelectorAll('input[data-search-suggest="true"]');
         if (!inputs.length) return;
 
-        inputs.forEach((input) => {
+        inputs.forEach((input, index) => {
             const wrapper = input.closest('.search-suggest-wrapper') || input.parentElement;
             const form = input.form;
             if (!wrapper || !form) return;
 
             const menu = document.createElement('div');
             menu.className = 'search-suggest-menu';
+            menu.id = 'search-options-' + index;
             menu.setAttribute('role', 'listbox');
+            menu.setAttribute('aria-label', input.getAttribute('aria-label') || 'Tìm kiếm');
+            input.setAttribute('role', 'combobox');
+            input.setAttribute('aria-autocomplete', 'list');
+            input.setAttribute('aria-controls', menu.id);
+            input.setAttribute('aria-expanded', 'false');
             wrapper.appendChild(menu);
 
             let debounceTimer = null;
             let activeIndex = -1;
             let lastRequestId = 0;
+            let request;
 
             const closeMenu = () => {
                 clearTimeout(debounceTimer);
                 lastRequestId++;
+                request?.abort();
                 menu.classList.remove('show');
+                input.setAttribute('aria-expanded', 'false');
+                input.removeAttribute('aria-activedescendant');
                 activeIndex = -1;
             };
 
@@ -140,25 +182,34 @@
                     menu.appendChild(footer);
                 }
 
+                menu.querySelectorAll('[role="option"]').forEach((option, i) => {
+                    option.id = menu.id + '-' + i;
+                    option.setAttribute('aria-selected', 'false');
+                    option.tabIndex = -1;
+                });
                 menu.classList.add('show');
+                menu.scrollTop = 0;
+                input.setAttribute('aria-expanded', 'true');
             };
 
             const fetchSuggestions = async () => {
                 const query = input.value.trim();
                 const requestId = ++lastRequestId;
+                request?.abort();
+                request = new AbortController();
                 const url = new URL(input.dataset.searchSuggestUrl || '/Search/Suggest', document.baseURI);
                 const filters = new URLSearchParams(new FormData(form));
                 filters.delete(input.name);
                 filters.set('q', query);
                 url.search = filters;
                 try {
-                    const res = await fetch(url);
-                    if (!res.ok) return;
+                    const res = await fetch(url, { signal: request.signal });
+                    if (!res.ok) throw new Error('Search suggestions unavailable');
                     const items = await res.json();
                     if (requestId !== lastRequestId) return;
                     renderMenu(Array.isArray(items) ? items : [], query);
                 } catch {
-                    if (requestId === lastRequestId) closeMenu();
+                    if (requestId === lastRequestId) renderMenu([], query);
                 }
             };
 
@@ -166,14 +217,28 @@
                 fetchSuggestions();
             });
 
-            input.addEventListener('input', () => {
+            input.addEventListener('input', (event) => {
+                closeMenu();
+                if (event.isComposing) return;
+                debounceTimer = setTimeout(fetchSuggestions, 180);
+            });
+            input.addEventListener('compositionend', () => {
                 closeMenu();
                 debounceTimer = setTimeout(fetchSuggestions, 180);
             });
 
             input.addEventListener('keydown', (e) => {
+                if (e.isComposing) return;
                 if (e.key === 'Escape') {
+                    if (menu.classList.contains('show')) e.preventDefault();
                     closeMenu();
+                    return;
+                }
+                if (e.key === 'Tab') return closeMenu();
+                if (e.key === 'ArrowDown' && !menu.classList.contains('show')) {
+                    e.preventDefault();
+                    clearTimeout(debounceTimer);
+                    fetchSuggestions();
                     return;
                 }
                 if (!menu.classList.contains('show')) return;
@@ -185,7 +250,7 @@
                     activeIndex = (activeIndex + 1) % options.length;
                 } else if (e.key === 'ArrowUp') {
                     e.preventDefault();
-                    activeIndex = (activeIndex - 1 + options.length) % options.length;
+                    activeIndex = activeIndex <= 0 ? options.length - 1 : activeIndex - 1;
                 } else if (e.key === 'Enter' && activeIndex >= 0) {
                     e.preventDefault();
                     options[activeIndex].click();
@@ -196,7 +261,10 @@
 
                 options.forEach((opt, idx) => {
                     opt.classList.toggle('active', idx === activeIndex);
+                    opt.setAttribute('aria-selected', String(idx === activeIndex));
                 });
+                input.setAttribute('aria-activedescendant', options[activeIndex].id);
+                options[activeIndex].scrollIntoView({ block: 'nearest' });
             });
 
             wrapper.addEventListener('focusout', (e) => {

@@ -7,10 +7,10 @@
     }
     <div>
         <p>Số @Model.Issue.Number · @Model.Issue.ReleaseDate.ToString("dd/MM/yyyy")</p>
-        <h1>@Model.Issue.Name</h1>
-        <p class="magazine-topic">@Model.Issue.Topic</p>
+        <h1 mt-public>@Model.Issue.Name</h1>
+        <p mt-public class="magazine-topic">@Model.Issue.Topic</p>
         <p>Biên tập: @Model.Issue.Editor</p>
-        <p class="magazine-intro">@Model.Issue.Introduction</p>
+        <p mt-public class="magazine-intro">@Model.Issue.Introduction</p>
     </div>
 </header>
 <nav id="muc-luc" class="magazine-toc" aria-label="Mục lục">
@@ -22,7 +22,7 @@
     <ol>
         @foreach (var article in Model.Articles)
         {
-            <li><a href="#bai-@article.Id">@article.Title</a></li>
+            <li mt-public="title"><a href="#bai-@article.Id">@article.Title</a></li>
         }
     </ol>
 </nav>
@@ -30,10 +30,10 @@
 {
     var article = Model.Articles[index];
     <article id="bai-@article.Id" class="magazine-article">
-        <h2>@article.Title</h2>
+        <h2 mt-public="title">@article.Title</h2>
         <p>@article.Author · @article.Category</p>
-        <p><strong>@article.Summary</strong></p>
-        <div class="magazine-article-content">@Html.Raw(MarkdownContentHelper.RenderWithImages(article.ContentMarkdown, includeImageContent: true, localImageOrigin: ViewData["MagazineImageOrigin"] as string))</div>
+        <p mt-public><strong>@article.Summary</strong></p>
+        <div mt-public class="magazine-article-content">@Html.Raw(MarkdownContentHelper.RenderWithImages(article.ContentMarkdown, includeImageContent: true, localImageOrigin: ViewData["MagazineImageOrigin"] as string))</div>
         <nav class="magazine-article-nav" aria-label="Điều hướng bài viết">
             @if (index > 0)
             {
